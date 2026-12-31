@@ -93,7 +93,7 @@ mutants vus sur 416 (57,7 %), tests unitaires seuls.
 - [x] Partie B : les 10 lignes sont couvertes, dans l'ordre du tableau
 - [x] Les mutants « à vérifier en intégration » ont chacun un verdict : vu par {test}, test ajouté, ou sans objet
 - [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
+- [x] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
       compris ceux « déjà vus par {test} » ou « sans objet »
 - [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
 - [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
@@ -207,6 +207,12 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 - Serena : utilisé par le relecteur (3 recherches), `git grep` pour les index de boîte.
 
 
+### Passage 2 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation (`40663864`), `develop` inchangé. Build + tests : vert de /sonar réutilisé (`40663864`).
+- DoD : tous les points tenus. E2E : vert, socle + 0 scénario, les deux rapports joués. Contrats : aucun impact. Aide : sans objet.
+- Amélioration continue : les quatre trous trouvés en rejouant les mutants sont fermés par des tests ; aucune consigne nouvelle.
+
 ## Sonar log
 
 - **Fichiers de la task : 0 finding.** Couverture du code nouveau : 100 %.
@@ -261,6 +267,10 @@ Socle + 0 scénarios créés (task de tests : aucun scénario ajouté ni monté 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/473 (label `awaiting-human-merge`)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-641 --sync` — ne pas éditer à la main)*
@@ -275,6 +285,7 @@ Socle + 0 scénarios créés (task de tests : aucun scénario ajouté ni monté 
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 43 s) |
+| /review | ok | 50 s | — | — | — | — |
 | **Total cycle** | | **1 h 37 min** | **2 (2 min 56 s)** | **3 (37 min 43 s)** | **2 (1 min 18 s)** | |
 
 Autres commandes mesurées : lint ×1 (25 s)
