@@ -133,3 +133,86 @@ Aucun écran à tester. Depuis `Api/Mail` :
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : non — bases et serveurs de messagerie jetables du banc.
 - **AIPD / impact RGPD** : inchangé — aucune donnée réelle, ni dans les tests, ni dans les journaux, ni dans la PR.
+
+## Branches
+- `api-mail` (pushed) : chore/hpf-task-644-tests-de-l-epreuve-pannes-et-coupures — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-644-tests-de-l-epreuve-pannes-et-coupures
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-644 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 08 s | — | — | — | — |
+| /develop | ok | 35 min 08 s | 2 (1 min 44 s) | 17 (50 min 43 s) | — | api-mail 2B/17T |
+| **Total cycle** | | **36 min 17 s** | **2 (1 min 44 s)** | **17 (50 min 43 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail, tests seulement (`git diff --stat origin/develop` : 8 fichiers sous `tests/`, +328 / −6)
+- DTOs published : no DTO change. Interop : no interop change
+- Commits : api-mail `e3e9eabe` test(mail): garder les pannes et coupures…
+- Serena : non utilisé (aucun code de production modifié, fichiers et lignes donnés par la fiche), `git grep`
+- frontend-design : sans objet. Aide : sans objet (aucun comportement ne change ; `aide.py check` : aucune fiche périmée)
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular)
+- Passe qualité (/simplify) : no change (api-mail). Quatre angles relus sans agent : le brief du worker les exclut, diff de tests.
+
+### Preuves rouges
+
+Méthode : une copie `git worktree` jetable, où chaque défaut est posé à sa place exacte dans `src/`, activé un par un. Le clone de
+travail n'a jamais été muté. Sans défaut : tout est vert. Chaque rouge est lu sur l'assertion visée.
+
+| Défaut | Test | Preuve rouge (assertion échouée) |
+|---|---|---|
+| S1 `ImapService:3888` | `DeleteEmailAsync_MailServerUnreachable_StaysUnavailable` | attendu `Unavailable`, reçu `Error` |
+| S2 `ImapService:4028` (ferme en effaçant) | `DeleteEmailAsync_MessageAlreadyGone_NeverExpungesTheOtherMarkedMessages` | `CloseAsync(true)` reçu |
+| S3 `ImapService:4041`, seul | `DeleteEmailAsync_MovedToTrash_ForgetsTheCachedListsOfBothFolders` | liste du dossier de départ non oubliée |
+| S3 `ImapService:4042`, seul | même test | liste de la corbeille non oubliée |
+| S4 `ImapFolderService:562` | `DeleteFolderAsync_DeletedOnTheServer_ForgetsTheCachedFolderTree` | arbre non oublié |
+| S5 `SentArchiveService:89` | `ArchiveWithRetryAsync_EveryAttemptFails_WaitsEachDelayInOrderAndNothingAfterTheLastAttempt` | premier écart 11 ms (attendu ≥ 125) |
+| S6 `ImapService:4049` | `DeleteEmailAsync_MovedToTrash_TracesASuccessWithTheRecipientsAndTheRealCommand` | `Success` attendu vrai, reçu faux |
+| S7 `ImapService:4027` | `DeletingAMessage_AlreadyGoneFromTheServer_ForgetsTheCachedFolderTree` | arbre non oublié |
+| B1 `SentArchiveService:95` retiré | `ArchiveWithRetryAsync_EveryAttemptFails_CountsOneFailedCopy` | attendu (1, 0, 0), reçu (0, 0, 0) |
+| B1 `SentArchiveService:95` nom vide | même test | attendu (1, 0, 0), reçu (0, 0, 0) |
+| B2 `SentArchiveService:71` toujours `retried` | `ArchiveWithRetryAsync_CopyArchived_CountsWhetherARetryWasNeeded` | attendu (1, 0, 0), reçu (0, 1, 0) |
+| B2 `SentArchiveService:71` nom vide | même test | attendu (1, 0, 0), reçu (0, 0, 0) |
+| B3 `SentArchiveService:79` `>` | test S5 renforcé | premier écart 10 ms |
+| B3 `SentArchiveService:79` condition inversée | test S5 renforcé | premier écart 10 ms |
+| B3 `SentArchiveService:79` `<=` | test S5 renforcé | 2 002 ms après le dernier essai (attendu < 1 900) |
+| B3 `SentArchiveService:83` Max | test S5 renforcé | premier écart 2 019 ms (attendu < 1 900) |
+| B4 `SmtpService:154` séparateur | `SendMailAsync_TransmissionFails_TracesTheFailureWithItsRecipients` | adresses collées |
+| B4 `SmtpService:154` liste perdue | même test, et B10 envoi | destinataires vides |
+| B4 `SmtpService:154` `?? []` retiré | **aucun : équivalent** | **resté vert** : `MailSendRules.CheckEnvelope` refuse (400) un envoi sans « À » avant la transmission, ce code n'est jamais atteint avec une liste absente |
+| B5 `ImapService:4055` liste perdue | test S6 renforcé (2 cas), et B10 corbeille | destinataires `null` |
+| B5 `ImapService:4055` séparateur | test S6 renforcé | adresses collées |
+| B5 `ImapService:4096` | test S6 renforcé (cas MOVE), et B10 corbeille | `COPY…` au lieu de `MOVE…` |
+| B5 `ImapService:4098` | test S6 renforcé (cas MOVE) | commande vide |
+| B6 `ImapFolderService:709` | `MoveEmailAsync_WhenUnexpectedErrorOccurs_AuditsFailureDetailsAndReturnsError` renforcé | trajet vide |
+| B7 `ImapFolderService:357` | `CreateFolderAsync_NameWithAControlCharacterOrASlash_IsRefusedBeforeAnyServerCall` (2 cas) | attendu `Invalid`, reçu `Ok` |
+| B8 `ImapFolderService:725` | `BulkMoveEmailsAsync_PartialMapFromAServerWithoutUidPlus_CountsOnlyTheNamedMessagesMoved` | attendu [8], reçu [7, 8] |
+| B9 `ImapFolderService:724` | `BulkMoveEmailsAsync_ServerReturnsNoMap_AnswersAnEmptyListOfNewUids` | `NewUids` null |
+| B10 envoi refusé, par la vraie route | `ADelegatesRefusedSend_IsReadInTheJournal_WithItsRecipientsAndTheDelegatesName` | destinataires vides ; RPPS de l'auteur retiré : tuple différent |
+| B10 corbeille, par la vraie route | `ADelegatesMoveToTrash_IsReadInTheJournal_WithTheRecipientsAndTheRealCommand` | destinataires `null` ; RPPS de l'auteur retiré : tuple différent |
+
+- **Constat** : la ligne 4 prévoyait un second cas, « sans liste de destinataires, la trace est écrite quand même ». Un tel envoi
+  n'existe pas (refusé en 400 avant la transmission). Le test aurait éprouvé un état impossible : il n'est pas écrit.
+- **Règle 3** : aucun test d'intégration n'affirmait les destinataires d'une trace d'envoi ou de mise à la corbeille
+  (`ToAddresses` n'y est lu que pour les accusés de lecture). Les deux tests B10 sont donc écrits.
+- **B10, ce qui est simulé** : le serveur SMTP de l'opérateur seulement, pour l'envoi refusé (GreenMail accepte tout destinataire).
+- `DeleteEmailAsync_WhenMoveIsRejected_AuditsTheCopyFallbackAsync` est devenu le cas « MOVE refusé » du test S6, assertions gardées.
+- **Code mort présumé, à signaler dans la PR, non retiré** : `ImapService:4093` et `4110` (`fetchFailedButPresent` toujours faux).
+
+### Suites
+
+- Build de la solution : 0 erreur, 0 avertissement.
+- `domain` 432, `infrastructure` 799, `api` 1 600, `application` 5 286 (1 ignoré, déjà présent) : vertes.
+- `integration` : jouée une fois, entière, en quatre parts complémentaires et simultanées (11 min) : 1 958 réussis, 19 ignorés déjà
+  présents, 0 échec. Les deux tests B10, trois fois : verts.
+- Tests de durée : suite `application` entière jouée dix fois, dont neuf par deux à la fois. **Les tests ajoutés sont verts dix fois sur
+  dix.** Quatre passages ont un rouge ailleurs, sur deux tests que cette task ne touche pas :
+  `HtmlBodySanitizerAllowlistTests.Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime` (trois fois, mesure de temps, seulement quand
+  une autre suite charge la machine) et `LockImapClientAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows` (une fois, instable
+  signalé par la fiche).
+- DOD self-check : 10/10, avec l'écart de la ligne 4 dit plus haut (verdict « équivalent »).
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-644 --code
