@@ -98,17 +98,17 @@ du code mort présumé : à signaler dans la PR, **pas** à retirer ici.
 
 ## Definition of Done
 
-- [ ] Partie A : les 7 tests verts sont intégrés, chacun rejoué sur son défaut (S1 à S7)
-- [ ] Partie B : les 10 lignes sont couvertes ; les 19 mutants restants ont chacun un verdict
-- [ ] Les tests de durée passent dix fois de suite, suite `application` entière en parallèle
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
+- [x] Partie A : les 7 tests verts sont intégrés, chacun rejoué sur son défaut (S1 à S7)
+- [x] Partie B : les 10 lignes sont couvertes ; les 19 mutants restants ont chacun un verdict
+- [x] Les tests de durée passent dix fois de suite, suite `application` entière en parallèle
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
       compris ceux « déjà vus par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -155,7 +155,8 @@ Aucun écran à tester. Depuis `Api/Mail` :
 | /lint-angular | skipped | 0.6 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 58 s | — | — | — | e2e ×2 (3 min 22 s), socle vert, parité verte |
-| **Total cycle** | | **1 h 31 min** | **4 (4 min 57 s)** | **34 (2 h 36 min)** | **4 (2 min 53 s)** | |
+| /review | ok | 1 min 45 s | — | — | — | — |
+| **Total cycle** | | **1 h 32 min** | **4 (4 min 57 s)** | **34 (2 h 36 min)** | **4 (2 min 53 s)** | |
 
 ## Develop log
 
@@ -244,6 +245,22 @@ Suggestions, non bloquantes :
 - même fichier, ligne 80 : une égalité stricte garderait aussi la fin de la commande (déjà affirmée en unitaire).
 - `SentArchiveServiceTests`, résumé de classe : « Délais de reprise réduits à zéro » ne vaut plus pour le test de durée.
 
+### Passage 2 (validation finale) — APPROVED
+
+- approved at : api-mail `d6402e2dd465fafe2d43ef33dde2d9d41bd6c261` (diff `e3e9eabe..d6402e2d` : CA1859 ×2, deux commentaires)
+- Relecteur : agent `reviewer`. Serena : utilisé (2 recherches), complété par `git grep`. Aucun bloquant, aucune suggestion.
+- Build + tests : vert de /sonar réutilisé (`d6402e2d`). E2E : vert, socle + 0 scénario, deux rapports exécutés.
+- Contrats : aucun impact. Aide : sans objet. DOD : 10/10, la ligne 4 de la partie B avec le verdict « équivalent » pour un mutant.
+- `develop` sans commit nouveau : aucune fusion nécessaire.
+
+### Amélioration continue
+
+- Double SMTP qui ne redéfinit pas la surcharge à enveloppe forcée → `conventions/csharp.md`, `double-smtp-enveloppe-forcee`.
+- CA1859, récidive de task-640 → compteur à 23 dans `conventions/csharp.md`.
+- Couverture d'intégration perdue sans échec quand les tests partent de la `.dll` → mémoire de session du couloir.
+- Signal : deux tests à budget de temps de `HtmlBodySanitizerAllowlistTests` rougissent sur machine chargée ou sous couverture → task de
+  stabilisation à ouvrir, si l'humain le veut.
+
 ## Sonar log
 
 - Analyse sur api-mail `d6402e2d`, SonarQube 26.12.
@@ -299,3 +316,7 @@ Socle + 0 scénario créé (la task n'ajoute ni ne monte aucun scénario).
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/472 — `awaiting-human-merge`
