@@ -20450,3 +20450,5 @@
 {"ts":"2026-12-31T20:01:01+01:00","run_id":"-","type":"step_start","task":"task-644","step":"mutation"}
 {"ts":"2026-12-31T20:01:01+01:00","run_id":"-","type":"cmd","task":"task-644","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-644 --task-file tasks/wip-task-644_tests_de_l_epreuve_pannes_et_coupures.md","duration_ms":248,"exit_code":3}
 {"ts":"2026-12-31T20:01:05+01:00","run_id":"-","type":"step","task":"task-644","step":"mutation","status":"skipped","note":"aucun fichier de production modifié","iterations":null,"duration_ms":4191}
+{"ts":"2026-12-31T20:01:47+01:00","run_id":"-","type":"step_start","task":"task-643","step":"review-code"}
+{"ts":"2026-12-31T20:04:27+01:00","run_id":"-","type":"step","task":"task-643","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":160509}
