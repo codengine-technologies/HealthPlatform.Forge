@@ -20341,3 +20341,17 @@
 {"ts":"2026-12-31T12:39:34+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-actions-groupees","step":"epreuve"}
 {"ts":"2026-12-31T14:56:19+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-actions-groupees","step":"epreuve","status":"ok","note":"4 défauts, 1 question, 3 déjà connus, 2 règles tenues","iterations":null,"duration_ms":8204980}
 {"ts":"2026-12-31T18:32:26+01:00","run_id":"-","type":"step_start","task":"task-643","step":"start"}
+{"ts":"2026-12-31T12:22:40+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-redaction","step":"epreuve"}
+{"ts":"2026-12-31T12:25:55+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-redaction","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":194673}
+{"ts":"2026-12-31T12:27:58+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-redaction","step":"epreuve"}
+{"ts":"2026-12-31T14:58:13+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-redaction","step":"epreuve","status":"ok","note":"6 défauts, 4 questions, 1 règle tenue","iterations":null,"duration_ms":9014788}
+{"ts":"2026-12-31T18:32:18+01:00","run_id":"-","type":"step_start","task":"task-642","step":"start"}
+{"ts":"2026-12-31T12:21:52+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"epreuve-2026-12-31-fils-conversation","step":"epreuve"}
+{"ts":"2026-12-31T12:24:26+01:00","run_id":"forge-20261212-458-521","type":"step","task":"epreuve-2026-12-31-fils-conversation","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":153879}
+{"ts":"2026-12-31T12:26:29+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"epreuve-2026-12-31-fils-conversation","step":"epreuve"}
+{"ts":"2026-12-31T15:05:31+01:00","run_id":"forge-20261212-458-521","type":"step","task":"epreuve-2026-12-31-fils-conversation","step":"epreuve","status":"ok","note":"10 défauts, 0 question, 2 règles tenues","iterations":null,"duration_ms":9541079}
+{"ts":"2026-12-31T18:32:11+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-641","step":"start"}
+{"ts":"2026-12-31T12:24:23+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve"}
+{"ts":"2026-12-31T12:28:33+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":249707}
+{"ts":"2026-12-31T12:31:20+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve"}
+{"ts":"2026-12-31T15:46:47+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve","status":"ok","note":"13 défauts, 1 déjà connu, 2 questions, 0 règle tenue en entier","iterations":null,"duration_ms":11726752}

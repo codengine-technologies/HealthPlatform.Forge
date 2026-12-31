@@ -1,0 +1,102 @@
+using System.Net;
+using System.Net.Http.Json;
+using HealthPlatform.Dtos.Mss;
+using MimeKit;
+using mss.mail.integration.tests.Fixtures;
+using mss.mail.integration.tests.Harness;
+using mss.mail.integration.tests.UseCases;
+using UglyToad.PdfPig;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Tests VERTS de l'épreuve « pieces-jointes-mime » (api-mail e81b534d) : ils gardent un comportement juste qu'aucun test
+/// existant ne protège. Chacun a été vu rouge sur le défaut dont il porte le nom (R1, R5 : sabotages ; S5, S7 : mutants
+/// survivants). Le projet d'intégration doit référencer PdfPig. Les aides servent aussi à PiecesJointesTestsRouges.cs.
+/// </summary>
+[Collection("UseCases")]
+public sealed partial class PiecesJointesTests(UseCaseFixture fixture) : IntegrationTestBase
+{
+    private const string Racine = "/api/v1/mail/folders/INBOX/emails";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task R1_DeuxPiecesDeMemeNom_SontListeesToutesLesDeux()
+    {
+        await using var boite = await ArchiveMailboxServer.StartAsync(fixture, 8861);
+        var uid = await DeposerAsync(boite, ("scan.pdf", 5_000, "attachment"), ("scan.pdf", 40_000, "attachment"));
+
+        var liste = await ListeAsync(boite, uid);
+
+        Assert.Equal(["scan.pdf", "scan.pdf"], liste.Select(a => a.FileName));
+        Assert.NotEqual(liste[0].Size, liste[1].Size);
+    }
+
+    [Fact]
+    public async Task R5_LExportPdf_CiteChaquePieceJointe()
+    {
+        await using var boite = await ArchiveMailboxServer.StartAsync(fixture, 8862);
+        string[] noms = ["bilan.pdf", "courrier.docx", "radio.jpg", "resultats.csv", "ordonnance.pdf"];
+        var uid = await DeposerAsync(boite, [.. noms.Select(n => (n, 2_000, "attachment"))]);
+
+        var pdf = await boite.Client.GetByteArrayAsync($"/api/v1/mail-export/folders/INBOX/emails/{uid}/export/pdf", Ct);
+
+        using var document = PdfDocument.Open(pdf);
+        var texte = string.Concat(document.GetPages().Select(p => p.Text));
+        Assert.All(noms, n => Assert.Contains(n, texte, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task S5_UnHprimPlaceDansLeCorps_SeTelecharge()
+    {
+        await using var boite = await ArchiveMailboxServer.StartAsync(fixture, 8863);
+        var uid = await DeposerAsync(boite, ("resultat.hpm", 3_000, "inline"));
+        Assert.Equal("resultat.hpm", Assert.Single(await ListeAsync(boite, uid)).FileName);
+
+        using var reponse = await boite.Client.GetAsync($"{Racine}/{uid}/download/attachment/resultat.hpm", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+        Assert.Equal(3_000, (await reponse.Content.ReadAsByteArrayAsync(Ct)).Length);
+    }
+
+    [Fact]
+    public async Task S7_OuvrirLaSecondeHomonyme_NeChangePasLaPremiere()
+    {
+        await using var boite = await ArchiveMailboxServer.StartAsync(fixture, 8864);
+        var uid = await DeposerAsync(boite, ("scan.pdf", 5_000, "attachment"), ("scan.pdf", 40_000, "attachment"));
+        Assert.Equal(2, (await ListeAsync(boite, uid)).Count);
+        await boite.EnrichAsync(uid);
+
+        // La seconde est ouverte d'abord : son contenu est mis en base sur sa propre ligne, pas sur celle de la première.
+        var seconde = await boite.Client.GetByteArrayAsync($"{Racine}/{uid}/download/attachment/scan.pdf?occurrence=1", Ct);
+        var premiere = await boite.Client.GetByteArrayAsync($"{Racine}/{uid}/download/attachment/scan.pdf", Ct);
+
+        Assert.Equal(40_000, seconde.Length);
+        Assert.Equal(5_000, premiere.Length);
+    }
+
+    private static async Task<List<AttachmentDto>> ListeAsync(ArchiveMailboxServer boite, uint uid) =>
+        Assert.Single((await boite.Client.GetFromJsonAsync<List<MailDto>>($"{Racine}/{uid}", Ct))!).Attachments;
+
+    private static async Task<uint> DeposerAsync(ArchiveMailboxServer boite, params (string Nom, int Octets, string Mention)[] pieces)
+    {
+        var corps = new Multipart("mixed") { new TextPart("plain") { Text = "Voir les pièces." } };
+        foreach (var (nom, octets, mention) in pieces)
+        {
+            corps.Add(new MimePart("application", "octet-stream")
+            {
+                Content = new MimeContent(new MemoryStream(new byte[octets])),
+                ContentTransferEncoding = ContentEncoding.Base64,
+                ContentDisposition = new ContentDisposition(mention) { FileName = nom },
+            });
+        }
+
+        var message = new MimeMessage { Subject = "Pièces jointes", Body = corps };
+        message.From.Add(MailboxAddress.Parse("expediteur@loadtest.local"));
+        message.To.Add(MailboxAddress.Parse(boite.Email));
+        await boite.ListFoldersAsync();
+        return await boite.AppendMessageAsync(message);
+    }
+}
