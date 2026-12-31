@@ -1,0 +1,940 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Threading.Channels;
+using Epreuves;
+using HealthPlatform.Dtos.Mss;
+using MailKit;
+using MailKit.Search;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Domain.Entities.TenantDb;
+using mss.mail.integration.tests.Fixtures;
+using mss.mail.integration.tests.Harness;
+using mss.mail.integration.tests.LoadTest;
+using mss.mail.testing.shared;
+using Xunit;
+
+namespace mss.mail.integration.tests.UseCases;
+
+/// <summary>
+/// Épreuve « actions-groupees » : des suites d'actions groupées et de dossier par toutes les portes HTTP, sur la vraie
+/// base et le vrai Dovecot, mêlées aux gestes d'une autre personne et d'un autre logiciel. Règles : regles.md.
+/// </summary>
+public sealed partial class FolderOperationsEndToEndTests
+{
+    private const string Classe = Elsewhere;
+    private UseCaseFixture Banc => fixture;
+    private static readonly string[] LieuxEprouves = [Inbox, Classe, Trash];
+
+    /// <summary>Ce que le générateur sait d'un message, sans le demander au code éprouvé.</summary>
+    private sealed record Fiche(string Nom, string Ancre, string Genre, string? Fil, int Rang);
+
+    /// <summary>Un message tel que le serveur de messagerie et l'application le montrent.</summary>
+    private sealed record Vu(string Lieu, uint Uid, bool Lu, bool Etoile, string Etat, string? Par, bool? ATraiter, string? Pour, Guid? Id, string[] Tags)
+    {
+        public bool Traite => Etat == "traité";
+        public override string ToString() => $"{Lieu}/{Uid} {(Lu ? "lu" : "non lu")}{(Etoile ? " suivi" : "")} {Etat}{(Par is null ? "" : " par " + Par)}{(ATraiter == true ? " [à traiter]" : "")}{(Pour is null ? "" : " pour " + Pour)}";
+    }
+
+    private sealed record Physique(string Lieu, uint Uid, bool Lu, bool Etoile);
+
+    private sealed partial class OtherImapClient
+    {
+        public async Task<List<(string Sujet, Physique P)>> PhotoAsync(string[] lieux)
+        {
+            var tout = new List<(string, Physique)>();
+            foreach (var lieu in lieux)
+            {
+                var f = await OpenAsync(lieu, FolderAccess.ReadOnly);
+                if (f.Count > 0)
+                {
+                    foreach (var s in await f.FetchAsync(0, -1, MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Envelope, Ct))
+                    {
+                        tout.Add((s.Envelope?.Subject ?? string.Empty, new Physique(lieu, s.UniqueId.Id, s.Flags!.Value.HasFlag(MessageFlags.Seen), s.Flags!.Value.HasFlag(MessageFlags.Flagged))));
+                    }
+                }
+
+                await f.CloseAsync(false, Ct);
+            }
+
+            return tout;
+        }
+
+        public async Task ViderTousAsync(string[] lieux)
+        {
+            foreach (var lieu in lieux)
+            {
+                var f = await OpenAsync(lieu, FolderAccess.ReadWrite);
+                if (f.Count > 0)
+                {
+                    await f.AddFlagsAsync(await f.SearchAsync(SearchQuery.All, Ct), MessageFlags.Deleted, true, Ct);
+                }
+
+                await f.CloseAsync(true, Ct);
+            }
+        }
+
+        public async Task MarquerLuAsync(string lieu, uint uid)
+        {
+            var f = await OpenAsync(lieu, FolderAccess.ReadWrite);
+            await f.AddFlagsAsync(new UniqueId(uid), MessageFlags.Seen, true, Ct);
+            await f.CloseAsync(false, Ct);
+        }
+    }
+
+    [Fact]
+    public Task Epreuve_ActionsGroupees() => new Suite(this).JouerAsync();
+
+    private sealed class Suite(FolderOperationsEndToEndTests t)
+    {
+        private Team _team = null!;
+        private OtherImapClient _autre = null!;
+        private readonly Dictionary<string, Fiche> _fiches = [];
+        private readonly HashSet<(string, uint)> _analyses = [];
+        private readonly Dictionary<string, (int N, double S)> _temps = [];
+
+        private async Task<T> MesurerAsync<T>(string quoi, Func<Task<T>> f)
+        {
+            var c = System.Diagnostics.Stopwatch.StartNew();
+            var r = await f();
+            var x = _temps.GetValueOrDefault(quoi);
+            _temps[quoi] = (x.N + 1, x.S + c.Elapsed.TotalSeconds);
+            return r;
+        }
+        private int _numero;
+        private Dictionary<string, Vu>? _vus;
+        private Cas _cas = null!;
+
+        private Server De(string p) => p == "A" ? _team.Holder : _team.Delegate;
+        private string Rpps(string p) => p == "A" ? _team.HolderRpps : _team.DelegateRpps;
+        private static string Autre(string p) => p == "A" ? "B" : "A";
+        private static string Url(string lieu) => $"/api/v1/mail/folders/{lieu}/emails";
+
+        public async Task JouerAsync()
+        {
+            // Une règle cassée n'est pas une panne du montage : les erreurs journalisées ne font pas échouer le tir.
+            t._expectedErrors.Add(string.Empty);
+            _team = await t.StartTeamAsync(9100 + Epreuve.Graine);
+            await using var a = _team.Holder;
+            await using var b = _team.Delegate;
+            a.KeepFolderListInCache();
+            _autre = await a.OtherClientAsync();
+            await using var fermeture = _autre;
+            await _autre.CreateFolderAsync(Classe);
+            await a.ReadFolderTreeAsync(refresh: true);
+            await new Epreuve("actions-groupees").JouerAsync(UnCasAsync);
+            Console.Error.WriteLine("TEMPS " + string.Join(" ; ", _temps.Select(x => $"{x.Key} {x.Value.N}x {x.Value.S:F1}s")));
+            await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), $"epreuve-temps-{Epreuve.Graine}.txt"), string.Join("\n", _temps.Select(x => $"{x.Key} {x.Value.N}x {x.Value.S:F1}s")), Ct);
+        }
+
+        // ───────────── un cas ─────────────
+
+        private async Task UnCasAsync(Cas cas)
+        {
+            _cas = cas;
+            _fiches.Clear();
+            _analyses.Clear();
+            _numero = 0;
+            _vus = null;
+            ScriptedImapClientWrapperFactory.RestoreSession(_team.Holder.Email);
+            ScriptedImapClientWrapperFactory.RestoreWrites(_team.Holder.Email);
+            await FileAsync();
+            await _autre.ViderTousAsync(LieuxEprouves);
+            await using (var db = _team.Holder.OpenPractitionerBase())
+            {
+                await db.PendingActions.ExecuteDeleteAsync(Ct);
+                await db.Mails.ExecuteDeleteAsync(Ct);
+                await db.MailHandlingStates.ExecuteDeleteAsync(Ct);
+                await db.MailAssignments.ExecuteDeleteAsync(Ct);
+                await db.BiologyAcks.ExecuteDeleteAsync(Ct);
+            }
+
+            var nombre = 5 + cas.Hasard.Next(4);
+            while (_fiches.Count < nombre)
+            {
+                await MesurerAsync("déposer", () => DeposerAsync(cas.Hasard.Next(10) < 6 ? Inbox : cas.Parmi(Classe, Trash)));
+            }
+
+            await ArbreAsync(refresh: true);
+            var vus = await ObserverAsync();
+            foreach (var (nom, v) in vus)
+            {
+                await PreparerAsync(nom, v);
+            }
+
+            await FileAsync();
+            vus = await ObserverAsync();
+            foreach (var (nom, v) in vus)
+            {
+                cas.Raconter($"  {nom} ({_fiches[nom].Genre}) : {v}");
+            }
+
+            var pas = 2 + cas.Hasard.Next(3);
+            for (var i = 0; i < pas; i++)
+            {
+                await UnGesteAsync();
+            }
+        }
+
+        private async Task<string> DeposerAsync(string lieu)
+        {
+            var genre = _cas.Parmi("confrère", "confrère", "patient", "copie pour info", "biologie à acquitter", "échange", "en deux exemplaires");
+            string Nom() => $"e{_cas.Numero.ToString(CultureInfo.InvariantCulture)}m{++_numero}z";
+            async Task<string> Poser(string ou, MimeMessage m, string nom, string? fil = null, int rang = 0, string? ancre = null)
+            {
+                m.Subject = nom;
+                m.MessageId = ancre ?? $"{nom}@essai.mssante.test";
+                _fiches[nom] = new Fiche(nom, m.MessageId, genre, fil, rang);
+                await _autre.AppendAsync(ou, m);
+                return nom;
+            }
+
+            MimeMessage Lettre(string de) => BenchImap.NewMessage(from: de, to: _team.Holder.Email, subject: "x", bodyText: "Message de test.");
+            var confrere = "dr.essai@chu-essai.mssante.test";
+            switch (genre)
+            {
+                case "patient": return await Poser(lieu, _team.Holder.PatientMessage("x"), Nom());
+                case "copie pour info":
+                    var copie = BenchImap.NewMessage(from: confrere, to: "dr.autre@chu-essai.mssante.test", subject: "x", bodyText: "Pour info.");
+                    copie.Cc.Add(MailboxAddress.Parse(_team.Holder.Email));
+                    return await Poser(lieu, copie, Nom());
+                case "biologie à acquitter": return await Poser(lieu, HprimMessages.Message(_team.Holder.Email, "Resultats.", HprimMessages.Attached(
+                    HprimSamples.File(HprimSamples.Result(HprimSamples.Fictive, resLines: [HprimSamples.ResLine("Potassium", "K", "6.2", "mmol/l", "3.5", "5.0", indicator: "H")])))), Nom());
+                case "en deux exemplaires":
+                    var un = await Poser(lieu, Lettre(confrere), Nom());
+                    await Poser(lieu == Inbox ? Classe : Inbox, Lettre(confrere), Nom(), ancre: _fiches[un].Ancre);
+                    return un;
+                case "échange":
+                    var fil = Nom();
+                    string? avant = null;
+                    var dernier = fil;
+                    for (var r = 0; r < 3; r++)
+                    {
+                        var m = Lettre(confrere);
+                        m.Date = DateTimeOffset.Now.AddMinutes(-30 + (r * 5));
+                        if (avant is not null)
+                        {
+                            m.InReplyTo = avant;
+                            m.References.Add(avant);
+                        }
+
+                        dernier = await Poser(lieu == Trash ? Inbox : lieu, m, r == 0 ? fil : Nom(), fil, r);
+                        avant = m.MessageId;
+                    }
+
+                    return dernier;
+                default: return await Poser(lieu, Lettre(confrere), Nom());
+            }
+        }
+
+        private async Task PreparerAsync(string nom, Vu v)
+        {
+            var http = De(_cas.Parmi("A", "B")).Client;
+            var url = $"{Url(v.Lieu)}/{v.Uid}";
+            var bio = _fiches[nom].Genre == "biologie à acquitter";
+            switch (_cas.Hasard.Next(9))
+            {
+                case 0 or 1 when !bio && v.Lieu != Trash: await http.PutAsync(url + "/status/handled", null, Ct); break;
+                case 2 when v.Lieu != Trash: await http.PutAsync(url + "/status/to-handle", null, Ct); break;
+                case 3 or 4 when v.Lieu != Trash:
+                    await http.PutAsJsonAsync(url + "/assignee", new MailAssignRequestDto { AssigneeId = _cas.Parmi(_team.HolderId, _team.DelegateId) }, Ct);
+                    break;
+                case 5: await http.PutAsync(url + "/status/read", null, Ct); break;
+                case 6: await http.PutAsync(url + "/status/flagged", null, Ct); break;
+                default: break;
+            }
+        }
+
+        // ───────────── observer ─────────────
+
+        private Task<Dictionary<string, FolderDto>> ArbreAsync(bool refresh = false) => MesurerAsync("arbre", () => _team.Holder.ReadFolderTreeAsync(refresh));
+
+        private Task FileAsync() => MesurerAsync("file", FileBruteAsync);
+        private async Task<int> FileBruteAsync() => await t.Banc.GetService<DeterministicBackgroundTaskQueue>().DrainAsync(Ct);
+
+        private async Task<Dictionary<string, Physique>> PhotoAsync(bool verifier = false)
+        {
+            var photo = await MesurerAsync("photo", () => _autre.PhotoAsync(LieuxEprouves));
+            return photo.GroupBy(p => p.Sujet).ToDictionary(g => g.Key, g => g.First().P);
+        }
+
+        private Task<Dictionary<string, Vu>> ObserverAsync() => MesurerAsync("observer", ObserverBrutAsync);
+        private async Task<Dictionary<string, Vu>> ObserverBrutAsync()
+        {
+            var photo = await PhotoAsync();
+            var vus = new Dictionary<string, Vu>();
+            var qui = De(_cas.Parmi("A", "B"));
+            // Tous les dossiers, même vidés : c'est leur ouverture qui apprend à l'application qu'un message en est parti.
+            foreach (var lieu in LieuxEprouves)
+            {
+                (await MesurerAsync("  lister", () => qui.Client.GetAsync($"/api/v1/mail/folders/{lieu}", Ct))).Dispose();
+            }
+
+            foreach (var lieu in photo.GroupBy(p => p.Value.Lieu))
+            {
+                foreach (var p in lieu.Where(p => _analyses.Add((lieu.Key, p.Value.Uid))))
+                {
+                    await MesurerAsync("  analyser", () => qui.EnrichAsync(lieu.Key, p.Value.Uid));
+                }
+
+                var liste = await qui.Client.GetFromJsonAsync<List<MailDto>>(
+                    $"{Url(lieu.Key)}/{string.Join(',', lieu.Select(p => p.Value.Uid))}?includeThreadCounts=false", WebJson, Ct);
+                foreach (var (nom, p) in lieu)
+                {
+                    var m = liste!.FirstOrDefault(x => x.Uid == p.Uid);
+                    var h = m?.Handling;
+                    vus[nom] = new Vu(p.Lieu, p.Uid, p.Lu, p.Etoile,
+                        h?.IsHandled == true ? "traité" : h?.By is not null ? "remis à traiter" : "sans état",
+                        h?.By?.LastName switch { "TITULAIRE" => "A", "DELEGUE" => "B", _ => null },
+                        h?.IsToHandle,
+                        m?.Assignment is { IsOpen: true } x ? x.AssigneeId == _team.HolderId ? "A" : "B" : null,
+                        m?.MailId, [.. m?.Tags.Select(g => g.Code) ?? []]);
+                }
+            }
+
+            _vus = vus;
+            return vus;
+        }
+
+        /// <summary>Les traces de la boîte, retirées du canal où le vrai service d'audit les écrit.</summary>
+        private List<MssAuditTrace> Traces()
+        {
+            var lecteur = t.Banc.GetService<Channel<MssAuditTrace>>().Reader;
+            var prises = new List<MssAuditTrace>();
+            while (lecteur.TryRead(out var trace))
+            {
+                if (trace.MailboxAddress == _team.Holder.Email) { prises.Add(trace); }
+            }
+
+            return prises;
+        }
+
+        // ───────────── les gestes ─────────────
+
+        private sealed record Geste(string Porte, string Effet, string Lieu, List<string> Vises, string Texte, Func<Task<HttpResponseMessage>> Jouer)
+        {
+            public bool Fil { get; init; }
+            public string? Vers { get; init; }
+            public bool Definitif { get; init; }
+            public FolderActionType? Dossier { get; init; }
+            public string? Etiquette { get; init; }
+        }
+
+        private List<string> Choisir(Dictionary<string, Vu> vus, string lieu)
+        {
+            var la = vus.Where(v => v.Value.Lieu == lieu).Select(v => v.Key).ToList();
+            var choix = la.Where(_ => _cas.Hasard.Next(3) > 0).ToList();
+            return choix.Count > 0 ? choix : [.. la.Take(1)];
+        }
+
+        private Geste? Tirer(string qui, Dictionary<string, Vu> vus, bool simultane = false)
+        {
+            var http = De(qui).Client;
+            var lieu = _cas.Hasard.Next(10) switch { < 6 => Inbox, < 8 => Classe, _ => Trash };
+            var vises = Choisir(vus, lieu);
+            if (vises.Count == 0) { return null; }
+            var uids = vises.Select(n => vus[n].Uid).ToList();
+            var noms = string.Join(' ', vises);
+            Task<HttpResponseMessage> Groupe(BulkMailActionType type, string? cible = null) => http.PostAsJsonAsync("/api/v1/mail/bulk-actions",
+                new BulkMailActionRequestDto { Action = type, TargetFolderPath = cible, Items = [.. uids.Select(u => new MailKeyDto { FolderPath = lieu, Uid = u })] }, Ct);
+            Geste Drapeau(string effet, string mot, BulkMailActionType type) => _cas.Hasard.Next(2) == 0
+                ? new Geste("sélection", effet, lieu, vises, $"{qui} marque la sélection « {effet} » : {noms}", () => http.PutAsJsonAsync($"{Url(lieu)}/bulk/status/{mot}", uids, Ct))
+                : new Geste("recherche", effet, lieu, vises, $"{qui} marque les résultats « {effet} » : {noms}", () => Groupe(type));
+            var vers = lieu == Inbox ? Classe : Inbox;
+            var op = simultane ? _cas.Parmi(0, 0, 1, 2, 3, 7, 9, 10) : _cas.Hasard.Next(17);
+            switch (op)
+            {
+                case 0 or 1 when lieu != Trash:
+                    var fil = _cas.Hasard.Next(2) == 0;
+                    return new Geste("sélection", "traité", lieu, vises, $"{qui} marque la sélection traitée{(fil ? " avec l'échange" : "")} : {noms}",
+                        () => http.PutAsJsonAsync($"{Url(lieu)}/bulk/status/handled?thread={(fil ? "true" : "false")}", uids, Ct)) { Fil = fil };
+                case 2 or 3 or 4 when lieu != Trash: return Dossier(qui, vus, lieu, FolderActionType.MarkHandled);
+                case 5: return Dossier(qui, vus, lieu, FolderActionType.MarkRead);
+                case 6 when lieu == Trash || _cas.Hasard.Next(3) == 0: return Dossier(qui, vus, Trash, FolderActionType.Empty);
+                case 7: return _cas.Hasard.Next(2) == 0 ? Drapeau("lu", "read", BulkMailActionType.MarkRead) : Drapeau("non lu", "unread", BulkMailActionType.MarkUnread);
+                case 8: return _cas.Hasard.Next(2) == 0 ? Drapeau("suivi", "flagged", BulkMailActionType.Flag) : Drapeau("non suivi", "unflagged", BulkMailActionType.Unflag);
+                case 9 or 10:
+                    return _cas.Hasard.Next(2) == 0
+                        ? new Geste("sélection", "déplacé", lieu, vises, $"{qui} déplace la sélection de {lieu} vers {vers} : {noms}",
+                            () => http.PutAsJsonAsync($"{Url(lieu)}/bulk/move", new BulkMoveEmailsDto { Uids = [.. uids.Select(u => (int)u)], TargetFolderPath = vers }, Ct)) { Vers = vers }
+                        : new Geste("recherche", "déplacé", lieu, vises, $"{qui} déplace les résultats de {lieu} vers {vers} : {noms}", () => Groupe(BulkMailActionType.Move, vers)) { Vers = vers };
+                case 11 or 12 or 13:
+                    return _cas.Hasard.Next(3) > 0
+                        ? new Geste("sélection", "supprimé", lieu, vises, $"{qui} supprime la sélection de {lieu} : {noms}",
+                            () => http.SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{Url(lieu)}/bulk") { Content = JsonContent.Create(uids) }, Ct)) { Vers = Trash, Definitif = lieu == Trash }
+                        : new Geste("recherche", "supprimé", lieu, vises, $"{qui} met les résultats de {lieu} à la Corbeille : {noms}", () => Groupe(BulkMailActionType.Trash)) { Vers = Trash };
+                case 14 or 15: return Etiquette(qui, vus);
+                case 16 when Etiquettes(vus) is { Count: > 0 } codes:
+                    return Dossier(qui, vus, Inbox, _cas.Parmi(FolderActionType.MarkHandled, FolderActionType.MarkRead), _cas.Parmi([.. codes]));
+                default: return null;
+            }
+        }
+
+        // R7 : le délégataire essaie de détruire plusieurs messages de la Corbeille, par chacune des portes.
+        private Geste ViderLaCorbeille(string qui, Dictionary<string, Vu> vus, List<string> la)
+        {
+            var http = De(qui).Client;
+            var uids = la.Select(n => vus[n].Uid).ToList();
+            var noms = string.Join(' ', la);
+            return _cas.Hasard.Next(3) switch
+            {
+                0 => Dossier(qui, vus, Trash, FolderActionType.Empty),
+                1 => new Geste("sélection", "supprimé", Trash, la, $"{qui} supprime la sélection de {Trash} : {noms}",
+                    () => http.SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{Url(Trash)}/bulk") { Content = JsonContent.Create(uids) }, Ct)) { Vers = Trash, Definitif = true },
+                _ => new Geste("recherche", "supprimé", Trash, la, $"{qui} met les résultats de {Trash} à la Corbeille : {noms}",
+                    () => http.PostAsJsonAsync("/api/v1/mail/bulk-actions", new BulkMailActionRequestDto { Action = BulkMailActionType.Trash, Items = [.. uids.Select(u => new MailKeyDto { FolderPath = Trash, Uid = u })] }, Ct)) { Vers = Trash },
+            };
+        }
+
+        private static List<string> Etiquettes(Dictionary<string, Vu> vus) =>
+            [.. vus.Values.Where(v => v.Lieu == Inbox).SelectMany(v => v.Tags).Distinct().Order(StringComparer.Ordinal)];
+
+        private Geste? Etiquette(string qui, Dictionary<string, Vu> vus)
+        {
+            if (Etiquettes(vus) is not { Count: > 0 } codes) { return null; }
+            var code = _cas.Parmi([.. codes]);
+            var vises = vus.Where(v => v.Value.Lieu == Inbox && v.Value.Tags.Contains(code)).Select(v => v.Key).ToList();
+            return new Geste("vue par étiquette", "traité", Inbox, vises, $"{qui} traite toute la vue « {code} » : {string.Join(' ', vises)}",
+                () => De(qui).Client.PutAsync($"/api/v1/mail/tags/emails/status/handled?tag={Uri.EscapeDataString(code)}&filter=all", null, Ct)) { Etiquette = code };
+        }
+
+        private Geste Dossier(string qui, Dictionary<string, Vu> vus, string lieu, FolderActionType type, string? etiquette = null)
+        {
+            var vises = vus.Where(v => v.Value.Lieu == lieu && (etiquette is null || v.Value.Tags.Contains(etiquette))).Select(v => v.Key).ToList();
+            var chemin = etiquette is null ? lieu : "tag:" + etiquette;
+            var effet = type switch { FolderActionType.MarkRead => "lu", FolderActionType.Empty => "supprimé", _ => "traité" };
+            return new Geste(etiquette is null ? "dossier" : "étiquette entière", effet, lieu, vises, $"{qui} : tout {chemin} → {effet}", () => Task.FromResult<HttpResponseMessage>(null!))
+            { Dossier = type, Definitif = type == FolderActionType.Empty, Etiquette = etiquette };
+        }
+
+        /// <summary>Un autre logiciel, sans que l'application le sache encore. Rend le nom du geste.</summary>
+        private async Task<string?> AutreLogicielAsync(Dictionary<string, Vu> vus, Geste g)
+        {
+            var cible = g.Vises.Count > 0 ? _cas.Parmi([.. g.Vises]) : null;
+            switch (_cas.Hasard.Next(4))
+            {
+                case 0:
+                    var nom = await DeposerAsync(g.Lieu);
+                    _cas.Raconter($"un autre logiciel dépose {nom} dans {g.Lieu}");
+                    return "message arrivé entre-temps";
+                case 1 when cible is not null:
+                    var vers = g.Lieu == Classe ? Inbox : Classe;
+                    await _autre.MoveAsync(g.Lieu, vus[cible].Uid, vers);
+                    _cas.Raconter($"un autre logiciel déplace {cible} de {g.Lieu} vers {vers}");
+                    return "message rangé ailleurs entre-temps";
+                case 2 when cible is not null:
+                    await _autre.DestroyAsync(g.Lieu, vus[cible].Uid);
+                    _cas.Raconter($"un autre logiciel supprime définitivement {cible}");
+                    return "message disparu entre-temps";
+                case 3 when cible is not null:
+                    await _autre.MarquerLuAsync(g.Lieu, vus[cible].Uid);
+                    _cas.Raconter($"un autre logiciel marque {cible} lu");
+                    return "message lu entre-temps";
+                default: return null;
+            }
+        }
+
+        /// <summary>L'autre personne agit sur un seul message, par le bouton de la ligne. Rend le nom du message touché.</summary>
+        private async Task<(string Nom, string Genre)?> AutrePersonneAsync(string qui, List<string> parmi)
+        {
+            var ici = await PhotoAsync();
+            var presents = parmi.Where(ici.ContainsKey).ToList();
+            if (presents.Count == 0) { return null; }
+            var nom = _cas.Parmi([.. presents]);
+            var url = $"{Url(ici[nom].Lieu)}/{ici[nom].Uid}";
+            var http = De(qui).Client;
+            var (genre, rep) = _cas.Hasard.Next(4) switch
+            {
+                0 or 1 => ("traite", await http.PutAsync(url + "/status/handled", null, Ct)),
+                2 => ("remet à traiter", await http.PutAsync(url + "/status/to-handle", null, Ct)),
+                _ => ("attribue", await http.PutAsJsonAsync(url + "/assignee", new MailAssignRequestDto { AssigneeId = _cas.Parmi(_team.HolderId, _team.DelegateId) }, Ct)),
+            };
+            _cas.Raconter($"{qui} {genre} {nom} => {(int)rep.StatusCode}");
+            return rep.IsSuccessStatusCode ? (nom, genre) : null;
+        }
+
+        // Ce que l'application savait, sur l'état réel du serveur : la photo juste avant le geste.
+        private static Dictionary<string, Vu> Recaler(Dictionary<string, Vu> vus, Dictionary<string, Physique> photo) => photo.ToDictionary(
+            p => p.Key, p => (vus.GetValueOrDefault(p.Key) ?? new Vu("", 0, false, false, "sans état", null, null, null, null, []))
+                with { Lieu = p.Value.Lieu, Uid = p.Value.Uid, Lu = p.Value.Lu, Etoile = p.Value.Etoile });
+
+        private async Task UnGesteAsync()
+        {
+            var qui = _cas.Parmi("A", "B");
+            // Rien ne s'est passé depuis la dernière relecture : elle sert de point de départ.
+            var vus = _vus ?? await ObserverAsync();
+            var corbeille = vus.Where(v => v.Value.Lieu == Trash).Select(v => v.Key).ToList();
+            var forcer = corbeille.Count >= 2 && _cas.Hasard.Next(5) == 0;
+            if (forcer) { qui = "B"; }
+            if ((forcer ? ViderLaCorbeille(qui, vus, corbeille) : Tirer(qui, vus)) is not { } g) { return; }
+            if (g.Dossier is null && _cas.Hasard.Next(8) == 0 && Tirer(Autre(qui), vus, simultane: true) is { } g2)
+            {
+                await SimultaneAsync(qui, g, g2, vus);
+                return;
+            }
+
+            // L'aperçu fige le périmètre ; ce qui se passe ensuite se passe avant la confirmation.
+            FolderActionRequestDto? demande = null;
+            if (g.Dossier is { } type)
+            {
+                var base0 = new FolderActionRequestDto { Action = type, FolderPath = g.Etiquette is null ? g.Lieu : "tag:" + g.Etiquette };
+                var apercu = await De(qui).Client.PostAsJsonAsync(Actions + "/preview", base0, Ct);
+                _cas.Raconter($"{g.Texte} (aperçu => {(int)apercu.StatusCode})");
+                if (!apercu.IsSuccessStatusCode)
+                {
+                    if (g.Definitif && qui == "B") { await R7Async(g, vus); }
+                    return;
+                }
+
+                demande = base0 with { ScopeToken = (await apercu.Content.ReadFromJsonAsync<FolderActionPreviewDto>(WebJson, Ct))!.ScopeToken };
+                g = g with { Jouer = () => De(qui).Client.PostAsJsonAsync(Actions, demande, Ct) };
+            }
+
+            var aLApercu = vus;
+            string? entre = null;
+            string? toucheAvant = null;
+            var deLAutre = false;
+            switch (_cas.Hasard.Next(6))
+            {
+                case 0 or 1: entre = await AutreLogicielAsync(vus, g); break;
+                case 2 when await AutrePersonneAsync(Autre(qui), g.Vises) is { } acte:
+                    entre = $"l'autre personne {acte.Genre} un message entre-temps";
+                    toucheAvant = acte.Nom;
+                    deLAutre = true;
+                    await FileAsync();
+                    vus = await ObserverAsync();
+                    break;
+                default: break;
+            }
+
+            var avant = deLAutre ? vus : Recaler(vus, await PhotoAsync());
+            var panne = _cas.Hasard.Next(12) switch { 0 => "coupure", 1 when g.Dossier is not null => "réponse perdue", _ => null };
+            await ArbreAsync(refresh: true);
+            Traces();
+            if (panne == "coupure") { ScriptedImapClientWrapperFactory.CutSession(_team.Holder.Email); }
+            if (panne == "réponse perdue") { ScriptedImapClientWrapperFactory.LoseNextStoreResponse(_team.Holder.Email); }
+            var rep = await MesurerAsync("geste", g.Jouer);
+            var traces = Traces();
+            if (panne is not null)
+            {
+                await FileAsync();
+                ScriptedImapClientWrapperFactory.RestoreSession(_team.Holder.Email);
+                ScriptedImapClientWrapperFactory.RestoreWrites(_team.Holder.Email);
+                using var scope = _team.Holder.OpenRequestScope();
+                await ((IPendingActionService)scope.Resolve(typeof(IPendingActionService))).ProcessPendingActionsAsync(Ct);
+                entre = (entre is null ? "" : entre + ", ") + (panne == "coupure" ? "messagerie coupée" : "réponse du serveur perdue");
+            }
+
+            await FileAsync();
+            var corps = await rep.Content.ReadAsStringAsync(Ct);
+            _cas.Raconter($"{(g.Dossier is null ? g.Texte : g.Texte + " (confirmé)")}{(panne is null ? "" : " pendant : " + entre)} => {(int)rep.StatusCode} {(corps.Length < 400 ? corps : corps[..400])}");
+            var arbre = await ArbreAsync();
+            var apres = await ObserverAsync();
+            var suffixe = entre is null ? "" : " — " + entre;
+            var change = Verifications(qui, g, rep, corps, avant, apres, aLApercu, traces, suffixe, panne);
+            Compteurs(arbre, apres, $"{g.Porte} : {g.Effet}{suffixe}", entre is null || deLAutre);
+            await AcquittementsAsync(g);
+            if (rep.IsSuccessStatusCode && panne is null && (g.Dossier is FolderActionType.MarkHandled or FolderActionType.MarkRead || g.Effet == "traité") && _cas.Hasard.Next(4) > 0)
+            {
+                await AnnulerAsync(qui, g, corps, avant, apres, change);
+            }
+        }
+
+        // ───────────── les règles ─────────────
+
+        private HashSet<string> Permis(Geste g)
+        {
+            var permis = g.Vises.ToHashSet();
+            if (g.Fil)
+            {
+                foreach (var s in g.Vises.Select(n => _fiches[n]).Where(f => f.Fil is not null))
+                {
+                    permis.UnionWith(_fiches.Values.Where(f => f.Fil == s.Fil && f.Rang < s.Rang).Select(f => f.Nom));
+                }
+            }
+
+            // Un seul état « traité » pour toutes les copies d'un message (task-501) : traiter ou ranger l'une touche l'autre.
+            if (g.Effet is "traité" or "déplacé")
+            {
+                var ancres = permis.Select(n => _fiches[n].Ancre).ToHashSet();
+                permis.UnionWith(_fiches.Values.Where(f => ancres.Contains(f.Ancre)).Select(f => f.Nom));
+            }
+
+            return permis;
+        }
+
+        private static bool Fait(Geste g, Vu av, Vu? ap) => g.Effet switch
+        {
+            "lu" => !av.Lu && ap is { Lu: true },
+            "non lu" => av.Lu && ap is { Lu: false },
+            "suivi" => !av.Etoile && ap is { Etoile: true },
+            "non suivi" => av.Etoile && ap is { Etoile: false },
+            "traité" => !av.Traite && ap is { Traite: true },
+            "déplacé" => av.Lieu != g.Vers && ap?.Lieu == g.Vers,
+            _ => g.Definitif ? ap is null : av.Lieu != Trash && ap?.Lieu == Trash,
+        };
+
+        private void Presence(Dictionary<string, Vu> avant, Dictionary<string, Vu> apres, Func<string, bool> peutPartir, string genre)
+        {
+            var perdus = avant.Keys.Where(n => !apres.ContainsKey(n) && !peutPartir(n)).ToList();
+            _cas.Verifier("R1", perdus.Count == 0, "message perdu : " + genre, () => "perdu : " + string.Join(' ', perdus));
+        }
+
+        private static bool Pareil(Vu a, Vu b) => (a.Lieu, a.Lu, a.Etoile, a.Etat, a.Par, a.Pour) == (b.Lieu, b.Lu, b.Etoile, b.Etat, b.Par, b.Pour);
+
+        private HashSet<string> Verifications(string qui, Geste g, HttpResponseMessage rep, string corps, Dictionary<string, Vu> avant, Dictionary<string, Vu> apres,
+            Dictionary<string, Vu> aLApercu, List<MssAuditTrace> traces, string suffixe, string? panne)
+        {
+            var genre = $"{g.Porte} : {g.Effet}{suffixe}";
+            var permis = Permis(g);
+            bool Encore(string n) => avant.TryGetValue(n, out var v) && aLApercu.TryGetValue(n, out var e) && (v.Lieu, v.Uid) == (e.Lieu, e.Uid);
+
+            // R1
+            Presence(avant, apres, n => g.Definitif && g.Vises.Contains(n) && Encore(n), genre);
+            foreach (var (n, av) in avant.Where(x => !permis.Contains(x.Key) && apres.ContainsKey(x.Key)))
+            {
+                _cas.Verifier("R1", Pareil(av, apres[n]), "message non désigné changé : " + genre, () => $"{n} : {av} → {apres[n]}");
+            }
+
+            foreach (var n in g.Vises.Where(n => avant.ContainsKey(n) && apres.ContainsKey(n) && !Encore(n)))
+            {
+                var (av, ap) = (avant[n], apres[n]);
+                _cas.Verifier("R1", (av.Lieu, av.Etoile) == (ap.Lieu, ap.Etoile) && (av.Lu == ap.Lu || g.Effet == "traité"), "message déjà parti changé : " + genre, () => $"{n} : {av} → {ap}");
+            }
+
+            // Le geste a-t-il changé ce message ?
+            var change = avant.Where(x => permis.Contains(x.Key) && Fait(g, x.Value, apres.GetValueOrDefault(x.Key))).Select(x => x.Key).ToHashSet();
+
+            // R2
+            var code = (int)rep.StatusCode;
+            _cas.Verifier("R2", code != 500, "erreur inattendue au lieu d'un bilan : " + genre, () => corps);
+            if (rep.IsSuccessStatusCode) { Bilan(g, corps, avant, apres, aLApercu, change, genre, Encore); }
+            else if (panne is null && g.Definitif is false)
+            {
+                _cas.Raconter("   (refusé)");
+            }
+
+            // R5
+            var type = Types(g);
+            bool Cite(MssAuditTrace x, string n)
+            {
+                var av = avant.GetValueOrDefault(n) ?? aLApercu.GetValueOrDefault(n);
+                var id = av?.Id ?? apres.GetValueOrDefault(n)?.Id;
+                var ecran = aLApercu.GetValueOrDefault(n);
+                return (id is { } i && x.MailIds?.Contains(i) == true)
+                    || (x.MailUid is { } u && ecran is not null && u == (int)ecran.Uid && x.FolderPath?.StartsWith(ecran.Lieu, StringComparison.Ordinal) == true);
+            }
+
+            foreach (var n in change)
+            {
+                var ancre = _fiches[n].Ancre;
+                _cas.Verifier("R5", traces.Any(x => x.Success | x.MailIds is { Length: > 0 } && !x.IsSystemAct && x.ActorRpps == Rpps(qui) && type.Contains(x.ActionType)
+                        && (Cite(x, n) || _fiches.Values.Any(f => f.Ancre == ancre && Cite(x, f.Nom)))),
+                    "message changé absent du journal : " + genre, () => $"{n} ; journal : {Journal(traces)}");
+            }
+
+            foreach (var n in g.Vises.Where(n => !change.Contains(n)))
+            {
+                // Déjà dans l'état demandé : la personne l'a demandé et l'obtient, ce n'est pas un faux changement.
+                if (g.Dossier is null && Encore(n) && g.Effet is "lu" or "non lu" or "suivi" or "non suivi" && apres.ContainsKey(n) && Encore(n)) { continue; }
+                _cas.Verifier("R5", !traces.Any(x => (x.Success || x.MailIds is { Length: > 0 }) && type.Contains(x.ActionType) && Cite(x, n)),
+                    "message non changé inscrit comme changé : " + genre, () => $"{n} ; journal : {Journal(traces)}");
+            }
+
+            foreach (var x in traces.Where(x => type.Contains(x.ActionType)))
+            {
+                _cas.Verifier("R5", !x.IsSystemAct && x.ActorRpps == Rpps(qui), "acte au nom d'un autre : " + genre, () => $"{x.ActionType} par {x.ActorLastName}, système={x.IsSystemAct}");
+            }
+
+            // R6
+            foreach (var n in permis.Where(n => avant.ContainsKey(n) && apres.ContainsKey(n)))
+            {
+                var (av, ap) = (avant[n], apres[n]);
+                if (_fiches[n].Genre == "biologie à acquitter" && av.Lieu != Trash && ap.Lieu != Trash && aLApercu.ContainsKey(n))
+                {
+                    _cas.Verifier("R6", ap.ATraiter == true, "biologie à acquitter sortie de « À traiter » : " + genre, () => $"{n} : {av} → {ap}");
+                }
+
+                if (av.Traite)
+                {
+                    _cas.Verifier("R6", ap.Traite && ap.Par == av.Par, "auteur du « traité » remplacé : " + genre, () => $"{n} : {av} → {ap}");
+                }
+            }
+
+            // R7
+            if (qui == "B" && g.Lieu == Trash && g.Effet == "supprimé") { R7(g, avant, apres, Encore); }
+            return change;
+        }
+
+        private static HashSet<string> Types(Geste g) => g.Effet switch
+        {
+            "lu" => ["MailRead"],
+            "non lu" or "suivi" or "non suivi" => ["MailFlagChange"],
+            "traité" => ["MailMarkedHandled"],
+            "déplacé" => ["MailMove"],
+            _ => ["MailDelete"],
+        };
+
+        private static string Journal(List<MssAuditTrace> traces) => string.Join(" ; ", traces.Select(x =>
+            $"{x.ActionType} {(x.Success ? "ok" : "échec")} {x.ActorLastName} {x.FolderPath}/{x.MailUid} lot={x.MailIds?.Length} {x.ServerResponse}"));
+
+        private void Bilan(Geste g, string corps, Dictionary<string, Vu> avant, Dictionary<string, Vu> apres, Dictionary<string, Vu> aLApercu,
+            HashSet<string> change, string genre, Func<string, bool> encore)
+        {
+            if (g.Dossier is not null)
+            {
+                var r = System.Text.Json.JsonSerializer.Deserialize<FolderActionResultDto>(corps, WebJson)!;
+                var ici = change.Where(g.Vises.Contains).ToList();
+                _cas.Verifier("R2", r.Succeeded == ici.Count, "nombre de messages changés faux : " + genre, () => $"annoncé {r.Succeeded}, changés : {string.Join(' ', ici)}");
+                // Ce que l'aperçu proposait, moins ce qui a changé : tout le reste doit être compté.
+                var proposes = g.Vises.Count(n => g.Dossier switch
+                {
+                    FolderActionType.MarkRead => !aLApercu[n].Lu,
+                    FolderActionType.MarkHandled => aLApercu[n].ATraiter == true,
+                    _ => true,
+                });
+                _cas.Verifier("R2", r.Requested == proposes && r.Ignored == proposes - ici.Count, "messages laissés de côté mal comptés : " + genre,
+                    () => $"proposés {proposes}, annoncés demandés {r.Requested}, ignorés {r.Ignored}, changés {ici.Count}");
+                if (g.Dossier == FolderActionType.MarkHandled)
+                {
+                    var bio = g.Vises.Count(n => _fiches[n].Genre == "biologie à acquitter");
+                    _cas.Verifier("R2", r.PendingBiology == bio, "comptes rendus à acquitter mal comptés : " + genre, () => $"annoncés {r.PendingBiology}, réels {bio}");
+                }
+            }
+            else if (g.Porte == "recherche")
+            {
+                var r = System.Text.Json.JsonSerializer.Deserialize<BulkMailActionResultDto>(corps, WebJson)!;
+                var faits = g.Vises.Where(n => encore(n) && !(g.Effet == "supprimé" && g.Lieu == Trash) && (g.Vers is null || g.Vers == g.Lieu || change.Contains(n))).ToList();
+                _cas.Verifier("R2", r.Succeeded == faits.Count, "nombre de messages changés faux : " + genre, () => $"annoncé {r.Succeeded}, présents : {string.Join(' ', faits)}");
+                var laisses = g.Vises.Except(faits).Select(n => aLApercu[n].Uid).Order().ToList();
+                _cas.Verifier("R2", laisses.SequenceEqual(r.Failed.Select(f => f.Uid).Order()), "messages laissés de côté non nommés : " + genre,
+                    () => $"laissés {string.Join(' ', laisses)}, nommés {string.Join(' ', r.Failed.Select(f => f.Uid + ":" + f.Reason))}");
+            }
+            else if (g.Porte == "vue par étiquette")
+            {
+                var r = System.Text.Json.JsonSerializer.Deserialize<MailHandlingBulkResultDto>(corps, WebJson)!;
+                var cles = change.Where(n => aLApercu.ContainsKey(n)).Select(n => (aLApercu[n].Lieu, aLApercu[n].Uid)).ToHashSet();
+                var annonces = r.Handled.Select(k => (k.FolderPath, k.Uid)).ToHashSet();
+                // Une copie traitée avec l'autre exemplaire n'est pas un message de plus.
+                var enTrop = annonces.Where(k => !cles.Contains(k)).ToList();
+                var ancres = _fiches.Values.Where(f => aLApercu.TryGetValue(f.Nom, out var v) && annonces.Contains((v.Lieu, v.Uid))).Select(f => f.Ancre).ToHashSet();
+                var oublies = change.Where(n => !ancres.Contains(_fiches[n].Ancre)).ToList();
+                _cas.Verifier("R2", enTrop.Count == 0 && oublies.Count == 0, "nombre de messages changés faux : " + genre, () => $"annoncés en trop {string.Join(' ', enTrop)}, oubliés {string.Join(' ', oublies)}");
+                var bio = g.Vises.Where(n => _fiches[n].Genre == "biologie à acquitter").Select(n => aLApercu[n].Uid).ToHashSet();
+                _cas.Verifier("R2", bio.IsSubsetOf(r.ExcludedBiology.Select(k => k.Uid)), "comptes rendus à acquitter mal comptés : " + genre, () => $"annoncés {r.ExcludedBiology.Count}, réels {bio.Count}");
+            }
+        }
+
+        private void Compteurs(Dictionary<string, FolderDto> arbre, Dictionary<string, Vu> vus, string genre, bool aTraiterConnu)
+        {
+            foreach (var lieu in LieuxEprouves)
+            {
+                var la = vus.Values.Where(v => v.Lieu == lieu).ToList();
+                var f = arbre[lieu];
+                _cas.Verifier("R3", f.Count == la.Count, "total : " + genre, () => $"{lieu} affiché {f.Count}, réel {la.Count}");
+                _cas.Verifier("R3", f.UnreadCount == la.Count(v => !v.Lu), "non lus : " + genre, () => $"{lieu} affiché {f.UnreadCount}, réel {la.Count(v => !v.Lu)}");
+                if (aTraiterConnu && lieu != Trash)
+                {
+                    _cas.Verifier("R3", f.ToHandleCount == la.Count(v => v.ATraiter == true), "à traiter : " + genre, () => $"{lieu} affiché {f.ToHandleCount}, réel {la.Count(v => v.ATraiter == true)}");
+                }
+            }
+
+            if (!aTraiterConnu) { return; }
+            foreach (var f in arbre.Values.Where(f => f.Source == FolderSource.Tag && f.TagCode is not null))
+            {
+                var reel = vus.Values.Count(v => v.Lieu == Inbox && v.Tags.Contains(f.TagCode!) && v.ATraiter == true);
+                _cas.Verifier("R3", f.ToHandleCount == reel, "à traiter d'une étiquette : " + genre, () => $"{f.TagCode} affiché {f.ToHandleCount}, réel {reel}");
+            }
+        }
+
+        private async Task AcquittementsAsync(Geste g)
+        {
+            var acquittements = await _team.Holder.AcksAsync();
+            _cas.Verifier("R6", acquittements.Count == 0, $"acquittement écrit : {g.Porte} : {g.Effet}", () => $"{acquittements.Count} acquittement(s)");
+        }
+
+        private async Task R7Async(Geste g, Dictionary<string, Vu> avant) => R7(g, avant, await ObserverAsync(), _ => true);
+
+        private void R7(Geste g, Dictionary<string, Vu> avant, Dictionary<string, Vu> apres, Func<string, bool> encore)
+        {
+            if (g.Vises.Count < 2) { return; }
+            var detruits = g.Vises.Where(n => encore(n) && avant.ContainsKey(n) && !apres.ContainsKey(n)).ToList();
+            _cas.Verifier("R7", detruits.Count == 0, $"suppression définitive par un délégataire : {g.Porte}", () => "détruits : " + string.Join(' ', detruits));
+        }
+
+        // ───────────── annuler ─────────────
+
+        private async Task AnnulerAsync(string qui, Geste g, string corps, Dictionary<string, Vu> avant, Dictionary<string, Vu> apresAction, HashSet<string> change)
+        {
+            var entre = "";
+            var touches = new HashSet<string>();
+            var vus = apresAction;
+            switch (_cas.Hasard.Next(6))
+            {
+                case 0 or 1 when change.Count > 0:
+                    if (await AutrePersonneAsync(Autre(qui), [.. change]) is { } acte)
+                    {
+                        await FileAsync();
+                        vus = await ObserverAsync();
+                        entre = $" — l'autre personne {acte.Genre} un message entre-temps";
+                        if (acte.Genre != "attribue") { touches.Add(acte.Nom); }
+                        // Le bouton « Traité » touche aussi l'échange et les copies.
+                        touches.UnionWith(vus.Where(v => !Pareil(v.Value, apresAction.GetValueOrDefault(v.Key) ?? v.Value) && acte.Genre != "attribue").Select(v => v.Key));
+                    }
+
+                    break;
+                case 2 when change.Where(n => apresAction.ContainsKey(n)).ToList() is { Count: > 0 } la:
+                    var nom = _cas.Parmi([.. la]);
+                    var v0 = apresAction[nom];
+                    var vers = v0.Lieu == Classe ? Inbox : Classe;
+                    await _autre.MoveAsync(v0.Lieu, v0.Uid, vers);
+                    _cas.Raconter($"un autre logiciel déplace {nom} de {v0.Lieu} vers {vers}");
+                    vus = await ObserverAsync();
+                    entre = " — message rangé ailleurs entre-temps";
+                    break;
+                case 3:
+                    _cas.Raconter($"un autre logiciel dépose {await DeposerAsync(g.Lieu)} dans {g.Lieu}");
+                    vus = await ObserverAsync();
+                    entre = " — message arrivé entre-temps";
+                    break;
+                default: break;
+            }
+
+            var id = g.Dossier is null ? Guid.Empty : System.Text.Json.JsonSerializer.Deserialize<FolderActionResultDto>(corps, WebJson)!.ActionId;
+            Task<HttpResponseMessage> Envoyer() => g.Dossier is null
+                ? De(qui).Client.PutAsJsonAsync("/api/v1/mail/emails/status/handled/undo", System.Text.Json.JsonSerializer.Deserialize<MailHandlingBulkResultDto>(corps, WebJson), Ct)
+                : De(qui).Client.PostAsync($"{Actions}/{id}/undo", null, Ct);
+            await ArbreAsync(refresh: true);
+            Traces();
+            var rep = await Envoyer();
+            var traces = Traces();
+            await FileAsync();
+            _cas.Raconter($"{qui} annule => {(int)rep.StatusCode} {await rep.Content.ReadAsStringAsync(Ct)}");
+            var arbre = await ArbreAsync();
+            var apres = await ObserverAsync();
+            var genre = $"annuler, {g.Porte} : {g.Effet}{entre}";
+            Presence(vus, apres, _ => false, genre);
+            Compteurs(arbre, apres, genre, true);
+            await AcquittementsAsync(g);
+            if (change.Count == 0) { return; }
+            _cas.Verifier("R4", rep.IsSuccessStatusCode || touches.Count > 0, "annulation refusée : " + genre, () => $"{(int)rep.StatusCode}");
+            var defaits = new HashSet<string>();
+            foreach (var (n, v) in vus)
+            {
+                if (!apres.TryGetValue(n, out var ap)) { continue; }
+                if (!change.Contains(n) || touches.Contains(n))
+                {
+                    var memeEtat = (v.Etat, v.Par, v.Pour) == (ap.Etat, ap.Par, ap.Pour);
+                    // Annuler « lu » remet non lu ce que l'action avait lu, même traité depuis : seul le « traité » compte alors.
+                    var memeLecture = touches.Contains(n) || v.Lu == ap.Lu;
+                    _cas.Verifier("R4", memeEtat && memeLecture && v.Lieu == ap.Lieu, (touches.Contains(n) ? "défait le geste de l'autre personne : " : "défait autre chose : ") + genre, () => $"{n} : {v} → {ap}");
+                    continue;
+                }
+
+                if (!rep.IsSuccessStatusCode) { continue; }
+                var origine = avant[n];
+                var rendu = g.Effet == "lu"
+                    ? ap.Lu == origine.Lu && ap.Etat == origine.Etat
+                    : ap.Etat == origine.Etat && (ap.ATraiter == origine.ATraiter || v.Lieu != origine.Lieu) && ap.Pour == (entre.Contains("attribue") ? ap.Pour : origine.Pour);
+                if (!Pareil(v, ap)) { defaits.Add(n); }
+                _cas.Verifier("R4", rendu, "état d'avant non rendu : " + genre, () => $"{n} : avant {origine} ; après l'action {v} ; après « Annuler » {ap}");
+            }
+
+            // R5 : l'annulation a sa propre trace, au nom de la personne qui annule.
+            foreach (var n in defaits)
+            {
+                var ids = new[] { avant.GetValueOrDefault(n)?.Id, vus[n].Id, apres[n].Id }.OfType<Guid>().ToHashSet();
+                var uids = new[] { avant.GetValueOrDefault(n)?.Uid, vus[n].Uid, apres[n].Uid }.OfType<uint>().Select(u => (int)u).ToHashSet();
+                _cas.Verifier("R5", traces.Any(x => x.ActionType is "MailMarkedToHandle" or "MailFlagChange" && x.ActorRpps == Rpps(qui) && !x.IsSystemAct
+                        && (x.MailIds?.Any(ids.Contains) == true || (x.MailUid is { } u && uids.Contains(u))
+                            || _fiches.Values.Any(f => f.Ancre == _fiches[n].Ancre && vus.TryGetValue(f.Nom, out var c) && (x.MailUid == (int)c.Uid || (c.Id is { } i && x.MailIds?.Contains(i) == true))))),
+                    "annulation absente du journal : " + genre, () => $"{n} ; journal : {Journal(traces)}");
+            }
+
+            foreach (var n in vus.Keys.Where(n => apres.ContainsKey(n) && Pareil(vus[n], apres[n])))
+            {
+                _cas.Verifier("R5", !traces.Any(x => x.ActionType is "MailMarkedToHandle" or "MailFlagChange" && x.Success
+                        && ((vus[n].Id is { } i && x.MailIds?.Contains(i) == true) || (x.MailUid == (int)vus[n].Uid && x.FolderPath == vus[n].Lieu))),
+                    "message non changé inscrit comme annulé : " + genre, () => $"{n} : {vus[n]} ; journal : {Journal(traces)}");
+            }
+
+            if (_cas.Hasard.Next(3) == 0)
+            {
+                var avantRejeu = apres;
+                var encore = await Envoyer();
+                await FileAsync();
+                _cas.Raconter($"{qui} annule une seconde fois => {(int)encore.StatusCode}");
+                var rejoue = await ObserverAsync();
+                _cas.Verifier("R4", avantRejeu.All(v => rejoue.TryGetValue(v.Key, out var r) && Pareil(v.Value with { Par = null }, r with { Par = null })),
+                    $"annuler deux fois change encore : {g.Porte} : {g.Effet}", () => string.Join(" ; ", avantRejeu.Where(v => !Pareil(v.Value, rejoue[v.Key])).Select(v => $"{v.Key} : {v.Value} → {rejoue[v.Key]}")));
+            }
+        }
+
+        // ───────────── gestes simultanés ─────────────
+
+        private async Task SimultaneAsync(string qui, Geste g1, Geste g2, Dictionary<string, Vu> avant)
+        {
+            async Task<Func<Task<HttpResponseMessage>>> Pret(string p, Geste g)
+            {
+                if (g.Dossier is not { } type) { return g.Jouer; }
+                var demande = new FolderActionRequestDto { Action = type, FolderPath = g.Etiquette is null ? g.Lieu : "tag:" + g.Etiquette };
+                var apercu = await De(p).Client.PostAsJsonAsync(Actions + "/preview", demande, Ct);
+                if (!apercu.IsSuccessStatusCode) { return () => Task.FromResult(apercu); }
+                demande = demande with { ScopeToken = (await apercu.Content.ReadFromJsonAsync<FolderActionPreviewDto>(WebJson, Ct))!.ScopeToken };
+                return () => De(p).Client.PostAsJsonAsync(Actions, demande, Ct);
+            }
+
+            var autre = Autre(qui);
+            var (j1, j2) = (await Pret(qui, g1), await Pret(autre, g2));
+            await ArbreAsync(refresh: true);
+            Traces();
+            var (t1, t2) = (Task.Run(j1), Task.Run(j2));
+            var (r1, r2) = (await t1, await t2);
+            var traces = Traces();
+            await FileAsync();
+            _cas.Raconter($"en même temps : {g1.Texte} => {(int)r1.StatusCode} ; {g2.Texte} => {(int)r2.StatusCode}");
+            var arbre = await ArbreAsync();
+            var apres = await ObserverAsync();
+            var paire = string.Join(" + ", new[] { $"{g1.Porte} : {g1.Effet}", $"{g2.Porte} : {g2.Effet}" }.Order(StringComparer.Ordinal));
+            var genre = "simultané, " + paire;
+            var permis = Permis(g1).Union(Permis(g2)).ToHashSet();
+            Presence(avant, apres, n => (g1.Definitif && g1.Vises.Contains(n)) || (g2.Definitif && g2.Vises.Contains(n)), genre);
+            foreach (var (n, av) in avant.Where(x => !permis.Contains(x.Key) && apres.ContainsKey(x.Key)))
+            {
+                _cas.Verifier("R1", Pareil(av, apres[n]), "message non désigné changé : " + genre, () => $"{n} : {av} → {apres[n]}");
+            }
+
+            foreach (var r in new[] { r1, r2 })
+            {
+                _cas.Verifier("R2", (int)r.StatusCode != 500, "erreur inattendue au lieu d'un bilan : " + genre, () => "500");
+            }
+
+            Compteurs(arbre, apres, genre, true);
+            await AcquittementsAsync(g1);
+            foreach (var (n, ap) in apres.Where(x => avant.ContainsKey(x.Key)))
+            {
+                if (ap.Traite && avant[n].Traite)
+                {
+                    _cas.Verifier("R6", ap.Par == avant[n].Par, "auteur du « traité » remplacé : " + genre, () => $"{n} : {avant[n]} → {ap}");
+                }
+
+                if (ap.Traite && !avant[n].Traite)
+                {
+                    var ids = new[] { avant[n].Id, ap.Id }.OfType<Guid>().ToHashSet();
+                    _cas.Verifier("R5", ap.Par is { } p && traces.Any(x => x.ActionType == "MailMarkedHandled" && x.ActorRpps == Rpps(p)
+                            && (x.MailIds?.Any(ids.Contains) == true || x.MailUid == (int)avant[n].Uid || x.MailUid == (int)ap.Uid || x.MailUid is null || _fiches.Values.Any(f => f.Ancre == _fiches[n].Ancre && f.Nom != n))),
+                        "traité au nom d'une personne sans trace : " + genre, () => $"{n} : {ap} ; journal : {Journal(traces)}");
+                }
+
+                if (_fiches[n].Genre == "biologie à acquitter" && ap.Lieu != Trash && avant[n].Lieu != Trash)
+                {
+                    _cas.Verifier("R6", ap.ATraiter == true, "biologie à acquitter sortie de « À traiter » : " + genre, () => $"{n} : {ap}");
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,67 @@
+using HealthPlatform.Dtos.Mss;
+using Microsoft.Extensions.Caching.Memory;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Repository;
+using mss.mail.application.Services.Repository.TenantDb;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Domain.Entities.TenantDb;
+using NSubstitute;
+using Xunit;
+
+namespace mss.mail.application.tests.Epreuves;
+
+/// <summary>Tests proposés par l'épreuve « actions groupées » : « Tout marquer comme traité » entre l'aperçu et la confirmation.</summary>
+public sealed class ActionsGroupeesUnitairesAjoutes
+{
+    private static FolderTarget Cible(uint uid) => new(Guid.NewGuid(), uid, 42, $"{uid}@local", false, false) { Enriched = true };
+
+    // S2 : un compte rendu devient « à acquitter » entre l'aperçu et la confirmation. Le bilan compte les deux restants.
+    [Fact]
+    public async Task Apply_AReportFlaggedAfterThePreview_IsAddedToThePendingCount()
+    {
+        var (deja, devient, simple) = (Cible(1) with { Pending = true }, Cible(2), Cible(3));
+        var avant = new FolderScope("INBOX", FolderType.Inbox, [deja, devient, simple]);
+        var bilan = await JouerAsync(avant, avant with { Items = [deja, devient with { Pending = true }, simple] }, []);
+        Assert.Equal((3, 1, 2), (bilan.Requested, bilan.Succeeded, bilan.PendingBiology));
+    }
+
+    // S3 : un message attribué à la personne qui agit est traité avec les autres.
+    [Fact]
+    public async Task Apply_AMessageAssignedToThePersonWhoActs_IsHandled()
+    {
+        var (aMoi, simple) = (Cible(1), Cible(2));
+        var dossier = new FolderScope("INBOX", FolderType.Inbox, [aMoi, simple]);
+        var bilan = await JouerAsync(dossier, dossier, [aMoi]);
+        Assert.Equal((2, 0), (bilan.Succeeded, bilan.AssignedElsewhere));
+    }
+
+    private static async Task<FolderActionResultDto> JouerAsync(FolderScope apercu, FolderScope confirmation, FolderTarget[] aMoi)
+    {
+        var ct = CancellationToken.None;
+        var user = new UserContextInfo
+        {
+            IsOnlineMode = true, MailboxId = Guid.NewGuid(), TenantId = Guid.NewGuid(),
+            MailboxRole = MailboxRole.Holder, AuthenticationSubject = "actor",
+        };
+        var handling = Substitute.For<IMailHandlingRepository>();
+        var assignments = Substitute.For<IMailAssignmentRepository>();
+        var imap = Substitute.For<IImapService>();
+        var request = new FolderActionRequestDto { FolderPath = "INBOX", Action = FolderActionType.MarkHandled };
+        imap.ReadFolderFlagsAsync("INBOX", ct).Returns(new FolderFlags(42, apercu.Items.ToDictionary(t => t.Uid, t => t.Read)));
+        handling.FolderScopeAsync("INBOX", ct).Returns(apercu, confirmation);
+        handling.GetTargetsByMessageIdsAsync(Arg.Any<IReadOnlyCollection<string>>(), ct).Returns(Array.Empty<HandlingTarget>());
+        handling.GetViewsAsync(Arg.Any<IReadOnlyCollection<MailKeyDto>>(), ct)
+            .Returns(call => call.Arg<IReadOnlyCollection<MailKeyDto>>().ToDictionary(k => k, _ => new MailHandlingView(true, null)));
+        assignments.GetViewsAsync(Arg.Any<IReadOnlyCollection<MailKeyDto>>(), ct).Returns(aMoi.ToDictionary(
+            t => new MailKeyDto { FolderPath = "INBOX", Uid = t.Uid },
+            t => new MailAssignmentView(new MailAssignment { MessageId = t.Anchor!, AssigneeTenantId = user.TenantId!.Value }, true)));
+        imap.ApplyFolderFlagsAsync("INBOX", 42, Arg.Any<List<uint>>(), request.Action, false, ct)
+            .Returns(call => new FolderFlagResult([.. call.Arg<List<uint>>()], []));
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new FolderActionService(user, handling, assignments, Substitute.For<ITenantRegistryClient>(), imap,
+            Substitute.For<IAuditService>(), cache);
+        var preview = await service.PreviewAsync(request, ct);
+        return await service.ApplyAsync(request with { ScopeToken = preview.ScopeToken }, ct);
+    }
+}
