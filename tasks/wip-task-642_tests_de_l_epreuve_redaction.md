@@ -269,6 +269,18 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - [x] Trois passages de suite verts, personnes et destinataires neufs à chaque test
 - [x] Aucune donnée ni adresse réelle
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- Relecteur : un agent `reviewer`, sur tout le diff (6 fichiers de tests). Aucun bloquant, aucun arbitrage humain.
+- approved at : api-mail `b4933ebc1f7f5d33605da917fa5d352e736513e5`.
+- Preuves rejouées par le relecteur : les 38 mutants unitaires, et 12 mutants d'intégration. Tous rouges sur le test annoncé.
+- Règle 1b : sans objet, aucun comportement de production ne change. Montage : filtres MVC conformes à `Program.cs`.
+- 2 suggestions : un commentaire avec « ` ;` » (consigne S125), corrigé avant l'analyse Sonar. La task nomme « destinataire » et « copie » ce qui est, dans le code, la copie (`SmtpService.cs:418`) et la copie cachée (`:421`) : dit dans la PR.
+- Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
+- Serena : utilisé (3 recherches), complété par git grep.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-642 --sync` — ne pas éditer à la main)*
@@ -277,4 +289,5 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 1 h 10 min | 9 (3 min 47 s) | 9 (51 min 02 s) | — | api-mail 9B/9T |
-| **Total cycle** | | **1 h 11 min** | **9 (3 min 47 s)** | **9 (51 min 02 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 18 min 59 s | — | — | — | — |
+| **Total cycle** | | **1 h 30 min** | **9 (3 min 47 s)** | **9 (51 min 02 s)** | **0 (0.0 s)** | |
