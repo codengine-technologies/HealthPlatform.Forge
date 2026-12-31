@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-4
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE
@@ -166,7 +167,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | — |
 | /develop | ok | 1 h 28 min | 2 (1 min 33 s) | 1 (43 min 35 s) | — | api-mail 2B/1T |
-| **Total cycle** | | **1 h 28 min** | **2 (1 min 33 s)** | **1 (43 min 35 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 40 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 31 min** | **2 (1 min 33 s)** | **1 (43 min 35 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -226,3 +228,23 @@ Abréviations : voir l'Objectif, plus GRD = `FolderOperationsEndToEndTests.Folde
 - Green marked : api-mail
 - Amélioration : `conventions/csharp.md`, « rouge-sur-l-assertion-visee » (une seconde garde peut masquer la première).
 - Next step : /review task-643 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relu : `git diff origin/develop...7279ba67`, 7 fichiers de tests, par l'agent `reviewer`. Serena : utilisé (3 recherches).
+- Contrats : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
+- Règle 1b : aucun comportement ne change. Parties A (8/8), B (5/5), C (6/6) et verdicts livrés. Rien n'affirme E1 à E8.
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** : les quatre tests de `FolderActionGuards.cs` qui lisent le journal ne vident pas le canal d'audit avant d'agir
+  (`canal-d-audit-borne-de-la-fixture`) : verts seuls, rouges si un test voisin a rempli le canal.
+- **S1** : l'assertion « Corbeille » du test de R1 n'a jamais été vue rouge, le test s'arrête avant, sur la Réception.
+- **S2** : dans `FolderUndo_…`, l'auteur et la trace n'ont pas été vus rouges, seul le bilan.
+
+#### Arbitrage humain
+
+Aucun.
+

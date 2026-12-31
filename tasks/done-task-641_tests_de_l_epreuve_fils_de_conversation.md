@@ -93,7 +93,7 @@ mutants vus sur 416 (57,7 %), tests unitaires seuls.
 - [x] Partie B : les 10 lignes sont couvertes, dans l'ordre du tableau
 - [x] Les mutants « à vérifier en intégration » ont chacun un verdict : vu par {test}, test ajouté, ou sans objet
 - [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
+- [x] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
       compris ceux « déjà vus par {test} » ou « sans objet »
 - [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
 - [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
@@ -207,6 +207,70 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 - Serena : utilisé par le relecteur (3 recherches), `git grep` pour les index de boîte.
 
 
+### Passage 2 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation (`40663864`), `develop` inchangé. Build + tests : vert de /sonar réutilisé (`40663864`).
+- DoD : tous les points tenus. E2E : vert, socle + 0 scénario, les deux rapports joués. Contrats : aucun impact. Aide : sans objet.
+- Amélioration continue : les quatre trous trouvés en rejouant les mutants sont fermés par des tests ; aucune consigne nouvelle.
+
+## Sonar log
+
+- **Fichiers de la task : 0 finding.** Couverture du code nouveau : 100 %.
+- **Quality Gate : ERROR, à cause de deux `CA1859` (INFO) hors de cette task** : `ImapServiceCoverageTests.cs:449` et `:470`, écrits par task-640
+  (`e81b534d`, déjà sur `develop`) et vus parce que la fenêtre « nouveau code » de ce serveur remonte au 2026-12-30. Non corrigés ici :
+  fichier hors du périmètre.
+- Phase 2 (dette ancienne) : non jouée. La task interdit tout changement sous `src/`.
+- Build Release et suite complète avec couverture : verts (9 rapports OpenCover importés). Aucun correctif, 0 itération.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline (2026-12-30) | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | ERROR | 2 findings de task-640, 0 de cette task |
+| New coverage | 100 % | 100 % | 0 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 11 | +2 (task-640) |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
+## E2E log
+
+Socle + 0 scénarios créés (task de tests : aucun scénario ajouté ni monté de version).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 43 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 40 s |
+
+- Phases : mobile — montage 103 s, suite 44 s, parité 1 s, démontage 2 s ; angular — suite 55 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ `40663864`, identique à `origin/develop`
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet. Quatre ports encore occupés à la fin du run, libres au contrôle suivant ; aucun conteneur e2e résiduel
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/473 (label `awaiting-human-merge`)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-641 --sync` — ne pas éditer à la main)*
@@ -216,6 +280,12 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 | /start | ok | 48 s | — | — | — | — |
 | /develop | ok | 1 h 07 min | 1 (1 min 14 s) | 2 (20 min 10 s) | — | api-mail 1B/2T, mutation ×2 (31 min 04 s) |
 | /review-code | ok | 3 min 43 s | — | — | — | — |
-| **Total cycle** | | **1 h 12 min** | **1 (1 min 14 s)** | **2 (20 min 10 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 21 min 31 s | 1 (1 min 41 s) | 1 (17 min 32 s) | 2 (1 min 18 s) | api-mail 1B/1T, 0 finding de la task ; gate rouge par 2 CA1859 de task-640 |
+| /mutation | skipped | 3.5 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 43 s) |
+| /review | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **1 h 37 min** | **2 (2 min 56 s)** | **3 (37 min 43 s)** | **2 (1 min 18 s)** | |
 
 Autres commandes mesurées : lint ×1 (25 s)
