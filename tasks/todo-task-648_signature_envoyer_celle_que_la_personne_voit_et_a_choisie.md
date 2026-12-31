@@ -1,0 +1,138 @@
+# task-648 — La signature envoyée est celle que la personne voit et a choisie
+
+**Repos**: dtos-mss, api-mail, client-angular, client-mobile
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: haute
+**Epic**: E009
+
+> Décisions humaines du 2026-12-31, constats **E1, E2 et E3** de l'épreuve « rédaction » :
+> 1. « Aucune signature » empêche **toute** signature : le choix doit arriver au serveur ;
+> 2. une signature placée sous le message cité est un défaut ;
+> 3. part la signature de **la personne qui envoie**.
+>
+> **Source** : `Docs/audits/epreuves/2026-12-31-redaction/` (commit `a9ebf5b6`), `rapport.md`, sur api-mail `e81b534d`.
+> **Porteur de contrat** : `dtos-mss`. Le choix de signature est un champ nouveau : jamais en même temps qu'une autre task de contrat.
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Votre secrétaire prépare un courrier. Vous le relisez et vous l'envoyez. Un autre jour, vous choisissez « Aucune signature » pour
+un mot rapide.
+
+### Le problème
+
+Le courrier part signé de votre secrétaire. Le mot rapide part quand même avec votre signature, alors que l'écran n'en montrait
+pas. Et sur le web, vos messages partent souvent avec deux signatures, la seconde sous le texte de votre confrère.
+
+### Le risque pour vous
+
+Le destinataire se trompe sur l'auteur du message. Votre signature semble approuver un texte que vous n'avez pas écrit.
+
+### Le comportement attendu
+
+Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran la montre. Ou aucune, si vous l'avez choisi.
+
+## Constats à corriger
+
+| Constat | Règle | Effet pour le médecin | Site (api-mail `e81b534d`) | Graines |
+|---|---|---|---|---|
+| **E1**, mineur, courant | R2 : la signature vue à l'écran, une fois, au-dessus de la citation | sur le web, deux signatures, la seconde sous le message cité | `src/Application/Services/Implementation/SmtpService.cs:437` | 40000189, 10000124, 40000004 |
+| **E2**, majeur, occasionnel | R2 | « Aucune signature » choisi, le message part signé, web et mobile | même site | 40000142, 40000184, 30000167 |
+| **E3**, majeur, occasionnel | R7 : la signature de la personne qui envoie | un brouillon repris part signé de la personne qui l'a commencé | `src/Application/Services/Implementation/DraftService.cs:446` | 30000025 |
+
+**Causes** :
+- E1 : l'éditeur web retire le commentaire `<!-- signature -->` et ne garde que `data-mss-role="signature"`, que le serveur ne
+  cherche pas ;
+- E2 : le choix n'est qu'un effacement à l'écran, le serveur croit à un oubli ;
+- E3 : la signature est du simple texte dans le brouillon.
+
+## Règles
+
+1. Le client transmet le choix de signature avec le message et avec le brouillon : une signature, ou aucune. Le brouillon rouvert
+   retrouve ce choix.
+2. « Aucune signature » : le serveur n'en ajoute jamais.
+3. Le serveur reconnaît la signature déjà présente, avec les deux repères (commentaire et `data-mss-role`). Il n'en ajoute pas une
+   seconde.
+4. Quand le serveur ajoute une signature, elle se place **au-dessus** du message cité.
+5. Un brouillon repris par une autre personne : la signature de la première est remplacée par la signature par défaut de celle
+   qui envoie. Si elle n'en a pas, il n'y en a aucune. L'écran la montre **avant** l'envoi.
+6. La règle 5 vaut aussi pour un brouillon envoyé sans être rouvert.
+7. Les règles valent pour **toutes les portes d'envoi** : envoi direct, brouillon, annule et remplace, envoi en attente, réponse dans
+   la conversation.
+8. Seul le bloc de signature est remplacé. Le texte écrit et le message cité ne changent pas.
+
+## Questions ouvertes — à ne pas transformer en exigences
+
+L'humain n'a pas tranché. Tant qu'il ne l'a pas fait, **garder le comportement actuel** et l'écrire dans la PR :
+
+- **Q1** — Un message arrive sans signature **ni** choix (autre logiciel, écran pas encore chargé) : signature par défaut, ou rien ?
+  Aujourd'hui : signature par défaut.
+- **Q2** — La version en texte simple doit-elle porter la signature ajoutée par le serveur (constat E10) ? Aujourd'hui : non.
+- **Q3** — La première personne avait choisi « Aucune signature », une autre envoie : garder ce choix, ou mettre la signature de la
+  personne qui envoie ? Aucun test ne doit préjuger de la réponse.
+
+## Tests rouges à intégrer (3 tests)
+
+`RedactionTestsRouges.cs.txt` : `Constat_E1_…`, `Constat_E2_…`, `Constat_E3_…`. Ils se compilent avec `EpreuveRedaction.cs.txt`.
+- E2 n'envoie aujourd'hui aucun choix : il doit **porter le choix transmis**, sinon il répondrait à Q1.
+- Le test de `SmtpServiceCoverageTests` qui affirme l'ajout automatique est à adapter, pas à supprimer.
+- `Constat_E4`, `E5` et `E9` restent hors de cette task.
+
+## Points de vigilance
+
+- **Ordre de livraison** : `dtos-mss`, puis api-mail, puis les clients. Le champ est facultatif : un client plus ancien envoie sans lui.
+- **client-blazor** utilise `dtos-mss` mais n'a pas de choix « Aucune signature », et garde le commentaire. Seule sa version de paquet
+  monte, si `/develop` le demande.
+- **api-mcp** ajoute déjà la signature avec les commentaires : ses brouillons ne doivent pas en recevoir une seconde.
+- Web : `mail-compose.component.ts` et `mss-role.extension.ts`. Mobile : `mail-compose.component.ts` (`injectSignature`,
+  `stripSignature`).
+- La trace d'envoi reste au nom de la personne qui envoie (règle 14).
+- task-642 intègre les tests verts de la même épreuve : ne pas les refaire.
+
+## Hors périmètre
+
+- E4 à E10 de la même campagne, et l'effacement du texte collé depuis un formulaire.
+- Des signatures communes à une boîte : elles restent personnelles.
+
+## Definition of Done
+
+- [ ] Build et tests verts sur chaque dépôt touché ; `contract_impact.py check` lu, son verdict noté
+- [ ] Les 3 tests rouges sont intégrés, vus rouges, puis verts ; le message **reçu** est relu (règle 1b)
+- [ ] « Aucune signature » : test d'intégration pour chaque porte d'envoi de la règle 7
+- [ ] Le choix est gardé dans un brouillon enregistré puis rouvert : test d'intégration
+- [ ] Une autre signature que celle par défaut est choisie : elle seule part, au-dessus de la citation
+- [ ] Brouillon repris : titulaire vers délégataire, délégataire vers titulaire, et personne sans signature
+- [ ] Sans choix transmis : comportement d'aujourd'hui prouvé inchangé (Q1)
+- [ ] Web et mobile, tests unitaires vus rouges : le choix part avec le message et le brouillon ; un brouillon d'une autre personne
+      s'ouvre avec la signature de la personne connectée
+- [ ] Scénario **E2E-SIGNATURE-002** : « Aucune signature » choisi, le message reçu n'en porte pas. Scénario **E2E-SIGNATURE-003** : un
+      brouillon préparé par une délégataire et envoyé par le titulaire porte la seule signature du titulaire. `mobile: requis`,
+      `angular: requis`, vus rouges
+- [ ] Fiches d'aide `signatures.md` et `brouillons.md` à jour ; `python Tools/aide/aide.py check --task task-648` vert
+- [ ] La PR api-mail rappelle Q1, Q2 et Q3
+
+## Manual Test Plan
+
+1. Lancer l'application comme d'habitude, avec une boîte de test partagée entre deux personnes, chacune avec sa signature.
+2. Sur le web, répondre à un message en tapant du texte : le message reçu porte une signature, au-dessus de la citation.
+3. Écrire un message, choisir « Aucune signature », envoyer : le message reçu n'en porte aucune. Refaire sur le mobile.
+4. La première personne prépare un brouillon. La seconde l'ouvre : l'écran montre **sa** signature. Elle envoie : le message reçu porte
+   la même, et elle seule.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d'une fonction existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle
+- **Exigences DSR honorées** : non applicable — aucune exigence visée
+- **INS** : non applicable — aucune identité de patient lue ni modifiée
+- **Authentification PS** : inchangée — PSC (e-CPS ou CPS)
+- **Habilitations** : inchangées — titulaire, délégataire et membre envoient comme aujourd'hui (règle 14)
+- **Interop CI-SIS** : inchangé
+- **Tracé PGSSI-S** : inchangé — l'envoi est tracé au nom de la personne qui envoie ; la signature visible dit désormais la même chose
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
+- **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle

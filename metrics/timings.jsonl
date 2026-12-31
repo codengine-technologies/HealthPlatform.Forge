@@ -20355,6 +20355,10 @@
 {"ts":"2026-12-31T12:28:33+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":249707}
 {"ts":"2026-12-31T12:31:20+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve"}
 {"ts":"2026-12-31T15:46:47+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve","status":"ok","note":"13 défauts, 1 déjà connu, 2 questions, 0 règle tenue en entier","iterations":null,"duration_ms":11726752}
+{"ts":"2026-12-31T12:22:49+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-pieces-jointes-mime","step":"epreuve"}
+{"ts":"2026-12-31T12:25:33+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pieces-jointes-mime","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":164621}
+{"ts":"2026-12-31T14:47:24+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-pieces-jointes-mime","step":"epreuve"}
+{"ts":"2026-12-31T16:43:33+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pieces-jointes-mime","step":"epreuve","status":"ok","note":"13 défauts, 0 question, 1 règle tenue","iterations":null,"duration_ms":6968676}
 {"ts":"2026-12-31T18:32:31+01:00","run_id":"-","type":"step_start","task":"task-644","step":"start"}
 {"ts":"2026-12-31T18:33:08+01:00","run_id":"-","type":"step","task":"task-643","step":"start","status":"ok","note":"","iterations":null,"duration_ms":41490}
 {"ts":"2026-12-31T18:32:59+01:00","run_id":"-","type":"step","task":"task-642","step":"start","status":"ok","note":"","iterations":null,"duration_ms":40672}
