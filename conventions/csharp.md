@@ -4781,7 +4781,7 @@ toujours « nouveau message », donc rien.
 
 ## rouge-sur-l-assertion-visee — un rouge ne prouve que l'assertion sur laquelle il tombe
 
-**Occurrences : 1** (task-637, revue anticipée B1)
+**Occurrences : 2** (task-637, revue anticipée B1 ; task-643, `/develop`)
 
 Le test « le texte tapé n'est jamais journalisé » était rouge sur l'ancien code, mais dès sa première ligne : la recherche ne trouvait
 aucune fiche. L'assertion sur les journaux n'avait jamais échoué, donc rien ne prouvait qu'elle voyait le défaut.
@@ -4789,6 +4789,9 @@ aucune fiche. L'assertion sur les journaux n'avait jamais échoué, donc rien ne
 **Consigne** :
 - Lire **sur quelle assertion** chaque test échoue avant de consigner « vu rouge ». « 36 rouges sur 45 » ne suffit pas.
 - Un test qui passe d'abord par un autre comportement corrigé par la même task se prouve par une mutation propre à sa règle.
+- **Une seconde garde peut masquer la première** (task-643) : le filtre du service retiré, le dépôt refusait toute l'annulation.
+  Le test rougissait sur le statut (409), jamais sur le bilan affirmé. Neutraliser aussi la seconde garde, et consigner les
+  deux rouges.
 
 **Preuve** : `TheTypedText_IsNeverWrittenInTheLogs`, rouge sur `Assert.DoesNotContain` quand le texte revient dans le journal.
 
