@@ -117,17 +117,17 @@ mais la campagne « fils de conversation » le juge utile ; il est dans task-641
 
 ## Definition of Done
 
-- [ ] Partie A : les 8 tests verts et leur montage sont dans `integration.tests`, chacun rejoué sur chacun de ses défauts (S1 à S10)
-- [ ] Partie B : les 21 lignes sont couvertes ; les 66 mutants listés ont chacun un verdict (tué par {test}, déjà vu par {test}, sans objet)
-- [ ] Le montage ne contient ni tirage au hasard, ni référence au kit `Epreuve`, et la suite `integration` ne dure pas plus d'une minute de plus
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
+- [x] Partie A : les 8 tests verts et leur montage sont dans `integration.tests`, chacun rejoué sur chacun de ses défauts (S1 à S10)
+- [x] Partie B : les 21 lignes sont couvertes ; les 66 mutants listés ont chacun un verdict (tué par {test}, déjà vu par {test}, sans objet)
+- [x] Le montage ne contient ni tirage au hasard, ni référence au kit `Epreuve`, et la suite `integration` ne dure pas plus d'une minute de plus
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
       compris ceux « déjà vus par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -262,7 +262,7 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - [x] Partie B : 21 lignes, 66 mutants avec un verdict (65 tués par un test ajouté ou renforcé, 1 déjà vu)
 - [x] Montage sans hasard ni kit, moins d'une minute de plus
 - [x] Chaque test vert sur le code actuel et vu rouge
-- [ ] Tableau dans la PR (posé par `/review`)
+- [x] Tableau dans la PR
 - [x] Diff sous `tests/` seulement
 - [x] Aucun test rouge intégré, aucun `Skip` ajouté
 - [x] Build et cinq suites entières vertes
@@ -280,6 +280,13 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - 2 suggestions : un commentaire avec « ` ;` » (consigne S125), corrigé avant l'analyse Sonar. La task nomme « destinataire » et « copie » ce qui est, dans le code, la copie (`SmtpService.cs:418`) et la copie cachée (`:421`) : dit dans la PR.
 - Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
 - Serena : utilisé (3 recherches), complété par git grep.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de `/sonar` réutilisé (`5ef45865`, même code). DOD : tous les critères cochés.
+- Diff depuis l'approbation : une ligne de commentaire (consigne S125), relue par la forge, sans relecteur indépendant.
+- approved at : api-mail `5ef45865a0966240336b68beac0df2ebb2b40648`. `origin/develop` n'a pas avancé : rien à fusionner.
+- E2E : vert (socle, deux clients). Contrat : aucun impact. Aide : sans objet. Aucun arbitrage humain.
 
 ## Sonar log
 
@@ -322,7 +329,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /lint-angular | skipped | 0.1 s | — | — | — | dépôt non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
 | /e2e | ok | 10 min 00 s | — | — | — | e2e ×2 (3 min 16 s) |
-| **Total cycle** | | **2 h 04 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
+| /review | ok | 1 min 20 s | — | — | — | — |
+| **Total cycle** | | **2 h 05 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
 
 ## E2E log
 
@@ -348,3 +356,8 @@ Socle + 0 scénarios créés.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/474 — awaiting-human-merge
+- EPIC : aucun, `/tech-writer` sans objet.
