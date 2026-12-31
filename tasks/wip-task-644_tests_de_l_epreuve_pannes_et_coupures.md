@@ -145,7 +145,8 @@ Aucun écran à tester. Depuis `Api/Mail` :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 08 s | — | — | — | — |
 | /develop | ok | 35 min 08 s | 2 (1 min 44 s) | 17 (50 min 43 s) | — | api-mail 2B/17T |
-| **Total cycle** | | **36 min 17 s** | **2 (1 min 44 s)** | **17 (50 min 43 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 22 s | — | — | — | — |
+| **Total cycle** | | **39 min 39 s** | **2 (1 min 44 s)** | **17 (50 min 43 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -216,3 +217,20 @@ travail n'a jamais été muté. Sans défaut : tout est vert. Chaque rouge est l
 - DOD self-check : 10/10, avec l'écart de la ligne 4 dit plus haut (verdict « équivalent »).
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-644 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `e3e9eabe4a33eeb8ebbfe12d918d2ef4a254c9b3`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (4 recherches), complété par `git grep`.
+- Règle 1b : la table du `## Develop log` a été confrontée au code, aucun manque. B10 (deux comportements atteignables par une route) :
+  `ADelegatesRefusedSend_…` et `ADelegatesMoveToTrash_…`, vraie pile, journal relu par sa route, vus rouges.
+- Confirmé par la relecture : 4 (`?? []`) est équivalent ; `ImapService:4093` et `4110` sont du code mort présumé.
+- Contrats : api-mcp, client-mobile, client-angular : aucun impact. Aide : sans objet (aucune fiche périmée).
+- Aucun parcours du médecin créé ni modifié : pas de scénario e2e attendu.
+
+Suggestions, non bloquantes :
+- `FolderOperationsEndToEndTests.JournalRecipients.cs:24` : le commentaire devrait dire que l'identité et le cache sont posés par le harnais.
+- même fichier, ligne 80 : une égalité stricte garderait aussi la fin de la commande (déjà affirmée en unitaire).
+- `SentArchiveServiceTests`, résumé de classe : « Délais de reprise réduits à zéro » ne vaut plus pour le test de durée.
