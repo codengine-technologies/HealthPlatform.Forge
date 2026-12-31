@@ -1,0 +1,78 @@
+#pragma warning disable
+using Epreuves;
+using HealthPlatform.Dtos.Mss;
+using mss.mail.application.Models;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Mailboxes;
+using mss.mail.Domain.Rules;
+using Xunit;
+
+namespace mss.mail.integration.tests.Epreuves;
+
+/// <summary>Épreuve « reglages-flags », valeurs : les trois fonctions pures de R7, sur des dates et des choix tirés au hasard.</summary>
+public sealed class EpreuveReglagesValeurs
+{
+    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+
+    [Fact]
+    public Task Valeurs() => new Epreuve("reglages-valeurs").JouerAsync(async cas =>
+    {
+        // Les gestes tournent à côté, sur les mêmes cœurs : les valeurs leur laissent la place.
+        if (cas.Numero % 500 == 0)
+        {
+            await Task.Delay(100);
+        }
+
+        EnRetard(cas);
+        Suivi(cas);
+        Avis(cas);
+    });
+
+    private static void EnRetard(Cas cas)
+    {
+        var maintenant = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(cas.Hasard.Next(0, 63_000_000));
+        AgingThresholdsDto Tirer(int max) { var f = cas.Hasard.Next(1, 20); var s = f + cas.Hasard.Next(1, 20); return new() { First = f, Second = s, Late = Math.Min(max, s + cas.Hasard.Next(1, 40)) }; }
+        var seuils = new MailboxAgingThresholdsDto { CriticalBiologyHours = Tirer(720), BiologyDays = Tirer(365), CorrespondenceDays = Tirer(365) };
+        var categorie = cas.Parmi(Enum.GetValues<AgingCategory>());
+        var dernier = categorie switch { AgingCategory.CriticalBiology => seuils.CriticalBiologyHours.Late, AgingCategory.Biology => seuils.BiologyDays.Late, _ => seuils.CorrespondenceDays.Late };
+        // Au bord du seuil : l'heure exacte pour la biologie critique, minuit à Paris pour les jours.
+        var bord = categorie == AgingCategory.CriticalBiology ? maintenant.AddHours(-dernier)
+            : TimeZoneInfo.ConvertTimeToUtc(TimeZoneInfo.ConvertTimeFromUtc(maintenant, Paris).Date.AddDays(1 - dernier), Paris);
+        var date = bord.AddSeconds(cas.Parmi(-3601, -3600, -1, 0, 1, 3600, cas.Hasard.Next(-200_000, 200_000)));
+        cas.Raconter($"{categorie} dernier seuil {dernier}, maintenant {maintenant:O}, reçu {date:O}");
+        var attendu = categorie == AgingCategory.CriticalBiology ? (maintenant - date).TotalHours >= dernier
+            : (TimeZoneInfo.ConvertTimeFromUtc(maintenant, Paris).Date - TimeZoneInfo.ConvertTimeFromUtc(date, Paris).Date).Days >= dernier;
+        var lu = OverdueRule.IsOverdue(date, categorie, seuils, new DateTimeOffset(maintenant));
+        cas.Verifier("R7", lu == attendu, $"calcul du retard ({categorie})", () => $"attendu {attendu}, lu {lu}");
+    }
+
+    private static void Suivi(Cas cas)
+    {
+        var debut = new DateTime(2026, 6, 1, 8, 0, 0, DateTimeKind.Utc);
+        DateTime? arrivee = cas.Hasard.Next(6) == 0 ? null : debut.AddSeconds(cas.Parmi(-86_400, -1, 0, 1, 86_400));
+        DateTime? envoi = cas.Hasard.Next(6) == 0 ? null : debut.AddSeconds(cas.Parmi(-86_400, -1, 0, 1, 86_400));
+        var attendu = (arrivee ?? envoi) is { } d && d >= debut;
+        var lu = MessageTracking.IsTracked(arrivee, envoi, debut);
+        cas.Verifier("R7", lu == attendu, "message suivi ou non", () => $"arrivée {arrivee:O}, envoi {envoi:O} : attendu {attendu}, lu {lu}");
+    }
+
+    private static void Avis(Cas cas)
+    {
+        bool B() => cas.Hasard.Next(2) == 0;
+        var choix = cas.Hasard.Next(6) == 0 ? null : new NotificationPreferencesDto
+        {
+            EnableNewMail = B(), EnableUrgentOnly = B(), EnableAbnormalBiology = B(), EnableSoundNotification = B(), EnableDesktopNotification = B(),
+        };
+        var ordinaire = new NotificationPayloadDto { Kind = NotificationKind.NewMail, Title = "message", Urgency = cas.Parmi(Enum.GetValues<UrgencyLevel>()) };
+        var bio = B();
+        NotificationPayloadDto avis = bio
+            ? new MailNoticeBroadcast { Kind = NotificationKind.AbnormalBiology, Title = "bio", Urgency = cas.Parmi(UrgencyLevel.Urgent, UrgencyLevel.Critical), OrdinaryNotice = ordinaire }
+            : ordinaire;
+        var nouveau = choix?.EnableNewMail ?? false;
+        var annonce = nouveau && (!choix!.EnableUrgentOnly || ordinaire.Urgency is UrgencyLevel.Urgent or UrgencyLevel.Critical);
+        var attendu = bio && (choix?.EnableAbnormalBiology ?? true) ? "bio" : annonce ? "message" : null;
+        var lu = NotificationPreferencesFilter.ForSubscriber(choix, avis, out _);
+        var exact = lu?.Title == attendu && (lu is null || (lu.PlaySound == (choix?.EnableSoundNotification ?? false) && lu.ShowDesktop == (choix?.EnableDesktopNotification ?? false)));
+        cas.Verifier("R7", exact, "l'avis ne suit pas les choix de la personne (filtre)", () => $"attendu {attendu ?? "rien"}, lu {lu?.Title ?? "rien"} son {lu?.PlaySound} bureau {lu?.ShowDesktop}");
+    }
+}

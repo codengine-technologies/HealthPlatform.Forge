@@ -1,0 +1,124 @@
+using System.Net;
+using System.Net.Http.Json;
+using HealthPlatform.Dtos.Mss;
+using Xunit;
+using static mss.mail.integration.tests.UseCases.UseCaseHttpHost;
+
+namespace mss.mail.integration.tests.UseCases;
+
+/// <summary>Tests proposés par l'épreuve « actions groupées » (R1 à R7), à reprendre dans api-mail.</summary>
+public sealed partial class FolderOperationsEndToEndTests
+{
+    // S4 : « Tout marquer comme lu » demande confirmation dès que deux personnes partagent la boîte, et seulement alors.
+    [Fact]
+    public async Task Ajout_MarkRead_AsksTheHolderToConfirm_OnlyWhenTheMailboxIsShared()
+    {
+        var team = await StartTeamAsync(9301);
+        await using var holder = team.Holder;
+        await using var actor = team.Delegate;
+        await holder.ReceiveHandlingInboxAsync();
+        var request = new FolderActionRequestDto { Action = FolderActionType.MarkRead, FolderPath = Inbox };
+        var response = await holder.Client.PostAsJsonAsync(Actions + "/preview", request, Ct);
+        await AssertStatusAsync(HttpStatusCode.OK, response, Ct);
+        Assert.True((await response.Content.ReadFromJsonAsync<FolderActionPreviewDto>(WebJson, Ct))!.RequiresConfirmation);
+    }
+
+    // S5 : entre « Tout marquer comme traité » et « Annuler », une autre personne remet à traiter puis traite un message.
+    [Fact]
+    public async Task Ajout_FolderUndo_LeavesAMessageHandledSinceByAnotherPerson_AndCountsItAside()
+    {
+        var team = await StartTeamAsync(9302);
+        await using var holder = team.Holder;
+        await using var actor = team.Delegate;
+        var box = await holder.ReceiveHandlingInboxAsync();
+        var result = await ApplyFolderAsync(holder, await PreviewAsync(holder, FolderActionType.MarkHandled));
+        foreach (var geste in new[] { "to-handle", "handled" })
+        {
+            await AssertStatusAsync(HttpStatusCode.OK,
+                await actor.Client.PutAsync($"{HandlingStatusRoute}/{box.Colleague}/status/{geste}", null, Ct), Ct);
+        }
+
+        var response = await holder.Client.PostAsync($"{Actions}/{result.ActionId}/undo", null, Ct);
+
+        await AssertStatusAsync(HttpStatusCode.OK, response, Ct);
+        var undo = (await response.Content.ReadFromJsonAsync<FolderActionResultDto>(WebJson, Ct))!;
+        Assert.Equal((result.Succeeded - 1, 1), (undo.Succeeded, undo.Ignored));
+        Assert.Equal("DELEGUE", (await holder.ReadMailAsync(Inbox, box.Colleague)).Handling?.By?.LastName);
+        var trace = Assert.Single(await PersistAndReadJournalAsync(holder, team.Mailbox), t => t.RelatedActionId == result.ActionId);
+        Assert.DoesNotContain((await holder.ReadMailAsync(Inbox, box.Colleague)).MailId!.Value, trace.MailIds!);
+    }
+
+    // S6 : traiter la vue « Non lus » d'une étiquette ne traite pas un message plus ancien du même échange, absent de la vue.
+    [Fact]
+    public async Task Ajout_HandlingATagView_LeavesTheEarlierMessagesOfTheThreadOutsideTheView()
+    {
+        await using var holder = await StartAsync(9303, persona: HolderOf(Guid.NewGuid(), 9303));
+        var thread = await holder.ReceiveThreadAsync("ajout");
+        await AssertStatusAsync(HttpStatusCode.OK,
+            await holder.Client.PutAsync($"{HandlingStatusRoute}/{thread.A}/status/read", null, Ct), Ct);
+        var tag = (await holder.ReadMailAsync(Inbox, thread.D)).Tags.Select(t => t.Code).First(c => c != "BIOLOGIE");
+
+        var response = await holder.Client.PutAsync(
+            $"/api/v1/mail/tags/emails/status/handled?tag={Uri.EscapeDataString(tag)}&filter=unread", null, Ct);
+
+        await AssertStatusAsync(HttpStatusCode.OK, response, Ct);
+        var result = (await response.Content.ReadFromJsonAsync<MailHandlingBulkResultDto>(WebJson, Ct))!;
+        Assert.Contains(thread.D, result.Handled.Select(k => k.Uid));
+        Assert.DoesNotContain(thread.A, result.Handled.Select(k => k.Uid));
+        Assert.True((await holder.ReadMailAsync(Inbox, thread.A)).Handling!.IsToHandle);
+    }
+
+    // S10 : une action incomplète n'est pas un succès au journal, et son annulation s'inscrit « remis à traiter ».
+    [Fact]
+    public async Task Ajout_AFolderHandling_ItsUndoIsToHandle_AndAPartialOneIsNotASuccess()
+    {
+        var team = await StartTeamAsync(9305);
+        await using var holder = team.Holder;
+        await using var actor = team.Delegate;
+        await holder.ReceiveHandlingInboxAsync();
+        var result = await ApplyFolderAsync(holder, await PreviewAsync(holder, FolderActionType.MarkHandled));
+        Assert.Equal(1, result.PendingBiology);
+        await UndoFolderAsync(holder, result.ActionId);
+        var journal = await PersistAndReadJournalAsync(holder, team.Mailbox);
+        Assert.False(Assert.Single(journal, t => t.Id == result.ActionId).Success);
+        Assert.Equal(AuditActionType.MailMarkedToHandle, Assert.Single(journal, t => t.RelatedActionId == result.ActionId).ActionType);
+    }
+
+    // S7 : la suppression d'une sélection qui a réussi est un succès au journal.
+    [Fact]
+    public async Task Ajout_ABulkDelete_IsTracedAsASuccessForEachMessage()
+    {
+        await using var holder = await StartAsync(9306, persona: HolderOf(Guid.NewGuid(), 9306));
+        var box = await holder.ReceiveHandlingInboxAsync();
+        holder.TakeTraces(AuditActionType.MailDelete);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/mail/folders/{Inbox}/emails/bulk")
+        {
+            Content = JsonContent.Create(new[] { box.Colleague, box.FromPatient }),
+        };
+        await AssertStatusAsync(HttpStatusCode.OK, await holder.Client.SendAsync(request, Ct), Ct);
+        var traces = holder.TakeTraces(AuditActionType.MailDelete);
+        Assert.Equal(2, traces.Count);
+        Assert.All(traces, t => Assert.True(t.Success));
+    }
+
+    // R1 : un message arrivé après la confirmation affichée, que l'application ne connaît pas encore, n'est pas touché.
+    [Fact]
+    public async Task Ajout_AFolderAction_NeverTouchesAMessageThatReachedTheServerAfterThePreview()
+    {
+        await using var holder = await StartAsync(9307, persona: HolderOf(Guid.NewGuid(), 9307));
+        await holder.ListFoldersAsync();
+        await using var other = await holder.OtherClientAsync();
+        await other.AppendAsync(Inbox, "ajout-lu");
+        await other.AppendAsync(Trash, "ajout-corbeille");
+        var read = await PreviewAsync(holder, FolderActionType.MarkRead);
+        var empty = await PreviewAsync(holder, FolderActionType.Empty, Trash);
+        var lateInbox = await other.AppendAsync(Inbox, "ajout-lu-apres");
+        var lateTrash = await other.AppendAsync(Trash, "ajout-corbeille-apres");
+
+        Assert.Equal(1, (await ApplyFolderAsync(holder, read)).Succeeded);
+        Assert.Equal(1, (await ApplyFolderAsync(holder, empty)).Succeeded);
+
+        Assert.False(await other.IsSeenOnServerAsync(lateInbox));
+        Assert.True(await other.ExistsAsync(Trash, lateTrash));
+    }
+}

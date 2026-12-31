@@ -1,0 +1,1141 @@
+{
+ "version": "5.2.0",
+ "secondes": 1002,
+ "cibles": [
+  "src/Api/Controllers/V1/SettingsController.cs:39-85",
+  "src/Api/Controllers/V1/MailboxSenderIdentityController.cs",
+  "src/Api/Controllers/V1/AssistantController.cs:55-105",
+  "src/Api/Helpers/SseSubscriberPreferences.cs",
+  "src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:93-258",
+  "src/Infrastructure/Repositories/MailDb/AssistantAccessRepository.cs",
+  "src/Infrastructure/Repositories/MailDb/MailboxTrackingRepository.cs",
+  "src/Infrastructure/Repositories/MailDb/MailboxAgingThresholdsRepository.cs",
+  "src/Application/Services/Mailboxes/OverdueRule.cs",
+  "src/Application/Services/Mailboxes/MailboxAgingThresholdsRule.cs",
+  "src/Application/Services/Mailboxes/MailboxAgingThresholdsService.cs",
+  "src/Application/Services/Mailboxes/MailboxTrackingService.cs",
+  "src/Application/Services/Mailboxes/MailboxSenderIdentityService.cs",
+  "src/Application/Services/Mailboxes/AssistantAccessRule.cs",
+  "src/Application/Services/Mailboxes/AssistantAccessService.cs",
+  "src/Application/Services/Implementation/NotificationPreferencesFilter.cs",
+  "src/Application/Services/Implementation/AiTaggingRecoveryService.cs:49-95",
+  "src/Domain/Rules/MessageTracking.cs"
+ ],
+ "fichiers": {
+  "src/Domain/Rules/MessageTracking.cs": {
+   "counts": {
+    "Killed": 13,
+    "CompileError": 5
+   },
+   "static": 0,
+   "uncompiled": 5,
+   "survivors": []
+  },
+  "src/Application/Services/Implementation/AiTaggingRecoveryService.cs": {
+   "counts": {
+    "Ignored": 6,
+    "Killed": 18
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": []
+  },
+  "src/Application/Services/Implementation/NotificationPreferencesFilter.cs": {
+   "counts": {
+    "Killed": 16,
+    "CompileError": 3,
+    "Survived": 5,
+    "Ignored": 5
+   },
+   "static": 0,
+   "uncompiled": 3,
+   "survivors": [
+    {
+     "line": 35,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 51,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(payload);",
+     "replacement": ";"
+    },
+    {
+     "line": 57,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"not governed by preferences\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 74,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"EnableAbnormalBiology=false\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 89,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"EnableUrgentOnly + mail not urgent\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Mailboxes/AssistantAccessRule.cs": {
+   "counts": {
+    "Ignored": 3,
+    "Killed": 7,
+    "Survived": 1
+   },
+   "static": 3,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 37,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    }
+   ]
+  },
+  "src/Application/Services/Mailboxes/AssistantAccessService.cs": {
+   "counts": {
+    "Ignored": 2,
+    "Killed": 5,
+    "Survived": 1,
+    "NoCoverage": 1
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 51,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"OK assistant access changed\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 60,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"none\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Mailboxes/MailboxAgingThresholdsRule.cs": {
+   "counts": {
+    "Ignored": 7,
+    "Killed": 31,
+    "Survived": 2,
+    "NoCoverage": 1
+   },
+   "static": 9,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 39,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Les seuils d'ancienneté sont requis.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 77,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "values is null ? \"none\" : string.Create(CultureInfo.InvariantCulture, $\"{values.First}/{values.Second}/{values.Late}\")",
+     "replacement": "(false?\"none\"\n:string.Create(CultureInfo.InvariantCulture, $\"{values.First}/{values.Second}/{values.Late}\"))"
+    },
+    {
+     "line": 78,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"none\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Mailboxes/MailboxAgingThresholdsService.cs": {
+   "counts": {
+    "Killed": 5,
+    "Ignored": 2,
+    "Survived": 1
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 57,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"OK aging thresholds changed\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Mailboxes/MailboxSenderIdentityService.cs": {
+   "counts": {
+    "Ignored": 3,
+    "NoCoverage": 10
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 51,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(identity);",
+     "replacement": ";"
+    },
+    {
+     "line": 57,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!await CanEditAsync(cancellationToken)",
+     "replacement": "await CanEditAsync(cancellationToken)"
+    },
+    {
+     "line": 58,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return SenderIdentityWriteOutcome.HolderOnly; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 62,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await settings.SaveMailboxSenderIdentityAsync(identity, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 69,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "account is null ? null : await registry.GetMailboxAsync( account.Id, userContext.Email, userContext.SessionPscIdentity, cancellationToken: cancellationToken)",
+     "replacement": "(true?null\n:await registry.GetMailboxAsync(\n                account.Id, userContext.Email, userContext.SessionPscIdentity, cancellationToken: cancellationToken))"
+    },
+    {
+     "line": 69,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "account is null ? null : await registry.GetMailboxAsync( account.Id, userContext.Email, userContext.SessionPscIdentity, cancellationToken: cancellationToken)",
+     "replacement": "(false?null\n:await registry.GetMailboxAsync(\n                account.Id, userContext.Email, userContext.SessionPscIdentity, cancellationToken: cancellationToken))"
+    },
+    {
+     "line": 69,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "account is null",
+     "replacement": "account is not null"
+    },
+    {
+     "line": 74,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "attachment?.Tenant.Role == MailboxRole.Holder || !await registry.HasActiveHolderAsync(userContext.Email, cancellationToken: cancellationToken)",
+     "replacement": "attachment?.Tenant.Role == MailboxRole.Holder\n            && !await registry.HasActiveHolderAsync(userContext.Email, cancellationToken: cancellationToken)"
+    },
+    {
+     "line": 74,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "attachment?.Tenant.Role == MailboxRole.Holder",
+     "replacement": "attachment?.Tenant.Role != MailboxRole.Holder"
+    },
+    {
+     "line": 75,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!await registry.HasActiveHolderAsync(userContext.Email, cancellationToken: cancellationToken)",
+     "replacement": "await registry.HasActiveHolderAsync(userContext.Email, cancellationToken: cancellationToken)"
+    }
+   ]
+  },
+  "src/Application/Services/Mailboxes/MailboxTrackingService.cs": {
+   "counts": {
+    "Ignored": 10,
+    "Killed": 20,
+    "Survived": 2,
+    "CompileError": 3
+   },
+   "static": 0,
+   "uncompiled": 3,
+   "survivors": [
+    {
+     "line": 56,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "requested > timeProvider.GetUtcNow().UtcDateTime",
+     "replacement": "requested >= timeProvider.GetUtcNow().UtcDateTime"
+    },
+    {
+     "line": 69,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"OK tracking start changed\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Mailboxes/OverdueRule.cs": {
+   "counts": {
+    "Ignored": 3,
+    "CompileError": 6,
+    "Killed": 17,
+    "Survived": 1
+   },
+   "static": 0,
+   "uncompiled": 6,
+   "survivors": [
+    {
+     "line": 125,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (left to right)",
+     "original": "arrivalDate ?? sentDate",
+     "replacement": "sentDate?? arrivalDate"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/AssistantAccessRepository.cs": {
+   "counts": {
+    "NoCoverage": 11,
+    "Ignored": 2,
+    "CompileError": 4
+   },
+   "static": 0,
+   "uncompiled": 4,
+   "survivors": [
+    {
+     "line": 23,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"assistant-access:{userId:N}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 30,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "cached is not null",
+     "replacement": "cached is null"
+    },
+    {
+     "line": 31,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return cached.Level; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 38,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "a.UserId == userId",
+     "replacement": "a.UserId != userId"
+    },
+    {
+     "line": 43,
+     "status": "NoCoverage",
+     "mutator": "Object initializer mutation",
+     "original": "new AssistantAccessCacheEntry { Level = level }",
+     "replacement": "new AssistantAccessCacheEntry {}"
+    },
+    {
+     "line": 59,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await db.Database.ExecuteSqlInterpolatedAsync( $\"\"\" INSERT INTO \"AssistantAccess\" (\"UserId\", \"Level\", \"UpdatedAt\") VALUES ({userId}, {(short)AssistantAccessLevel.None}, (now() AT TIME ZONE 'utc')) ON CONFLICT (\"UserId\") DO NOTHING \"\"\", cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 60,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"\"\" INSERT INTO \"AssistantAccess\" (\"UserId\", \"Level\", \"UpdatedAt\") VALUES ({userId}, {(short)AssistantAccessLevel.None}, (now() AT TIME ZONE 'utc')) ON CONFLICT (\"UserId\") DO NOTHING \"\"\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 68,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"\"\"SELECT * FROM \"AssistantAccess\" WHERE \"UserId\" = {userId} FOR UPDATE\"\"\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 75,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 76,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await transaction.CommitAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 78,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await CacheService.RemoveAsync(CacheKey(userId), cancellationToken);",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/MailboxAgingThresholdsRepository.cs": {
+   "counts": {
+    "Ignored": 2,
+    "NoCoverage": 11
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 25,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "t.Id == MailboxAgingThresholds.SingleRowId",
+     "replacement": "t.Id != MailboxAgingThresholds.SingleRowId"
+    },
+    {
+     "line": 26,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "row is null ? null : ToDto(row)",
+     "replacement": "(true?null :ToDto(row))"
+    },
+    {
+     "line": 26,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "row is null ? null : ToDto(row)",
+     "replacement": "(false?null :ToDto(row))"
+    },
+    {
+     "line": 26,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "row is null",
+     "replacement": "row is not null"
+    },
+    {
+     "line": 39,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await db.Database.ExecuteSqlInterpolatedAsync( $\"\"\" INSERT INTO \"MailboxAgingThresholds\" (\"Id\", \"CriticalBiologyHoursFirst\", \"CriticalBiologyHoursSecond\", \"CriticalBiologyHoursLate\", \"BiologyDaysFirst\", \"BiologyDaysSecond\", \"BiologyDaysLate\", \"CorrespondenceDaysFirst\", \"CorrespondenceDaysSecond\", \"CorrespondenceDaysLate\") VALUES ({id}, {defaults.CriticalBiologyHours.First}, {defaults.CriticalBiologyHours.Second}, {defaults.CriticalBiologyHours.Late}, {defaults.BiologyDays.First}, {defaults.BiologyDays.Second}, {defaults.BiologyDays.Late}, {defaults.CorrespondenceDays.First}, {defaults.CorrespondenceDays.Second}, {defaults.CorrespondenceDays.Late}) ON CONFLICT (\"Id\") DO NOTHING \"\"\", cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 40,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"\"\" INSERT INTO \"MailboxAgingThresholds\" (\"Id\", \"CriticalBiologyHoursFirst\", \"CriticalBiologyHoursSecond\", \"CriticalBiologyHoursLate\", \"BiologyDaysFirst\", \"BiologyDaysSecond\", \"BiologyDaysLate\", \"CorrespondenceDaysFirst\", \"CorrespondenceDaysSecond\", \"CorrespondenceDaysLate\") VALUES ({id}, {defaults.CriticalBiologyHours.First}, {defaults.CriticalBiologyHours.Second}, {defaults.CriticalBiologyHours.Late}, {defaults.BiologyDays.First}, {defaults.BiologyDays.Second}, {defaults.BiologyDays.Late}, {defaults.CorrespondenceDays.First}, {defaults.CorrespondenceDays.Second}, {defaults.CorrespondenceDays.Late}) ON CONFLICT (\"Id\") DO NOTHING \"\"\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 55,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"\"\"SELECT * FROM \"MailboxAgingThresholds\" WHERE \"Id\" = {id} FOR UPDATE\"\"\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 60,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "Copy(thresholds, row);",
+     "replacement": ";"
+    },
+    {
+     "line": 61,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 62,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await transaction.CommitAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 67,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ (to.CriticalBiologyHoursFirst, to.CriticalBiologyHoursSecond, to.CriticalBiologyHoursLate) = (from.CriticalBiologyHours.First, from.CriticalBiologyHours.Second, from.CriticalBiologyHours.Late); (to.BiologyDaysFirst, to.BiologyDaysSecond, to.BiologyDaysLate) = (from.BiologyDays.First, from.BiologyDays.Second, from.BiologyDays.Late); (to.CorrespondenceDaysFirst, to.CorrespondenceDaysSecond, to.CorrespondenceDaysLate) = (from.CorrespondenceDays.First, from.CorrespondenceDays.Second, from.CorrespondenceDays.Late); }",
+     "replacement": "{}"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/MailboxTrackingRepository.cs": {
+   "counts": {
+    "NoCoverage": 26,
+    "Ignored": 3,
+    "CompileError": 2
+   },
+   "static": 0,
+   "uncompiled": 2,
+   "survivors": [
+    {
+     "line": 19,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ var db = await GetDataContextAsync(); return await GetTrackingStartAsync(db, cancellationToken); }",
+     "replacement": "{}"
+    },
+    {
+     "line": 30,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "t.Id == MailboxTrackingStart.SingleRowId",
+     "replacement": "t.Id != MailboxTrackingStart.SingleRowId"
+    },
+    {
+     "line": 32,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "updated > 0",
+     "replacement": "updated < 0"
+    },
+    {
+     "line": 32,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "updated > 0",
+     "replacement": "updated >= 0"
+    },
+    {
+     "line": 32,
+     "status": "NoCoverage",
+     "mutator": "Negate expression",
+     "original": "updated > 0",
+     "replacement": "!(updated > 0)"
+    },
+    {
+     "line": 34,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "return;",
+     "replacement": ";"
+    },
+    {
+     "line": 38,
+     "status": "NoCoverage",
+     "mutator": "Object initializer mutation",
+     "original": "new MailboxTrackingStart { Id = MailboxTrackingStart.SingleRowId, TrackingStart = value }",
+     "replacement": "new MailboxTrackingStart {}"
+    },
+    {
+     "line": 39,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 53,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "before < current ? before : current",
+     "replacement": "(true?before :current)"
+    },
+    {
+     "line": 53,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "before < current ? before : current",
+     "replacement": "(false?before :current)"
+    },
+    {
+     "line": 53,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "before < current",
+     "replacement": "before > current"
+    },
+    {
+     "line": 53,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "before < current",
+     "replacement": "before <= current"
+    },
+    {
+     "line": 54,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "before < current ? current : before",
+     "replacement": "(true?current :before)"
+    },
+    {
+     "line": 54,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "before < current ? current : before",
+     "replacement": "(false?current :before)"
+    },
+    {
+     "line": 54,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "before < current",
+     "replacement": "before > current"
+    },
+    {
+     "line": 54,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "before < current",
+     "replacement": "before <= current"
+    },
+    {
+     "line": 56,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "(m.ArrivalDate ?? m.SentDate) >= from",
+     "replacement": "(m.ArrivalDate ?? m.SentDate) < from"
+    },
+    {
+     "line": 56,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "(m.ArrivalDate ?? m.SentDate) >= from",
+     "replacement": "(m.ArrivalDate ?? m.SentDate) > from"
+    },
+    {
+     "line": 56,
+     "status": "NoCoverage",
+     "mutator": "Null coalescing mutation (left to right)",
+     "original": "m.ArrivalDate ?? m.SentDate",
+     "replacement": "m.SentDate?? m.ArrivalDate"
+    },
+    {
+     "line": 56,
+     "status": "NoCoverage",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "m.ArrivalDate ?? m.SentDate",
+     "replacement": "m.SentDate"
+    },
+    {
+     "line": 56,
+     "status": "NoCoverage",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "m.ArrivalDate ?? m.SentDate",
+     "replacement": "m.ArrivalDate"
+    },
+    {
+     "line": 57,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "(m.ArrivalDate ?? m.SentDate) < to",
+     "replacement": "(m.ArrivalDate ?? m.SentDate) > to"
+    },
+    {
+     "line": 57,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "(m.ArrivalDate ?? m.SentDate) < to",
+     "replacement": "(m.ArrivalDate ?? m.SentDate) <= to"
+    },
+    {
+     "line": 57,
+     "status": "NoCoverage",
+     "mutator": "Null coalescing mutation (left to right)",
+     "original": "m.ArrivalDate ?? m.SentDate",
+     "replacement": "m.SentDate?? m.ArrivalDate"
+    },
+    {
+     "line": 57,
+     "status": "NoCoverage",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "m.ArrivalDate ?? m.SentDate",
+     "replacement": "m.SentDate"
+    },
+    {
+     "line": 57,
+     "status": "NoCoverage",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "m.ArrivalDate ?? m.SentDate",
+     "replacement": "m.ArrivalDate"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs": {
+   "counts": {
+    "Ignored": 13,
+    "Killed": 15,
+    "Survived": 3,
+    "NoCoverage": 20
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 111,
+     "status": "Survived",
+     "mutator": "CoalesceAssignmentExpression to SimpleAssignmentExpression mutation",
+     "original": "cached.NotificationPreferences ??= NotificationPreferencesFilter.NeverChosen()",
+     "replacement": "cached.NotificationPreferences = NotificationPreferencesFilter.NeverChosen()"
+    },
+    {
+     "line": 142,
+     "status": "Survived",
+     "mutator": "CoalesceAssignmentExpression to SimpleAssignmentExpression mutation",
+     "original": "settings.RingDisplay ??= new RingDisplayPreferencesDto()",
+     "replacement": "settings.RingDisplay = new RingDisplayPreferencesDto()"
+    },
+    {
+     "line": 144,
+     "status": "Survived",
+     "mutator": "CoalesceAssignmentExpression to SimpleAssignmentExpression mutation",
+     "original": "settings.NotificationPreferences ??= NotificationPreferencesFilter.NeverChosen()",
+     "replacement": "settings.NotificationPreferences = NotificationPreferencesFilter.NeverChosen()"
+    },
+    {
+     "line": 158,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"mailbox-sender:{mailboxUserId:N}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 165,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "cached != null",
+     "replacement": "cached == null"
+    },
+    {
+     "line": 166,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return cached; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 173,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "s.UserId == mailboxUserId",
+     "replacement": "s.UserId != mailboxUserId"
+    },
+    {
+     "line": 177,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "json is null ? null : JsonNode.Parse(json)?[SenderIdentityProperty]",
+     "replacement": "(true?null :JsonNode.Parse(json)?[SenderIdentityProperty])"
+    },
+    {
+     "line": 177,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "json is null ? null : JsonNode.Parse(json)?[SenderIdentityProperty]",
+     "replacement": "(false?null :JsonNode.Parse(json)?[SenderIdentityProperty])"
+    },
+    {
+     "line": 177,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "json is null",
+     "replacement": "json is not null"
+    },
+    {
+     "line": 179,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "identity != null",
+     "replacement": "identity == null"
+    },
+    {
+     "line": 181,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await CacheService.SetAsync(cacheKey, identity, SettingsCacheTtl, cancellationToken: cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 189,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(identity);",
+     "replacement": ";"
+    },
+    {
+     "line": 197,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "s.UserId == mailboxUserId",
+     "replacement": "s.UserId != mailboxUserId"
+    },
+    {
+     "line": 200,
+     "status": "NoCoverage",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "(entity is null ? null : JsonNode.Parse(entity.SettingsJson) as JsonObject) ?? new JsonObject()",
+     "replacement": "new JsonObject()"
+    },
+    {
+     "line": 200,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "entity is null ? null : JsonNode.Parse(entity.SettingsJson) as JsonObject",
+     "replacement": "(true?null :JsonNode.Parse(entity.SettingsJson) as JsonObject)"
+    },
+    {
+     "line": 200,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "entity is null ? null : JsonNode.Parse(entity.SettingsJson) as JsonObject",
+     "replacement": "(false?null :JsonNode.Parse(entity.SettingsJson) as JsonObject)"
+    },
+    {
+     "line": 200,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "entity is null",
+     "replacement": "entity is not null"
+    },
+    {
+     "line": 203,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "entity is null",
+     "replacement": "entity is not null"
+    },
+    {
+     "line": 205,
+     "status": "NoCoverage",
+     "mutator": "Object initializer mutation",
+     "original": "new UserSetting { UserId = mailboxUserId, SettingsJson = document.ToJsonString(), CreatedAt = now, UpdatedAt = now, }",
+     "replacement": "new UserSetting\n{}"
+    },
+    {
+     "line": 214,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ entity.SettingsJson = document.ToJsonString(); entity.UpdatedAt = now; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 219,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 220,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await CacheService.RemoveAsync(MailboxSenderIdentityCacheKey(mailboxUserId), cancellationToken);",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Api/Controllers/V1/AssistantController.cs": {
+   "counts": {
+    "Ignored": 45,
+    "NoCoverage": 21,
+    "CompileError": 6
+   },
+   "static": 0,
+   "uncompiled": 6,
+   "survivors": [
+    {
+     "line": 58,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Assistant.GetAccess\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 61,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "clientEmail is not null && !string.IsNullOrWhiteSpace(userContext.Email)",
+     "replacement": "clientEmail is not null || !string.IsNullOrWhiteSpace(userContext.Email)"
+    },
+    {
+     "line": 61,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "clientEmail is not null",
+     "replacement": "clientEmail is null"
+    },
+    {
+     "line": 61,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrWhiteSpace(userContext.Email)",
+     "replacement": "string.IsNullOrWhiteSpace(userContext.Email)"
+    },
+    {
+     "line": 61,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(userContext.Email)",
+     "replacement": "(userContext.Email!=null)"
+    },
+    {
+     "line": 61,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(userContext.Email)",
+     "replacement": "(userContext.Email!=\"\")"
+    },
+    {
+     "line": 61,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(userContext.Email)",
+     "replacement": "(userContext.Email.Trim()!=\"\")"
+    },
+    {
+     "line": 62,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "mailboxOpen ? await accessService.GetLevelAsync(cancellationToken) : null",
+     "replacement": "(true?await accessService.GetLevelAsync(cancellationToken) :null)"
+    },
+    {
+     "line": 62,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "mailboxOpen ? await accessService.GetLevelAsync(cancellationToken) : null",
+     "replacement": "(false?await accessService.GetLevelAsync(cancellationToken) :null)"
+    },
+    {
+     "line": 63,
+     "status": "NoCoverage",
+     "mutator": "Object initializer mutation",
+     "original": "new AssistantAccessDto { Enabled = enabled, Level = level }",
+     "replacement": "new AssistantAccessDto {}"
+    },
+    {
+     "line": 82,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Assistant.PutAccess\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 84,
+     "status": "NoCoverage",
+     "mutator": "Negate expression",
+     "original": "channel.IsPresentedBy(Request)",
+     "replacement": "!(channel.IsPresentedBy(Request))"
+    },
+    {
+     "line": 86,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new AssistantChannelRefusedException(\"L'assistant IA ne peut pas changer son propre accès.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 86,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"L'assistant IA ne peut pas changer son propre accès.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 89,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "request is null || !Enum.IsDefined(request.Level)",
+     "replacement": "request is null && !Enum.IsDefined(request.Level)"
+    },
+    {
+     "line": 89,
+     "status": "NoCoverage",
+     "mutator": "Negate expression",
+     "original": "request is null || !Enum.IsDefined(request.Level)",
+     "replacement": "!(request is null || !Enum.IsDefined(request.Level))"
+    },
+    {
+     "line": 89,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "request is null",
+     "replacement": "request is not null"
+    },
+    {
+     "line": 89,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!Enum.IsDefined(request.Level)",
+     "replacement": "Enum.IsDefined(request.Level)"
+    },
+    {
+     "line": 91,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ValidationException(\"Le niveau d'accès demandé n'existe pas.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 91,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Le niveau d'accès demandé n'existe pas.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 95,
+     "status": "NoCoverage",
+     "mutator": "Object initializer mutation",
+     "original": "new AssistantAccessDto { Enabled = await accessService.IsEnabledAsync(cancellationToken), Level = level }",
+     "replacement": "new AssistantAccessDto {}"
+    }
+   ]
+  },
+  "src/Api/Controllers/V1/MailboxSenderIdentityController.cs": {
+   "counts": {
+    "Ignored": 5,
+    "NoCoverage": 11
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 30,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"GetMailboxSenderIdentity\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 31,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return Ok(await senderIdentity.GetAsync(cancellationToken)); }",
+     "replacement": "{}"
+    },
+    {
+     "line": 46,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"PutMailboxSenderIdentity\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 48,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "identity is null",
+     "replacement": "identity is not null"
+    },
+    {
+     "line": 50,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ValidationException(\"Le corps de la requête est requis.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 50,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Le corps de la requête est requis.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 53,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "await senderIdentity.SaveAsync(identity, cancellationToken) == SenderIdentityWriteOutcome.HolderOnly",
+     "replacement": "await senderIdentity.SaveAsync(identity, cancellationToken) != SenderIdentityWriteOutcome.HolderOnly"
+    },
+    {
+     "line": 57,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Identité d'expéditeur\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 58,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Seul le titulaire de cette boîte modifie son identité d'expéditeur.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 59,
+     "status": "NoCoverage",
+     "mutator": "Object initializer mutation",
+     "original": "new Dictionary<string, object?> { [\"code\"] = MailboxErrorCodes.SenderIdentityHolderOnly }",
+     "replacement": "new Dictionary<string, object?> {}"
+    },
+    {
+     "line": 59,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"code\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Api/Controllers/V1/SettingsController.cs": {
+   "counts": {
+    "Ignored": 30,
+    "Survived": 2,
+    "Killed": 7,
+    "CompileError": 5
+   },
+   "static": 0,
+   "uncompiled": 5,
+   "survivors": [
+    {
+     "line": 41,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"GetSettings\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 63,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"SaveSettings\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Api/DependencyInjection.cs": {
+   "counts": {
+    "Ignored": 87,
+    "CompileError": 1
+   },
+   "static": 0,
+   "uncompiled": 1,
+   "survivors": []
+  },
+  "src/Api/Helpers/SseSubscriberPreferences.cs": {
+   "counts": {
+    "Ignored": 10,
+    "Killed": 13
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": []
+  }
+ }
+}

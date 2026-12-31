@@ -1,0 +1,179 @@
+#pragma warning disable
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using HealthPlatform.Dtos.Mss;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using mss.mail.application.Services.Interfaces;
+using NSubstitute;
+using Xunit;
+using static mss.mail.integration.tests.UseCases.UseCaseHttpHost;
+
+namespace mss.mail.integration.tests.UseCases;
+
+/// <summary>
+/// Épreuve « reglages-flags », tests ROUGES sur le code actuel : chacun prouve un constat du rapport (E1 à E7) et passera au vert
+/// avec son correctif. Se compile avec <c>ReglagesTestsVerts.cs</c>, qui porte le montage commun.
+/// </summary>
+public sealed partial class FolderOperationsEndToEndTests
+{
+    // E1 — ai_text_correction coupé : le texte dicté ne part plus à l'IA (décision Q2).
+    [Fact]
+    public async Task RougeReglages_E1_CorrectionCoupee_LeTexteNePartPasALIA()
+    {
+        var ia = Substitute.For<IAiTextService>();
+        await using var holder = await StartAsync(7961, persona: HolderOf(Guid.NewGuid(), 7961), configure: services =>
+        {
+            services.AddAuthentication("ajout").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, ConnexionAjoutee>("ajout", null);
+            // Tous les interrupteurs de l'IA sont coupés dans ce double.
+            services.AddScoped<IFeatureFlagService>(_ => new SwitchableFlags(new AssistantFlag(true)));
+            services.AddSingleton(ia);
+        });
+
+        var reponse = await holder.Client.PostAsync("/api/v1/ai/correct-text", Json("{\"text\":\"texte dicté\"}"), Ct);
+
+        Assert.Empty(ia.ReceivedCalls());
+        Assert.False(reponse.IsSuccessStatusCode, $"réponse {(int)reponse.StatusCode}");
+    }
+
+    // E2 — ouvrir une conversation marque lus ses messages : c'est une écriture, refusée en « Lecture seule ».
+    [Fact]
+    public async Task RougeReglages_E2_EnLectureSeule_LAssistantNOuvrePasUneConversationQuiMarqueLu()
+    {
+        var conversations = Substitute.For<IConversationService>();
+        var team = await StartTeamAsync(7962, services =>
+        {
+            services.AddSingleton<MountAssistantGuard>();
+            services.AddScoped<IFeatureFlagService>(_ => new SwitchableFlags(new AssistantFlag(true)));
+            services.AddSingleton(conversations);
+        });
+        await using var holder = team.Holder;
+        await using var delegatePerson = team.Delegate;
+        await holder.SetAssistantAccessAsync(AssistantAccessLevel.Read);
+
+        var reponse = await holder.SendAsync("/api/v1/Mail/conversation/ancre@exemple.test", ChannelKey);
+
+        Assert.Empty(conversations.ReceivedCalls());
+        await AssertGuardRefusalAsync(reponse, "ASSISTANT_WRITE_NOT_GRANTED");
+    }
+
+    // E3 — des premiers réglages simultanés laissent une seule ligne. La course ne se produit pas à chaque essai : on la répète.
+    [Fact]
+    public async Task RougeReglages_E3_PremiersReglagesSimultanes_UneSeuleLigne()
+    {
+        await using var holder = await StartAsync(7963, persona: HolderOf(Guid.NewGuid(), 7963), configure: WithSettings);
+        var voulu = await SettingsOf(holder);
+        for (var essai = 1; essai <= 40; essai++)
+        {
+            var reponses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => PostSettings(holder, voulu))));
+
+            Assert.All(reponses, r => Assert.True(r.IsSuccessStatusCode, $"réponse {(int)r.StatusCode}"));
+            await using var db = holder.OpenPractitionerBase();
+            var lignes = await db.UserSettings.CountAsync(s => s.SettingsJson.Contains("\"ringDisplay\""), Ct);
+            Assert.True(lignes == 1, $"essai {essai} : {lignes} lignes de réglages pour une seule personne");
+            await db.UserSettings.ExecuteDeleteAsync(Ct);
+        }
+    }
+
+    // E4 — une valeur hors liste est refusée avec un motif, et l'ancienne reste (décision Q4).
+    [Theory]
+    [InlineData("pageSize", -5)]
+    [InlineData("displayDensity", 99)]
+    [InlineData("theme", 99)]
+    [InlineData("language", 99)]
+    [InlineData("inboxFilter", 99)]
+    [InlineData("tagViewFilter", 99)]
+    [InlineData("folderCounter", 99)]
+    [InlineData("listMarker", 99)]
+    [InlineData("mailViewMode", 99)]
+    [InlineData("minSimilarity", 3)]
+    public async Task RougeReglages_E4_UneValeurHorsListeEstRefusee(string champ, int valeur)
+    {
+        await using var holder = await StartAsync(7964, persona: HolderOf(Guid.NewGuid(), 7964), configure: WithSettings);
+        var avant = await SettingsOf(holder);
+        var envoye = avant.DeepClone().AsObject();
+        envoye[champ] = valeur;
+
+        var reponse = await PostSettings(holder, envoye);
+
+        await AssertStatusAsync(HttpStatusCode.BadRequest, reponse, Ct);
+        Assert.Equal(avant[champ]?.ToJsonString(), (await SettingsOf(holder))[champ]?.ToJsonString());
+    }
+
+    [Fact]
+    public async Task RougeReglages_E4_UnTypeDeBoiteInconnuEstRefuse()
+    {
+        await using var membre = await StartIdentityAsync(7965);
+
+        var reponse = await membre.Client.PutAsync(IdentityRoute, Json("{\"mailboxType\":99,\"civilityCode\":\"Dr\",\"firstName\":\"Camille\",\"lastName\":\"FICTIF\"}"), Ct);
+
+        await AssertStatusAsync(HttpStatusCode.BadRequest, reponse, Ct);
+    }
+
+    // E5 — une ligne illisible redonne les valeurs par défaut (décision Q5).
+    [Theory]
+    [InlineData("texte abîmé")]
+    [InlineData("choix inconnu")]
+    [InlineData("ligne vide")]
+    public async Task RougeReglages_E5_UneLigneIllisibleRedonneLesDefauts(string forme)
+    {
+        await using var holder = await StartAsync(7966, persona: HolderOf(Guid.NewGuid(), 7966), configure: WithSettings);
+        var defauts = await SettingsOf(holder);
+        await AssertStatusAsync(HttpStatusCode.OK, await PostSettings(holder, defauts), Ct);
+        var enBase = await holder.StoredSettingsJsonAsync();
+        var abime = forme switch
+        {
+            "texte abîmé" => enBase[..^5],
+            "choix inconnu" => Regex.Replace(enBase, "\"theme\":(\"[A-Za-z]+\"|\\d+)", "\"theme\":\"Autre\""),
+            _ => "",
+        };
+        Assert.NotEqual(enBase, abime);
+        await holder.OverwriteStoredSettingsJsonAsync(abime);
+
+        var reponse = await holder.Client.GetAsync(SettingsReadRoute, Ct);
+
+        await AssertStatusAsync(HttpStatusCode.OK, reponse, Ct);
+        Assert.Equal(defauts.ToJsonString(), JsonNode.Parse(await reponse.Content.ReadAsStringAsync(Ct))!.ToJsonString());
+    }
+
+    // E6 — une ligne sans contenu donne les mêmes défauts qu'une personne sans réglage.
+    [Fact]
+    public async Task RougeReglages_E6_UneLigneSansContenuDonneLesDefautsAnnonces()
+    {
+        await using var holder = await StartAsync(7967, persona: HolderOf(Guid.NewGuid(), 7967), configure: WithSettings);
+        var defauts = await SettingsOf(holder);
+        await AssertStatusAsync(HttpStatusCode.OK, await PostSettings(holder, defauts), Ct);
+        await holder.OverwriteStoredSettingsJsonAsync("null");
+
+        var lus = await SettingsOf(holder);
+
+        Assert.Equal(defauts["defaultFolder"]?.ToJsonString(), lus["defaultFolder"]?.ToJsonString());
+        Assert.Equal(defauts["readingPanePosition"]?.ToJsonString(), lus["readingPanePosition"]?.ToJsonString());
+    }
+
+    // E7 — une identité illisible se lit comme absente, et peut être remplacée.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RougeReglages_E7_UneIdentiteIllisibleNeBloqueNiLaLectureNiLeRemplacement(bool lecture)
+    {
+        await using var membre = await StartIdentityAsync(7968, avecCache: false);
+        await AssertStatusAsync(HttpStatusCode.OK, await membre.Client.PutAsJsonAsync(IdentityRoute, Identite("Camille"), WebJson, Ct), Ct);
+        await using (var db = membre.OpenPractitionerBase())
+        {
+            Assert.Equal(1, await db.UserSettings.Where(s => s.SettingsJson.Contains("\"senderIdentity\""))
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.SettingsJson, "{\"senderIdentity\":{\"firstName\":\"Cam"), Ct));
+        }
+
+        var reponse = lecture
+            ? await membre.Client.GetAsync(IdentityRoute, Ct)
+            : await membre.Client.PutAsJsonAsync(IdentityRoute, Identite("Dominique"), WebJson, Ct);
+
+        await AssertStatusAsync(HttpStatusCode.OK, reponse, Ct);
+    }
+
+    private static StringContent Json(string corps) => new(corps, Encoding.UTF8, "application/json");
+}

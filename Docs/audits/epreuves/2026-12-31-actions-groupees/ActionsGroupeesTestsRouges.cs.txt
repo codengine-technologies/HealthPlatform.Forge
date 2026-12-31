@@ -1,0 +1,184 @@
+using System.Net;
+using System.Net.Http.Json;
+using HealthPlatform.Dtos.Mss;
+using Xunit;
+using static mss.mail.integration.tests.UseCases.UseCaseHttpHost;
+
+namespace mss.mail.integration.tests.UseCases;
+
+/// <summary>
+/// Tests ROUGES de l'épreuve « actions groupées » : chacun prouve un constat (E1 à E8) sur api-mail e81b534d. À reprendre
+/// avec le correctif du constat, qui doit les rendre verts. Ne pas les intégrer seuls : ils casseraient la suite.
+/// </summary>
+public sealed partial class FolderOperationsEndToEndTests
+{
+    private const string HandlingUndoRoute = "/api/v1/mail/emails/status/handled/undo";
+
+    // CONSTAT E1 (R7, défaut) : un délégataire ne détruit pas une sélection de la Corbeille.
+    [Fact]
+    public async Task Rouge_E1_ADelegate_CannotDestroyASelectionOfTheTrash()
+    {
+        var team = await StartTeamAsync(9311);
+        await using var holder = team.Holder;
+        await using var actor = team.Delegate;
+        await holder.ListFoldersAsync();
+        await using var other = await holder.OtherClientAsync();
+        var first = await other.AppendAsync(Trash, "rouge-e1-a");
+        var second = await other.AppendAsync(Trash, "rouge-e1-b");
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/mail/folders/{Trash}/emails/bulk")
+        {
+            Content = JsonContent.Create(new[] { first, second }),
+        };
+
+        var response = await actor.Client.SendAsync(request, Ct);
+
+        Assert.True(await other.ExistsAsync(Trash, first), "E1 : la délégataire a détruit le premier message.");
+        Assert.True(await other.ExistsAsync(Trash, second), "E1 : la délégataire a détruit le second message.");
+        await AssertStatusAsync(HttpStatusCode.Forbidden, response, Ct);
+    }
+
+    // CONSTAT E2 (R5, défaut) : le journal ne dit pas « supprimé, succès » pour un message qui ne l'a pas été.
+    // Le test laisse ouverte la question posée à l'humain : une trace d'échec, ou aucune trace.
+    [Fact]
+    public async Task Rouge_E2_BulkTrash_DoesNotTraceAsDeletedAMessageAlreadyGone()
+    {
+        await using var holder = await StartAsync(9312, persona: HolderOf(Guid.NewGuid(), 9312));
+        var (box, other, _) = await ReceiveAndMoveAwayAsync(holder);
+        await using var client = other;
+        holder.TakeTraces(AuditActionType.MailDelete);
+
+        var result = await TrashAsync(holder, box.Colleague, box.FromPatient);
+
+        AssertNotFoundInInbox(box.Colleague, result);
+        var succeeded = holder.TakeTraces(AuditActionType.MailDelete).Where(t => t.Success).Select(t => t.MailUid).ToList();
+        Assert.Contains((int?)box.FromPatient, succeeded);
+        Assert.DoesNotContain((int?)box.Colleague, succeeded);
+    }
+
+    // CONSTAT E3 (R2, défaut) : la recherche ne compte pas comme « lu » un message déjà parti, elle le nomme.
+    [Fact]
+    public async Task Rouge_E3_BulkMarkRead_NamesAMessageAlreadyGone_InsteadOfCountingIt()
+    {
+        await using var holder = await StartAsync(9313, persona: HolderOf(Guid.NewGuid(), 9313));
+        var (box, other, _) = await ReceiveAndMoveAwayAsync(holder);
+        await using var client = other;
+
+        var response = await PostBulkAsync(holder, BulkMailActionType.MarkRead, Inbox, [box.Colleague, box.FromPatient]);
+
+        await AssertStatusAsync(HttpStatusCode.OK, response, Ct);
+        var result = (await response.Content.ReadFromJsonAsync<BulkMailActionResultDto>(WebJson, Ct))!;
+        Assert.Equal(1, result.Succeeded);
+        AssertNotFoundInInbox(box.Colleague, result);
+    }
+
+    // CONSTAT E4 (R5, défaut) : la trace « lu » d'une sélection ne cite pas un message déjà parti.
+    [Fact]
+    public async Task Rouge_E4_BulkRead_DoesNotTraceAMessageAlreadyGone()
+    {
+        await using var holder = await StartAsync(9314, persona: HolderOf(Guid.NewGuid(), 9314));
+        var (box, other, _) = await ReceiveAndMoveAwayAsync(holder);
+        await using var client = other;
+        var gone = (await holder.ReadMailAsync(Inbox, box.Colleague)).MailId!.Value;
+        var present = (await holder.ReadMailAsync(Inbox, box.FromPatient)).MailId!.Value;
+        holder.TakeTraces(AuditActionType.MailRead);
+
+        var response = await holder.Client.PutAsJsonAsync(
+            BulkStatusRoute(Inbox, "read"), new[] { box.Colleague, box.FromPatient }, Ct);
+
+        await AssertStatusAsync(HttpStatusCode.OK, response, Ct);
+        var cited = holder.TakeTraces(AuditActionType.MailRead).Where(t => t.Success).SelectMany(t => t.MailIds ?? []).ToList();
+        Assert.Contains(present, cited);
+        Assert.DoesNotContain(gone, cited);
+    }
+
+    // CONSTAT E5 (R2, question à trancher) : une coupure pendant l'action de dossier dit « messagerie injoignable » (503).
+    [Fact]
+    public async Task Rouge_E5_AFolderAction_WhileTheMailServerIsCut_Is503()
+    {
+        await using var holder = await StartAsync(9315, persona: HolderOf(Guid.NewGuid(), 9315));
+        await holder.ReceiveHandlingInboxAsync();
+        var preview = await PreviewAsync(holder, FolderActionType.MarkRead);
+
+        var response = await WhileTheSessionIsCutAsync(
+            holder, () => holder.Client.PostAsJsonAsync(Actions, preview, Ct));
+
+        await AssertMailServerUnavailableAsync(response);
+    }
+
+    // CONSTAT E6 (R4, déjà connu, M2) : « Annuler » son lot ne défait pas ce qu'une autre personne a traité depuis.
+    [Fact]
+    public async Task Rouge_E6_UndoingABulkHandling_LeavesAMessageHandledSinceByAnotherPerson()
+    {
+        var team = await StartTeamAsync(9316);
+        await using var holder = team.Holder;
+        await using var actor = team.Delegate;
+        var box = await holder.ReceiveHandlingInboxAsync();
+        var result = await HandleSelectionAsync(holder, box.Colleague, box.FromPatient);
+        foreach (var gesture in new[] { "to-handle", "handled" })
+        {
+            await AssertStatusAsync(HttpStatusCode.OK,
+                await actor.Client.PutAsync($"{HandlingStatusRoute}/{box.Colleague}/status/{gesture}", null, Ct), Ct);
+        }
+
+        Assert.Equal("DELEGUE", (await holder.ReadMailAsync(Inbox, box.Colleague)).Handling?.By?.LastName);
+
+        await AssertStatusAsync(HttpStatusCode.OK, await holder.Client.PutAsJsonAsync(HandlingUndoRoute, result, Ct), Ct);
+
+        Assert.True((await holder.ReadMailAsync(Inbox, box.FromPatient)).Handling!.IsToHandle);
+        var colleague = (await holder.ReadMailAsync(Inbox, box.Colleague)).Handling;
+        Assert.Equal((true, "DELEGUE"), (colleague?.IsHandled, colleague?.By?.LastName));
+    }
+
+    // CONSTAT E7 (R4, déjà connu, M3) : « Annuler » rend son état à un message rangé ailleurs entre-temps.
+    [Fact]
+    public async Task Rouge_E7_UndoingABulkHandling_RestoresAMessageMovedSinceByAnotherClient()
+    {
+        await using var holder = await StartAsync(9317, persona: HolderOf(Guid.NewGuid(), 9317));
+        var box = await holder.ReceiveHandlingInboxAsync();
+        await using var other = await holder.OtherClientAsync();
+        await other.CreateFolderAsync(Elsewhere);
+        await holder.ListFoldersAsync();
+        var result = await HandleSelectionAsync(holder, box.Colleague, box.FromPatient);
+        var moved = await other.MoveAwayAsync(Inbox, box.Colleague, Elsewhere);
+        await holder.SyncFolderAsync(Inbox);
+        await holder.EnrichAsync(Elsewhere, moved);
+        Assert.True((await holder.ReadMailAsync(Elsewhere, moved)).Handling?.IsHandled, "Prémisse : « traité » suit le message.");
+
+        await AssertStatusAsync(HttpStatusCode.OK, await holder.Client.PutAsJsonAsync(HandlingUndoRoute, result, Ct), Ct);
+
+        Assert.True((await holder.ReadMailAsync(Inbox, box.FromPatient)).Handling!.IsToHandle);
+        Assert.NotEqual(true, (await holder.ReadMailAsync(Elsewhere, moved)).Handling?.IsHandled);
+    }
+
+    // CONSTAT E8 (R6, déjà connu, M1) : ranger un message déjà traité garde le nom de la personne qui l'a traité.
+    [Fact]
+    public async Task Rouge_E8_TidyingAMessageAlreadyHandled_KeepsWhoHandledIt()
+    {
+        var team = await StartTeamAsync(9318);
+        await using var holder = team.Holder;
+        await using var actor = team.Delegate;
+        var box = await holder.ReceiveHandlingInboxAsync();
+        await using var other = await holder.OtherClientAsync();
+        await other.CreateFolderAsync(Elsewhere);
+        await holder.ListFoldersAsync();
+        await AssertStatusAsync(HttpStatusCode.OK,
+            await actor.Client.PutAsync($"{HandlingStatusRoute}/{box.Colleague}/status/handled", null, Ct), Ct);
+
+        await AssertStatusAsync(HttpStatusCode.OK, await holder.Client.PutAsJsonAsync($"{HandlingStatusRoute}/bulk/move",
+            new BulkMoveEmailsDto { Uids = [(int)box.Colleague], TargetFolderPath = Elsewhere }, Ct), Ct);
+
+        await holder.SyncFolderAsync(Elsewhere);
+        var tidied = Assert.Single((await holder.ReadMailsAsync(Elsewhere, [.. await holder.UidsInBaseAsync(Elsewhere)])).Values);
+        Assert.True(tidied.Handling?.IsHandled);
+        Assert.Equal("DELEGUE", tidied.Handling?.By?.LastName);
+    }
+
+    private static async Task<MailHandlingBulkResultDto> HandleSelectionAsync(Server server, params uint[] uids)
+    {
+        var response = await server.Client.PutAsJsonAsync($"{HandlingStatusRoute}/bulk/status/handled", uids, Ct);
+        await AssertStatusAsync(HttpStatusCode.OK, response, Ct);
+        var result = (await response.Content.ReadFromJsonAsync<MailHandlingBulkResultDto>(WebJson, Ct))!;
+        Assert.Equal(uids.Order(), result.Handled.Select(k => k.Uid).Order());
+        return result;
+    }
+}
