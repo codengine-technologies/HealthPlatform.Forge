@@ -20420,6 +20420,8 @@
 {"ts":"2026-12-31T19:08:51+01:00","run_id":"-","type":"step","task":"task-644","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2108532}
 {"ts":"2026-12-31T19:09:51+01:00","run_id":"-","type":"step_start","task":"task-644","step":"review-code"}
 {"ts":"2026-12-31T19:13:13+01:00","run_id":"-","type":"step","task":"task-644","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":202071}
+{"ts":"2026-12-31T19:44:05+01:00","run_id":"-","type":"step_start","task":"task-642","step":"review-code"}
+{"ts":"2026-12-31T20:03:05+01:00","run_id":"-","type":"step","task":"task-642","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":1139763}
 {"ts":"2026-12-31T19:13:20+01:00","run_id":"-","type":"step_start","task":"task-644","step":"sonar"}
 {"ts":"2026-12-31T19:13:56+01:00","run_id":"-","type":"cmd","task":"task-644","step":"sonar","repo":"api-mail","kind":"scan","label":"","cwd":"Api/Mail","cmd":"dotnet sonarscanner begin /k:healthplatform-api-mail /d:sonar.host.url=http://localhost:9000 /d:sonar.token=*** /d:sonar.sourceEncoding=UTF-8 /d:sonar.exclusions=**/devops/**,**/load-tests/**,**/AppHost/**,**/Migrations/** /d:sonar.cs.opencover.reportsPaths=TestResults/t644/**/coverage.opencover.xml /d:sonar.coverage.exclusions=**/obj/**,**/bin/**,**/tests/**,**/AppHost/**,**/Infrastructure.Mock/**","duration_ms":4767,"exit_code":0}
 {"ts":"2026-12-31T19:15:50+01:00","run_id":"-","type":"cmd","task":"task-644","step":"sonar","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -c Release --no-incremental -v q","duration_ms":114043,"exit_code":0}
