@@ -146,7 +146,8 @@ Aucun écran à tester. Depuis `Api/Mail` :
 | /start | ok | 1 min 08 s | — | — | — | — |
 | /develop | ok | 35 min 08 s | 2 (1 min 44 s) | 17 (50 min 43 s) | — | api-mail 2B/17T |
 | /review-code | ok | 3 min 22 s | — | — | — | — |
-| **Total cycle** | | **39 min 39 s** | **2 (1 min 44 s)** | **17 (50 min 43 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 47 min 29 s | 2 (3 min 13 s) | 17 (1 h 45 min) | 4 (2 min 53 s) | 2 itération(s), api-mail 2B/17T |
+| **Total cycle** | | **1 h 27 min** | **4 (4 min 57 s)** | **34 (2 h 36 min)** | **4 (2 min 53 s)** | |
 
 ## Develop log
 
@@ -234,3 +235,32 @@ Suggestions, non bloquantes :
 - `FolderOperationsEndToEndTests.JournalRecipients.cs:24` : le commentaire devrait dire que l'identité et le cache sont posés par le harnais.
 - même fichier, ligne 80 : une égalité stricte garderait aussi la fin de la commande (déjà affirmée en unitaire).
 - `SentArchiveServiceTests`, résumé de classe : « Délais de reprise réduits à zéro » ne vaut plus pour le test de durée.
+
+## Sonar log
+
+- Analyse sur api-mail `d6402e2d`, SonarQube 26.12.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,8 % (cible 95 %), 0 point nouveau, 0 hotspot.
+- Phase 1 — 2 issues corrigées : CA1859 ×2, deux helpers de `ImapServiceCoverageTests.cs` écrits par task-640, fichier que cette task
+  modifie (`a97fc94d`). Le commit `d6402e2d` applique deux suggestions de la revue, des commentaires seulement.
+- Phase 1 — Tests ajoutés : 0. Phase 2 (dette ancienne) : non jouée (optionnelle, hors du périmètre).
+- Deux analyses. La première avait perdu la couverture d'intégration (collecteur introuvable quand les tests se lancent par la `.dll`) :
+  ses 86 % ne valent rien. La seconde a les 8 rapports.
+- Build et suite complète en Release sur `d6402e2d` : 10 075 réussis, 20 ignorés déjà présents, intégration en quatre parts parallèles.
+  **Avec la couverture**, un rouge connu (`Sanitize_AParseWithinTheBudget_IsAnalysed`, budget de temps, déjà vu par task-637) ; à la
+  première analyse, `Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime` aussi. Projet `application` rejoué sans couverture : vert.
+
+### KPIs qualité (baseline → final)
+
+La baseline est la dernière analyse du serveur de ce couloir, celle d'une task précédente (2026-12-23).
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,0 % | 97,8 % | +0,8 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
