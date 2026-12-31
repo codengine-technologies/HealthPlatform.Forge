@@ -1,6 +1,7 @@
 # task-643 — Tests de l'épreuve « actions groupées et actions de dossier »
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE
@@ -153,3 +154,15 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : non — bases et serveurs de messagerie jetables du banc.
 - **AIPD / impact RGPD** : inchangé — aucune donnée réelle, ni dans les tests, ni dans les journaux, ni dans la PR.
+
+## Branches
+- `api-mail` (pushed) : chore/hpf-task-643-tests-de-l-epreuve-actions-groupees — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-643-tests-de-l-epreuve-actions-groupees
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-643 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 41 s | — | — | — | — |
+| **Total cycle** | | **41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

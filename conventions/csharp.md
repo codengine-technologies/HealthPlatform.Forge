@@ -4825,3 +4825,18 @@ signalement automatique.)
 - Ne pas changer pour cela le prédicat partagé `ActiveMedicalDocuments.Of` : la fiche du patient et « Bio à acquitter » gardent le leur.
 
 **Preuve** : `UnattachedAbnormalResultsEndToEndTests`, rouges avec `PatientId != null` remis, et avec `OfAlerts` ramené à `Of`.
+
+---
+
+## double-smtp-enveloppe-forcee — un faux `SmtpClient` redéfinit la surcharge que l'envoi appelle vraiment
+
+**Occurrences : 1** (task-644, `/develop`)
+
+`SmtpService.TransmitAsync` appelle `SendAsync(message)` pour un titulaire, mais `SendAsync(message, sender, recipients)` pour un
+délégataire (le `MAIL FROM` est forcé sur la boîte). Un double qui ne redéfinit que la première laisse passer la seconde dans
+MailKit, qui lève `ServiceNotConnectedException` : le test lit un 503 « serveur injoignable » au lieu du refus qu'il croit simuler.
+
+**Consigne** : un double de `SmtpClient` redéfinit la surcharge du chemin éprouvé (titulaire ou délégataire), et le test affirme le
+statut propre à la panne simulée (502 pour un refus), jamais seulement « l'envoi a échoué ».
+
+**Preuve** : `ADelegatesRefusedSend_IsReadInTheJournal_…`, 503 au lieu de 502 tant que la surcharge à enveloppe n'était pas redéfinie.
