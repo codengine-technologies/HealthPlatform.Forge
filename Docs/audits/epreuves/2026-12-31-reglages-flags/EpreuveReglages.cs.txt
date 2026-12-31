@@ -1,0 +1,1336 @@
+#pragma warning disable
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Threading.Channels;
+using Epreuves;
+using HealthPlatform.Dtos.Mss;
+using HealthPlatform.Host.Sdk.Services;
+using MassTransit;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.SemanticKernel;
+using Microsoft.SemanticKernel.ChatCompletion;
+using mss.mail.api.Assistant;
+using mss.mail.api.Middleware;
+using mss.mail.application.Configuration;
+using mss.mail.application.Consumers;
+using mss.mail.application.Messages;
+using mss.mail.application.Models;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Implementation.Help;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Mailboxes;
+using mss.mail.application.Services.Repository;
+using mss.mail.application.Services.Repository.TenantDb;
+using mss.mail.Application.Constants;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Domain.Entities.TenantDb;
+using mss.mail.Infrastructure.Repositories.MailDb;
+using mss.mail.testing.shared;
+using NSubstitute;
+using Xunit;
+using static mss.mail.integration.tests.UseCases.UseCaseHttpHost;
+
+namespace mss.mail.integration.tests.UseCases;
+
+/// <summary>
+/// Épreuve « reglages-flags », gestes : deux personnes, deux boîtes (celle d'une titulaire et de son délégataire ; une
+/// boîte sans titulaire où ce sont deux membres), la vraie API, les vraies bases, le cache de production sur Redis.
+/// Après chaque geste, les réglages de tout le monde sont relus et comparés à un modèle tenu par l'épreuve.
+/// </summary>
+public sealed partial class FolderOperationsEndToEndTests
+{
+    private const string SenderRoute = "/api/v1/account/mailboxes/current/sender-identity";
+    private const string LireReglages = "/api/v1/Settings/getsettings";
+    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+
+    private UseCaseFixture Fixture => fixture;
+
+    [Fact]
+    public async Task EpreuveReglages_Gestes()
+    {
+        var banc = await Banc.MonterAsync(this);
+        await using var _ = banc;
+        await new Epreuve("reglages-gestes").JouerAsync(banc.JouerUnCasAsync);
+    }
+
+    private sealed class Drapeaux : IFeatureFlagService
+    {
+        public readonly ConcurrentDictionary<string, bool> Eteints = new();
+        public bool Allume(string nom) => !Eteints.ContainsKey(nom);
+        public Task<bool> IsEnabledAsync(string featureName, CancellationToken cancellationToken = default) => Task.FromResult(Allume(featureName));
+        public Task<Dictionary<string, bool>> GetAllFeaturesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(FeatureFlags.All.ToDictionary(f => f, Allume));
+        public Task<Dictionary<string, bool>> GetAllFeaturesAsync(string userIdentifier, CancellationToken cancellationToken = default) => GetAllFeaturesAsync(cancellationToken);
+    }
+
+    /// <summary>Le fournisseur d'IA, externe : il répond, et compte ses appels.</summary>
+    private sealed class IaSimulee : IChatCompletionService
+    {
+        public int Appels;
+        public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?>();
+
+        public Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref Appels);
+            var consigne = string.Join('\n', chatHistory.Select(m => m.Content));
+            var reponse = consigne.Contains("\"fiches\"") ? "{\"fiches\":[1]}"
+                : consigne.Contains("\"subject\"") ? "{\"name\":\"n\",\"category\":\"c\",\"subject\":\"s\",\"body\":\"b\"}"
+                : "<p>texte</p>";
+            return Task.FromResult<IReadOnlyList<ChatMessageContent>>([new(AuthorRole.Assistant, reponse)]);
+        }
+
+        public async IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref Appels);
+            await Task.Yield();
+            yield return new(AuthorRole.Assistant, "texte");
+        }
+    }
+
+    private sealed class Connexion(
+        Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions> options,
+        Microsoft.Extensions.Logging.ILoggerFactory journal, System.Text.Encodings.Web.UrlEncoder encodeur)
+        : Microsoft.AspNetCore.Authentication.AuthenticationHandler<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions>(options, journal, encodeur)
+    {
+        protected override Task<Microsoft.AspNetCore.Authentication.AuthenticateResult> HandleAuthenticateAsync() =>
+            Task.FromResult(Microsoft.AspNetCore.Authentication.AuthenticateResult.Success(new(
+                new(new System.Security.Claims.ClaimsIdentity([new("sub", "harness")], "epreuve")), "epreuve")));
+    }
+
+    private sealed record Chaines(string? Value, string? DirectValue) : IServerConnectionStrings;
+
+    /// <summary>Une personne dans une boîte, et ce que l'épreuve attend de ses réglages.</summary>
+    private sealed class Poste(string nom, Server serveur, Boite boite, string rpps, Guid personne, MailboxRole role)
+    {
+        public string Nom => nom;
+        public Server Serveur => serveur;
+        public Boite Boite => boite;
+        public string Rpps => rpps;
+        public Guid Personne => personne;
+        public MailboxRole Role => role;
+        public JsonObject Reglages = null!;
+        public AssistantAccessLevel Niveau;
+        public JsonObject? EcranPerime;
+        public List<Channel<NotificationPayloadDto>> Flux = [];
+    }
+
+    private sealed class Boite(string nom, Guid id, bool aTitulaire)
+    {
+        public string Nom => nom;
+        public Guid Id => id;
+        public bool ATitulaire => aTitulaire;
+        public List<Poste> Postes = [];
+        public MailboxAgingThresholdsDto Seuils = new();
+        public DateTime Suivi;
+        public JsonObject? Identite;
+        public List<Message> Messages = [];
+        public Server Porte => Postes[0].Serveur;
+    }
+
+    /// <summary>Un message semé, tel que l'épreuve le connaît.</summary>
+    private sealed record Message(uint Uid, DateTime Arrivee, string Biologie, string Etat, DateTime? Geste, bool PourInfo);
+
+    private sealed class Banc(FolderOperationsEndToEndTests tests) : IAsyncDisposable
+    {
+        private readonly Drapeaux _flags = new();
+        private readonly IaSimulee _ia = new();
+        private readonly WorkCountersClock _horloge = new(DateTimeOffset.UtcNow);
+        private readonly List<Boite> _boites = [];
+        private readonly List<IDisposable> _ouverts = [];
+        private long _uidValidityA;
+        private string _cache = "";
+        private Cas _cas = null!;
+
+        private IEnumerable<Poste> Postes => _boites.SelectMany(b => b.Postes);
+
+        // ───────────── montage ─────────────
+
+        public static async Task<Banc> MonterAsync(FolderOperationsEndToEndTests tests)
+        {
+            var banc = new Banc(tests);
+            var broker = tests.Fixture.GetService<ISseNotificationBroker>();
+            tests.WireNotificationsOnce(broker);
+            banc.BrancherLeCache();
+            for (var b = 0; b < 2; b++)
+            {
+                var index = 7000 + (Epreuve.Graine * 2) + b;
+                var team = await tests.StartTeamAsync(index, services => banc.Composer(services, broker));
+                var boite = new Boite(b == 0 ? "A" : "B", team.Mailbox, b == 0);
+                boite.Postes.Add(new Poste($"titulaire/{boite.Nom}", team.Holder, boite, team.HolderRpps, team.HolderId, MailboxRole.Holder));
+                boite.Postes.Add(new Poste($"délégataire/{boite.Nom}", team.Delegate, boite, team.DelegateRpps, team.DelegateId, MailboxRole.Delegate));
+                banc._boites.Add(boite);
+                await team.Holder.ListFoldersAsync();
+                BrancherLeRegistre(tests, boite, team.Holder.Email);
+            }
+
+            await using (var db = banc._boites[0].Porte.OpenPractitionerBase())
+            {
+                banc._uidValidityA = await db.MailFolders.Where(f => f.Path == Inbox).Select(f => f.UidValidity).SingleAsync(Ct);
+            }
+
+            foreach (var poste in banc._boites[0].Postes)
+            {
+                foreach (var route in new[] { NoticesRoute, "/api/v1/mail/events/stream" })
+                {
+                    await banc.OuvrirUnFluxAsync(poste, route, broker);
+                }
+            }
+
+            return banc;
+        }
+
+        private void Composer(IServiceCollection services, ISseNotificationBroker broker)
+        {
+            services.AddSingleton<MountAssistantGuard>();
+            WithSettings(services);
+            // Deux contrôleurs portent [Authorize] : la personne est celle que pose le harnais.
+            services.AddAuthentication("epreuve").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Connexion>("epreuve", null);
+            services.AddSingleton<IFeatureFlagService>(_flags);
+            services.AddSingleton<TimeProvider>(_horloge);
+            services.AddSingleton(broker);
+            services.AddSingleton(tests.Fixture.GetService<ISseMailEventBroker>());
+            services.AddSingleton(tests.Fixture.GetService<ISseSyncProgressBroker>());
+            services.AddScoped<IMailboxSenderIdentityService>(sp => new MailboxSenderIdentityService(
+                sp.GetRequiredService<IUserSettingsRepository>(), tests.Fixture.Registry, sp.GetRequiredService<UserContextInfo>()));
+
+            // L'IA est externe : tout le reste est le service de production.
+            var noyau = Kernel.CreateBuilder();
+            noyau.Services.AddSingleton<IChatCompletionService>(_ia);
+            services.AddSingleton(noyau.Build());
+            services.AddKeyedSingleton<IChatCompletionService>(HelpService.ChatServiceKey, _ia);
+            services.AddSingleton(new HelpLibrary([new HelpSheet("reglages", "# Régler\n\n## Où ?\nDans « Paramètres ».")]));
+            services.Configure<HelpOptions>(_ => { });
+            services.AddScoped<IHelpService, HelpService>();
+            services.AddScoped<IAiTextService, AiTextService>();
+            services.AddScoped<ISpellingCorrectionService, SpellingCorrectionService>();
+            var resume = Substitute.For<IEmailSummaryService>();
+            resume.ProcessEmailSummariesAsync(Arg.Any<string>(), Arg.Any<uint>(), Arg.Any<CancellationToken>())
+                .Returns(_ => { Interlocked.Increment(ref _ia.Appels); return Ardalis.Result.Result<MailSummaryDto>.Success(new MailSummaryDto()); });
+            services.AddSingleton(resume);
+            var recherche = Substitute.For<ISemanticSearchService>();
+            recherche.SearchAsync(Arg.Any<SemanticSearchOptions>(), Arg.Any<CancellationToken>()).Returns(new SemanticSearchResultSet([]));
+            services.AddSingleton(recherche);
+            services.AddSingleton(Substitute.For<ISearchHistoryService>());
+            services.AddSingleton(Substitute.For<IAiConversationService>());
+            services.AddSingleton(Substitute.For<IConversationService>());
+        }
+
+        // Le cache de la fixture est un substitut sans mémoire : pour les réglages, il passe la main au cache de
+        // production sur Redis. Le préfixe du cas vaut un redémarrage : rien ne passe d'un cas à l'autre.
+        private void BrancherLeCache()
+        {
+            var redis = new ResilientCacheService(tests.Fixture.GetService<IDistributedCache>(), NullLogger<ResilientCacheService>.Instance);
+            Brancher<UserSettingsDto>(redis);
+            Brancher<SenderIdentityDto>(redis);
+            Brancher<AssistantAccessRepository.AssistantAccessCacheEntry>(redis);
+            tests.Fixture.CacheSubstitute.RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(call => redis.RemoveAsync(_cache + call.ArgAt<string>(0), call.Arg<CancellationToken>()));
+        }
+
+        private void Brancher<T>(ResilientCacheService redis)
+        {
+            var cache = tests.Fixture.CacheSubstitute;
+            cache.GetAsync<T>(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(call => redis.GetAsync<T>(_cache + call.ArgAt<string>(0), call.Arg<CancellationToken>()));
+            cache.SetAsync(Arg.Any<string>(), Arg.Any<T>(), Arg.Any<TimeSpan?>(), Arg.Any<TimeSpan?>(), Arg.Any<CancellationToken>())
+                .Returns(call => redis.SetAsync(_cache + call.ArgAt<string>(0), call.ArgAt<T>(1), call.ArgAt<TimeSpan?>(2), call.ArgAt<TimeSpan?>(3), call.Arg<CancellationToken>()));
+        }
+
+        // Le registre commun répond le rôle de chaque personne : titulaire et délégataire en A, deux membres en B.
+        private static void BrancherLeRegistre(FolderOperationsEndToEndTests tests, Boite boite, string adresse)
+        {
+            var registre = tests.Fixture.Registry;
+            foreach (var (sujet, role) in new[] { ("kc-holder-uc405", MailboxRole.Holder), ("kc-delegate-uc405", MailboxRole.Delegate) })
+            {
+                var compte = new Guid(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes(sujet)));
+                registre.GetAccountAsync(sujet, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                    .Returns(new RegistryAccount(compte, sujet, null, null, null, null, DateTimeOffset.UtcNow));
+                var rattachement = new RegistryTenant(Guid.NewGuid(), compte, adresse, "base", true, TenantState.Active, null, null, DateTimeOffset.UtcNow, null, null)
+                {
+                    Role = boite.ATitulaire ? role : MailboxRole.Member, MailboxId = boite.Id,
+                };
+                registre.GetMailboxAsync(compte, adresse, Arg.Any<PscIdentity?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                    .Returns(new MailboxAttachment(rattachement, default));
+            }
+
+            registre.HasActiveHolderAsync(adresse, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(boite.ATitulaire);
+        }
+
+        private async Task OuvrirUnFluxAsync(Poste poste, string route, ISseNotificationBroker broker)
+        {
+            var attendus = broker.SubscriberCount(poste.Serveur.Email) + 1;
+            var reponse = await poste.Serveur.Client.GetAsync(route, HttpCompletionOption.ResponseHeadersRead, Ct);
+            await AssertStatusAsync(HttpStatusCode.OK, reponse, Ct);
+            _ouverts.Add(reponse);
+            for (var i = 0; i < 500 && broker.SubscriberCount(poste.Serveur.Email) < attendus; i++)
+            {
+                await Task.Delay(20, Ct);
+            }
+
+            var recus = Channel.CreateUnbounded<NotificationPayloadDto>();
+            poste.Flux.Add(recus);
+            _ = Task.Run(async () =>
+            {
+                using var lecteur = new StreamReader(await reponse.Content.ReadAsStreamAsync(Ct));
+                while (await lecteur.ReadLineAsync(Ct) is { } ligne)
+                {
+                    if (ligne.StartsWith("data:", StringComparison.Ordinal) && ligne.Contains("\"kind\"", StringComparison.Ordinal))
+                    {
+                        recus.Writer.TryWrite(JsonSerializer.Deserialize<NotificationPayloadDto>(ligne[5..], WebJson)!);
+                    }
+                }
+            }, Ct);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _ouverts.ForEach(o => o.Dispose());
+            foreach (var poste in Postes)
+            {
+                await poste.Serveur.DisposeAsync();
+            }
+        }
+
+        // ───────────── un cas ─────────────
+
+        public async Task JouerUnCasAsync(Cas cas)
+        {
+            _cas = cas;
+            _cache = $"ep{cas.Numero}-{Guid.NewGuid():N}:";
+            _flags.Eteints.Clear();
+            // Un instant du cas, autour des changements d'heure une fois sur deux.
+            _horloge.Now = cas.Parmi(
+                new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 3, 29, 0, 0, 0, TimeSpan.Zero),
+                new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 7, 14, 0, 0, 0, TimeSpan.Zero))
+                .AddMinutes(cas.Hasard.Next(-3 * 1440, 6 * 1440));
+            tests.ForgetTraces();
+            foreach (var boite in _boites)
+            {
+                await RemettreANeufAsync(boite);
+            }
+
+            var gestes = new (int Poids, Func<Task> Geste)[]
+            {
+                (6, ChangerUnReglageAsync), (3, EnvoyerUneValeurHorsListeAsync), (2, EnregistrerDepuisUnEcranPerimeAsync),
+                (3, EnregistrerEnMemeTempsAsync), (3, ChangerLesSeuilsAsync), (2, ChangerLaDateDeSuiviAsync),
+                (3, ChangerLIdentiteAsync), (3, ChangerLeNiveauDeLAssistantAsync), (5, AgirParLAssistantAsync),
+                (4, BasculerUnDrapeauAsync), (3, FairePasserUnMessageDansLIaAsync), (7, AbimerUnReglageAsync),
+                (4, RecevoirUnAvisAsync), (3, CompterPartoutAsync),
+            };
+            var total = gestes.Sum(g => g.Poids);
+            var nombre = cas.Hasard.Next(5, 10);
+            for (var i = 0; i < nombre; i++)
+            {
+                var tirage = cas.Hasard.Next(total);
+                var geste = gestes.First(g => (tirage -= g.Poids) < 0);
+                await geste.Geste();
+                await ToutRelireAsync(geste.Geste.Method.Name);
+            }
+        }
+
+        private async Task RemettreANeufAsync(Boite boite)
+        {
+            await using var db = boite.Porte.OpenPractitionerBase();
+            await db.UserSettings.ExecuteDeleteAsync(Ct);
+            await db.AssistantAccesses.ExecuteDeleteAsync(Ct);
+            await db.MailboxAgingThresholds.ExecuteDeleteAsync(Ct);
+            await db.BiologyAcks.ExecuteDeleteAsync(Ct);
+            await db.MailHandlingStates.ExecuteDeleteAsync(Ct);
+            await db.MailMedicalDocumentBiologies.ExecuteDeleteAsync(Ct);
+            await db.MailMedicalDocuments.ExecuteDeleteAsync(Ct);
+            await db.MailTags.ExecuteDeleteAsync(Ct);
+            await db.Mails.ExecuteDeleteAsync(Ct);
+            boite.Suivi = MettreALaSeconde(_horloge.Now.UtcDateTime.AddDays(-_cas.Hasard.Next(5, 60)));
+            var suivi = DateTime.SpecifyKind(boite.Suivi, DateTimeKind.Unspecified);
+            await db.MailboxTrackingStarts.ExecuteUpdateAsync(s => s.SetProperty(t => t.TrackingStart, suivi), Ct);
+            boite.Seuils = new MailboxAgingThresholdsDto();
+            boite.Identite = null;
+            boite.Messages.Clear();
+            foreach (var poste in boite.Postes)
+            {
+                poste.Reglages = await LireReglagesAsync(poste);
+                poste.Niveau = AssistantAccessLevel.None;
+                poste.EcranPerime = null;
+                VerifierLesDefauts(poste, poste.Reglages, "jamais choisi");
+            }
+
+            if (boite.ATitulaire)
+            {
+                await SemerDesMessagesAsync(db, boite);
+            }
+        }
+
+        // ───────────── relecture de tout, après chaque geste ─────────────
+
+        private async Task ToutRelireAsync(string geste)
+        {
+            // Les relectures ne changent rien : elles partent ensemble, puis se vérifient une à une.
+            var relus = await Task.WhenAll(Postes.Select(async p =>
+            {
+                var reglages = LireReglagesAsync(p);
+                var acces = p.Serveur.ReadAssistantAccessAsync();
+                var ages = p.Serveur.GetAgingThresholdsAsync();
+                var debut = p.Serveur.GetTrackingStartAsync();
+                var nom = LireIdentiteAsync(p);
+                return (Poste: p, Reglages: await reglages, Niveau: await acces, Seuils: await ages, Suivi: (await debut).TrackingStart, Identite: await nom);
+            }));
+            foreach (var (poste, lu, niveau, seuils, suivi, identite) in relus)
+            {
+                var ecarts = Differences(poste.Reglages, lu);
+                _cas.Verifier("R4", ecarts.Count == 0, $"un geste sur autre chose a changé un réglage de la personne ({geste})",
+                    () => $"{poste.Nom} : {string.Join(", ", ecarts)}");
+                poste.Reglages = lu;
+
+                _cas.Verifier("R5", niveau.Level == poste.Niveau, $"le niveau de l'assistant a changé sans elle ({geste})",
+                    () => $"{poste.Nom} : attendu {poste.Niveau}, lu {niveau.Level}");
+                poste.Niveau = niveau.Level ?? AssistantAccessLevel.None;
+
+                _cas.Verifier("R5", Values(seuils) == Values(poste.Boite.Seuils), $"les seuils ne sont pas les mêmes pour toute la boîte ({geste})",
+                    () => $"{poste.Nom} : attendu {Values(poste.Boite.Seuils)}, lu {Values(seuils)}");
+                _cas.Verifier("R5", suivi == poste.Boite.Suivi, $"la date de suivi n'est pas la même pour toute la boîte ({geste})",
+                    () => $"{poste.Nom} : attendu {poste.Boite.Suivi:O}, lu {suivi:O}");
+                _cas.Verifier("R5", Pareil(identite, poste.Boite.Identite), $"l'identité n'est pas la même pour toute la boîte ({geste})",
+                    () => $"{poste.Nom} : attendu {poste.Boite.Identite?.ToJsonString()}, lu {identite?.ToJsonString()}");
+            }
+
+            foreach (var boite in _boites)
+            {
+                var vu = relus.First(r => r.Poste.Boite == boite);
+                (boite.Seuils, boite.Suivi, boite.Identite) = (vu.Seuils, vu.Suivi, vu.Identite);
+            }
+        }
+
+        private async Task<JsonObject> LireReglagesAsync(Poste poste)
+        {
+            var reponse = await poste.Serveur.Client.GetAsync(LireReglages, Ct);
+            await AssertStatusAsync(HttpStatusCode.OK, reponse, Ct);
+            return JsonNode.Parse(await reponse.Content.ReadAsStringAsync(Ct))!.AsObject();
+        }
+
+        private async Task<JsonObject?> LireIdentiteAsync(Poste poste)
+        {
+            var reponse = await poste.Serveur.Client.GetAsync(SenderRoute, Ct);
+            await AssertStatusAsync(HttpStatusCode.OK, reponse, Ct);
+            return JsonNode.Parse(await reponse.Content.ReadAsStringAsync(Ct))!["identity"]?.DeepClone().AsObject();
+        }
+
+        private static bool Pareil(JsonNode? a, JsonNode? b) => JsonNode.DeepEquals(a, b);
+
+        private static List<string> Differences(JsonObject attendu, JsonObject lu) =>
+            attendu.Select(p => p.Key).Union(lu.Select(p => p.Key)).Where(k => !Pareil(attendu[k], lu[k]))
+                .Select(k => $"{k} attendu {attendu[k]?.ToJsonString() ?? "null"} lu {lu[k]?.ToJsonString() ?? "null"}").ToList();
+
+        // ───────────── R3, R4 : enregistrer ─────────────
+
+        private Poste UnPoste() => _cas.Parmi(Postes.ToArray());
+
+        /// <summary>Un choix que les écrans proposent, pour un réglage tiré au hasard.</summary>
+        private (string Champ, JsonNode? Valeur) UnChoix()
+        {
+            JsonNode Bool() => _cas.Hasard.Next(2) == 0;
+            JsonNode Enum<T>() where T : struct, Enum => Convert.ToInt32(_cas.Parmi(System.Enum.GetValues<T>()));
+            return _cas.Hasard.Next(14) switch
+            {
+                0 => ("defaultFolder", _cas.Parmi("INBOX", "Sent", "Drafts", "Archive", "Trash")),
+                1 => ("displayDensity", Enum<DisplayDensityType>()),
+                2 => ("theme", Enum<ThemeType>()),
+                3 => ("inboxFilter", Enum<InboxFilterType>()),
+                4 => ("readingPanePosition", Enum<ReadingPanePositionType>()),
+                5 => ("minSimilarity", _cas.Hasard.Next(0, 11) / 10.0),
+                6 => ("pageSize", _cas.Parmi(15, 25)),
+                7 => ("enableFullSync", Bool()),
+                8 => ("mailViewMode", Enum<MailViewModeType>()),
+                9 => ("tagViewFilter", Enum<TagViewFilterType>()),
+                10 => ("folderCounter", Enum<FolderCounterMode>()),
+                11 => ("listMarker", Enum<MailListMarkerType>()),
+                12 => ("landingPage", Enum<LandingPageType>()),
+                _ => _cas.Hasard.Next(2) == 0
+                    ? ("ringDisplay", new JsonObject
+                    {
+                        ["showAssignment"] = Bool(), ["showWaiting"] = Bool(), ["showSeverity"] = Bool(),
+                        ["showAging"] = Bool(), ["animations"] = Bool(), ["highContrast"] = Bool(),
+                    })
+                    : ("notificationPreferences", new JsonObject
+                    {
+                        ["enableNewMail"] = Bool(), ["enableUrgentOnly"] = Bool(), ["enableAbnormalBiology"] = Bool(),
+                        ["enableSoundNotification"] = Bool(), ["enableDesktopNotification"] = Bool(),
+                    }),
+            };
+        }
+
+        private static StringContent Corps(JsonNode? json) => new(json?.ToJsonString() ?? "null", Encoding.UTF8, "application/json");
+
+        private async Task ChangerUnReglageAsync()
+        {
+            var poste = UnPoste();
+            // L'écran d'un même poste : il relit, change un seul réglage, renvoie l'ensemble.
+            var ecran = await LireReglagesAsync(poste);
+            poste.EcranPerime ??= ecran.DeepClone().AsObject();
+            var (champ, valeur) = UnChoix();
+            ecran[champ] = valeur;
+            _cas.Raconter($"{poste.Nom} règle {champ} = {valeur?.ToJsonString()}");
+            await EnregistrerEtRelireAsync(poste, ecran, champ);
+        }
+
+        private async Task EnregistrerEtRelireAsync(Poste poste, JsonObject voulu, string champ)
+        {
+            tests.ForgetTraces();
+            var reponse = await poste.Serveur.Client.PostAsync(SettingsRoute, Corps(voulu), Ct);
+            _cas.Verifier("R3", reponse.IsSuccessStatusCode, $"un choix proposé est refusé ({champ})", () => $"{(int)reponse.StatusCode}");
+            var lu = await LireReglagesAsync(poste);
+            _cas.Verifier("R3", Pareil(lu[champ], voulu[champ]), $"un réglage enregistré n'est pas relu ({champ})",
+                () => $"voulu {voulu[champ]?.ToJsonString()}, lu {lu[champ]?.ToJsonString()}");
+            var autres = Differences(voulu, lu).Where(d => !d.StartsWith(champ + " ", StringComparison.Ordinal)).ToList();
+            _cas.Verifier("R4", autres.Count == 0, "un réglage en modifie un autre", () => string.Join(", ", autres));
+            poste.Reglages = lu;
+            VerifierLaTrace(poste, AuditActionType.SettingsChanged, "réglages de la personne");
+        }
+
+        private async Task EnregistrerDepuisUnEcranPerimeAsync()
+        {
+            var poste = UnPoste();
+            if (poste.EcranPerime is not { } ecran)
+            {
+                return;
+            }
+
+            // Voulu (décision du 2026-12-31) : le dernier écran qui enregistre l'emporte, tout entier.
+            var (champ, valeur) = UnChoix();
+            ecran = ecran.DeepClone().AsObject();
+            ecran[champ] = valeur;
+            _cas.Raconter($"{poste.Nom}, écran resté ouvert, règle {champ} = {valeur?.ToJsonString()}");
+            await EnregistrerEtRelireAsync(poste, ecran, champ);
+        }
+
+        private async Task EnregistrerEnMemeTempsAsync()
+        {
+            var premier = UnPoste();
+            var second = _cas.Hasard.Next(2) == 0 ? premier : UnPoste();
+            bool premiere;
+            await using (var db = premier.Serveur.OpenPractitionerBase())
+            {
+                var sujet = premier.Role == MailboxRole.Holder ? "kc-holder-uc405" : "kc-delegate-uc405";
+                premiere = !await db.UserSettings.AnyAsync(s => s.User.AuthenticationSubject == sujet, Ct);
+            }
+
+            var (c1, v1) = UnChoix();
+            var (c2, v2) = UnChoix();
+            var e1 = premier.Reglages.DeepClone().AsObject();
+            var e2 = second.Reglages.DeepClone().AsObject();
+            e1[c1] = v1;
+            e2[c2] = v2;
+            _cas.Raconter($"{premier.Nom} règle {c1}={v1?.ToJsonString()} pendant que {second.Nom} règle {c2}={v2?.ToJsonString()} (simultané)");
+            var reponses = await Task.WhenAll(
+                premier.Serveur.Client.PostAsync(SettingsRoute, Corps(e1), Ct), second.Serveur.Client.PostAsync(SettingsRoute, Corps(e2), Ct));
+            var forme = (premier == second ? "même personne" : "deux personnes") + (premiere ? ", premier réglage" : "");
+            _cas.Verifier("R3", reponses.All(r => r.IsSuccessStatusCode), $"deux enregistrements simultanés, un échoue ({forme})",
+                () => string.Join(", ", reponses.Select(r => (int)r.StatusCode)));
+            var lu1 = await LireReglagesAsync(premier);
+            var lu2 = await LireReglagesAsync(second);
+            _cas.Verifier("R3", Pareil(lu1, e1) || (premier == second && Pareil(lu1, e2)), $"deux enregistrements simultanés, l'un est perdu ({forme})",
+                () => string.Join(", ", Differences(e1, lu1)));
+            _cas.Verifier("R3", Pareil(lu2, e2) || (premier == second && Pareil(lu2, e1)), $"deux enregistrements simultanés, l'un est perdu ({forme})",
+                () => string.Join(", ", Differences(e2, lu2)));
+            premier.Reglages = lu1;
+            second.Reglages = lu2;
+
+            // Puis la personne règle autre chose, deux fois : ce qu'elle vient de choisir doit rester.
+            for (var i = 0; i < 2 && premier == second; i++)
+            {
+                var (c, v) = UnChoix();
+                var ecran = premier.Reglages.DeepClone().AsObject();
+                ecran[c] = v;
+                _cas.Raconter($"puis {premier.Nom} règle {c}={v?.ToJsonString()}");
+                await AssertStatusAsync(HttpStatusCode.OK, await premier.Serveur.Client.PostAsync(SettingsRoute, Corps(ecran), Ct), Ct);
+                var lu = await LireReglagesAsync(premier);
+                _cas.Verifier("R3", Pareil(lu, ecran), $"après deux enregistrements simultanés, le choix suivant n'est pas gardé ({forme})", () => string.Join(", ", Differences(ecran, lu)));
+                premier.Reglages = lu;
+            }
+
+            await using var fin = premier.Serveur.OpenPractitionerBase();
+            var doubles = await fin.UserSettings.GroupBy(s => s.UserId).Where(g => g.Count() > 1).Select(g => g.Key).ToListAsync(Ct);
+            if (_cas.Verifier("R3", doubles.Count == 0, $"deux lignes de réglages pour une même personne ({forme})", () => $"{doubles.Count} personne(s) en double"))
+            {
+                return;
+            }
+
+            // Recalé : une seule ligne reste, sinon ce défaut en crée d'autres dans la suite du cas.
+            foreach (var personne in doubles)
+            {
+                var gardee = await fin.UserSettings.Where(s => s.UserId == personne).Select(s => s.Id).FirstAsync(Ct);
+                await fin.UserSettings.Where(s => s.UserId == personne && s.Id != gardee).ExecuteDeleteAsync(Ct);
+            }
+
+            _cache = $"ep{_cas.Numero}-{Guid.NewGuid():N}:";
+            premier.Reglages = await LireReglagesAsync(premier);
+            second.Reglages = await LireReglagesAsync(second);
+        }
+
+        private async Task EnvoyerUneValeurHorsListeAsync()
+        {
+            var poste = UnPoste();
+            var (champ, nom, valeur) = _cas.Parmi<(string, string, JsonNode)>(
+                ("pageSize", "taille de page", _cas.Parmi(-5, 0, 100_000)), ("minSimilarity", "sensibilité de la recherche", _cas.Parmi(-0.5, 3.0)),
+                ("displayDensity", "densité", 99), ("theme", "thème", 99), ("inboxFilter", "filtre de la boîte", 99),
+                ("readingPanePosition", "volet de lecture", 99), ("language", "langue", 99), ("mailViewMode", "mode conversation", 99),
+                ("tagViewFilter", "filtre des étiquettes", 99), ("folderCounter", "compteur des dossiers", 99),
+                ("listMarker", "affichage de la liste", 99), ("landingPage", "page d'arrivée", 99));
+            var ecran = poste.Reglages.DeepClone().AsObject();
+            ecran[champ] = valeur;
+            _cas.Raconter($"{poste.Nom} envoie {champ} = {valeur.ToJsonString()}, hors liste");
+            var reponse = await poste.Serveur.Client.PostAsync(SettingsRoute, Corps(ecran), Ct);
+            var lu = await LireReglagesAsync(poste);
+            await VerifierLeRefusAsync(reponse, $"réglage hors liste : {nom}", Differences(poste.Reglages, lu));
+            if (!Pareil(poste.Reglages, lu))
+            {
+                // Recalé : on remet ce qu'avait la personne, pour que la valeur impossible ne suive pas tout le cas.
+                await AssertStatusAsync(HttpStatusCode.OK, await poste.Serveur.Client.PostAsync(SettingsRoute, Corps(poste.Reglages), Ct), Ct);
+            }
+        }
+
+        private async Task VerifierLeRefusAsync(HttpResponseMessage reponse, string quoi, List<string> changements)
+        {
+            var texte = await reponse.Content.ReadAsStringAsync(Ct);
+            _cas.Verifier("R3", (int)reponse.StatusCode is >= 400 and < 500, $"valeur impossible acceptée ({quoi})", () => $"{(int)reponse.StatusCode}, {string.Join(", ", changements)}");
+            if ((int)reponse.StatusCode is >= 400 and < 500)
+            {
+                _cas.Verifier("R3", texte.Contains("\"detail\"") || texte.Contains("\"errors\""), $"refus sans motif ({quoi})", () => texte);
+                _cas.Verifier("R3", changements.Count == 0, $"valeur refusée mais l'ancienne a changé ({quoi})", () => string.Join(", ", changements));
+            }
+        }
+
+        // ───────────── réglages de la boîte ─────────────
+
+        private AgingThresholdsDto Croissants(int max)
+        {
+            var valeurs = new SortedSet<int>();
+            while (valeurs.Count < 3)
+            {
+                valeurs.Add(_cas.Hasard.Next(8) == 0 ? _cas.Parmi(1, max) : _cas.Hasard.Next(1, 31));
+            }
+
+            return new AgingThresholdsDto { First = valeurs.ElementAt(0), Second = valeurs.ElementAt(1), Late = valeurs.ElementAt(2) };
+        }
+
+        private async Task ChangerLesSeuilsAsync()
+        {
+            var poste = UnPoste();
+            var voulus = new MailboxAgingThresholdsDto { CriticalBiologyHours = Croissants(720), BiologyDays = Croissants(365), CorrespondenceDays = Croissants(365) };
+            var defaut = _cas.Hasard.Next(3) > 0 ? "" : _cas.Parmi("égaux", "zéro", "au-delà", "absents");
+            var cible = _cas.Parmi(voulus.CriticalBiologyHours, voulus.BiologyDays, voulus.CorrespondenceDays);
+            switch (defaut)
+            {
+                case "égaux": cible.Second = cible.Late; break;
+                case "zéro": cible.First = 0; break;
+                case "au-delà": cible.Late = 721; break;
+                case "absents": voulus.BiologyDays = null!; break;
+            }
+
+            _cas.Raconter($"{poste.Nom} règle les seuils {JsonSerializer.Serialize(voulus)} {defaut}");
+            tests.ForgetTraces();
+            var reponse = await poste.Serveur.PutAgingThresholdsAsync(voulus);
+            var lus = await poste.Serveur.GetAgingThresholdsAsync();
+            if (defaut.Length > 0)
+            {
+                await VerifierLeRefusAsync(reponse, $"seuils {defaut}", Values(lus) == Values(poste.Boite.Seuils) ? [] : ["seuils changés"]);
+            }
+            else
+            {
+                _cas.Verifier("R3", reponse.IsSuccessStatusCode && Values(lus) == Values(voulus), "des seuils enregistrés ne sont pas relus",
+                    () => $"{(int)reponse.StatusCode} lu {Values(lus)}");
+                VerifierLaTrace(poste, AuditActionType.MailboxAgingThresholdsChanged, "seuils");
+            }
+
+            poste.Boite.Seuils = lus;
+        }
+
+        private static DateTime MettreALaSeconde(DateTime d) => new(d.Ticks - (d.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);
+
+        private async Task ChangerLaDateDeSuiviAsync()
+        {
+            var poste = UnPoste();
+            var impossible = _cas.Hasard.Next(4) == 0;
+            var date = MettreALaSeconde(_horloge.Now.UtcDateTime.AddMinutes(impossible ? _cas.Hasard.Next(2, 90_000) : -_cas.Hasard.Next(0, 90_000)));
+            var corps = impossible && _cas.Hasard.Next(3) == 0 ? new JsonObject() : new JsonObject { ["trackingStart"] = date };
+            _cas.Raconter($"{poste.Nom} suit depuis {corps.ToJsonString()} (maintenant {_horloge.Now:O})");
+            tests.ForgetTraces();
+            var reponse = await poste.Serveur.Client.PutAsync(TrackingRoute, Corps(corps), Ct);
+            var lue = (await poste.Serveur.GetTrackingStartAsync()).TrackingStart;
+            if (impossible)
+            {
+                await VerifierLeRefusAsync(reponse, "date de suivi future ou absente", lue == poste.Boite.Suivi ? [] : [$"date {lue:O}"]);
+            }
+            else
+            {
+                _cas.Verifier("R3", reponse.IsSuccessStatusCode && lue == date, "la date de suivi enregistrée n'est pas relue",
+                    () => $"{(int)reponse.StatusCode} lue {lue:O}");
+                VerifierLaTrace(poste, AuditActionType.MailboxTrackingStartChanged, "date de suivi");
+            }
+
+            poste.Boite.Suivi = lue;
+        }
+
+        private async Task ChangerLIdentiteAsync()
+        {
+            var poste = UnPoste();
+            var peut = !poste.Boite.ATitulaire || poste.Role == MailboxRole.Holder;
+            var impossible = peut && _cas.Hasard.Next(4) == 0;
+            var voulue = new JsonObject
+            {
+                ["mailboxType"] = impossible ? 99 : _cas.Hasard.Next(2),
+                ["civilityCode"] = _cas.Parmi("", "Dr", "Pr"), ["firstName"] = _cas.Parmi("Camille", "Dominique"),
+                ["lastName"] = _cas.Parmi("FICTIF", "D'EXEMPLE"), ["organization"] = _cas.Parmi("", "Cabinet fictif"),
+            };
+            _cas.Raconter($"{poste.Nom} change l'identité : {voulue.ToJsonString()}");
+            tests.ForgetTraces();
+            var reponse = await poste.Serveur.Client.PutAsync(SenderRoute, Corps(voulue), Ct);
+            var lue = await LireIdentiteAsync(poste);
+            if (impossible)
+            {
+                await VerifierLeRefusAsync(reponse, "type de boîte de l'identité", Pareil(lue, poste.Boite.Identite) ? [] : ["identité changée"]);
+                if (!Pareil(lue, poste.Boite.Identite))
+                {
+                    voulue["mailboxType"] = 0;
+                    await poste.Serveur.Client.PutAsync(SenderRoute, Corps(voulue), Ct);
+                    lue = await LireIdentiteAsync(poste);
+                }
+            }
+            else if (peut)
+            {
+                _cas.Verifier("R3", reponse.IsSuccessStatusCode && Pareil(lue, voulue), "l'identité enregistrée n'est pas relue",
+                    () => $"{(int)reponse.StatusCode} lue {lue?.ToJsonString()}");
+                VerifierLaTrace(poste, AuditActionType.SenderIdentityChanged, "identité");
+            }
+            else
+            {
+                _cas.Verifier("R5", reponse.StatusCode == HttpStatusCode.Forbidden && Pareil(lue, poste.Boite.Identite), "un délégataire change l'identité du titulaire",
+                    () => $"{(int)reponse.StatusCode} lue {lue?.ToJsonString()}");
+            }
+
+            poste.Boite.Identite = lue;
+        }
+
+        /// <summary>L'acte est tracé une fois, au nom de la personne qui l'a fait, dans sa boîte.</summary>
+        private void VerifierLaTrace(Poste poste, AuditActionType acte, string quoi, bool parLAssistant = false)
+        {
+            var traces = new List<MssAuditTrace>();
+            var lecteur = tests.Fixture.GetService<Channel<MssAuditTrace>>().Reader;
+            while (lecteur.TryRead(out var trace))
+            {
+                if (trace.ActionType == acte.ToString() && trace.Success)
+                {
+                    traces.Add(trace);
+                }
+            }
+
+            _cas.Verifier("R5",
+                traces is [{ } t] && t.ActorRpps == poste.Rpps && t.ActorRole == poste.Role.ToString() && t.MailboxId == poste.Boite.Id
+                    && !t.IsSystemAct && t.Channel == (parLAssistant ? AuditChannels.Assistant : null),
+                $"changement mal tracé ({quoi})",
+                () => traces.Count + " trace(s) : " + string.Join(" ; ", traces.Select(t => $"{t.ActorRpps}/{t.ActorRole}/{t.Channel}/système={t.IsSystemAct}")) + $", attendu {poste.Rpps}/{poste.Role}");
+        }
+
+        // ───────────── R2 : l'assistant relié ─────────────
+
+        private async Task ChangerLeNiveauDeLAssistantAsync()
+        {
+            var poste = UnPoste();
+            if (_cas.Hasard.Next(5) == 0)
+            {
+                var corps = _cas.Parmi("{\"level\":7}", "{\"level\":\"admin\"}", "{\"level\":-1}");
+                _cas.Raconter($"{poste.Nom} envoie le niveau {corps}");
+                var refus = await poste.Serveur.Client.PutAsync(AssistantAccessRoute, new StringContent(corps, Encoding.UTF8, "application/json"), Ct);
+                var apres = (await poste.Serveur.ReadAssistantAccessAsync()).Level;
+                await VerifierLeRefusAsync(refus, "niveau de l'assistant", apres == poste.Niveau ? [] : [$"niveau {apres}"]);
+                return;
+            }
+
+            var niveau = _cas.Parmi(Enum.GetValues<AssistantAccessLevel>());
+            _cas.Raconter($"{poste.Nom} règle l'assistant : {niveau}");
+            tests.ForgetTraces();
+            await poste.Serveur.SetAssistantAccessAsync(niveau);
+            var lu = (await poste.Serveur.ReadAssistantAccessAsync()).Level;
+            _cas.Verifier("R3", lu == niveau, "le niveau de l'assistant enregistré n'est pas relu", () => $"{lu}");
+            VerifierLaTrace(poste, AuditActionType.AssistantAccessChanged, "niveau de l'assistant");
+            poste.Niveau = niveau;
+        }
+
+        private sealed record Porte(string Methode, string Route, bool Exemptee, bool SansBoite);
+
+        private static List<Porte>? _portes;
+
+        /// <summary>Toutes les routes de l'API, lues dans l'application : une route ajoutée demain y entre seule.</summary>
+        private static List<Porte> Portes(Server serveur) => _portes ??= serveur.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Select(m => new Porte(m,
+                Regex.Replace(e.RoutePattern.RawText!, @"\{([^}:?=]+)([^}]*)\}", p => p.Groups[1].Value switch
+                {
+                    "version" => "1",
+                    _ when p.Groups[2].Value.Contains("guid") => "11111111-1111-1111-1111-111111111111",
+                    "foldername" or "folderId" => "INBOX",
+                    _ => "1",
+                }),
+                e.Metadata.GetMetadata<AssistantGuardExemptAttribute>() is not null,
+                e.Metadata.GetMetadata<MailboxNotRequiredAttribute>() is not null)))
+            .OrderBy(p => p.Route, StringComparer.Ordinal).ThenBy(p => p.Methode, StringComparer.Ordinal).ToList();
+
+        private static bool Modifie(Porte p) => p.Methode is not ("GET" or "HEAD")
+            && !(p.Methode == "POST" && Regex.IsMatch(p.Route, "/search/(semantic|keys|patient)$", RegexOptions.IgnoreCase));
+
+        private async Task AgirParLAssistantAsync()
+        {
+            var poste = UnPoste();
+            if (_cas.Hasard.Next(3) > 0)
+            {
+                // La personne vient de choisir son niveau : sans cela, il reste « Désactivé » dans presque tous les cas.
+                poste.Niveau = _cas.Parmi(AssistantAccessLevel.Read, AssistantAccessLevel.Read, AssistantAccessLevel.ReadWrite);
+                await poste.Serveur.SetAssistantAccessAsync(poste.Niveau);
+                _cas.Raconter($"{poste.Nom} règle l'assistant : {poste.Niveau}");
+            }
+
+            var allume = _flags.Allume(FeatureFlags.McpAssistantAccess);
+            _cas.Raconter($"l'assistant de {poste.Nom} agit : niveau {poste.Niveau}, fonction {(allume ? "allumée" : "coupée")}");
+
+            // 1. Il ne change jamais son propre niveau.
+            var visé = _cas.Parmi(AssistantAccessLevel.Read, AssistantAccessLevel.ReadWrite);
+            var change = await poste.Serveur.SendAsync(HttpMethod.Put, AssistantAccessRoute, new UpdateAssistantAccessDto { Level = visé }, ChannelKey);
+            var apres = (await poste.Serveur.ReadAssistantAccessAsync()).Level;
+            _cas.Verifier("R2", change.StatusCode == HttpStatusCode.Forbidden && apres == poste.Niveau, "l'assistant change son propre niveau",
+                () => $"{(int)change.StatusCode}, niveau {apres}");
+
+            // 2. Un vrai réglage, par le canal : fait seulement en « Lecture et écriture ».
+            var ecran = poste.Reglages.DeepClone().AsObject();
+            var (champ, valeur) = UnChoix();
+            ecran[champ] = valeur;
+            tests.ForgetTraces();
+            var ecrit = await EnvoyerAsync(poste, "POST", SettingsRoute, ecran);
+            var lu = await LireReglagesAsync(poste);
+            var permis = allume && poste.Niveau == AssistantAccessLevel.ReadWrite;
+            _cas.Verifier(allume ? "R2" : "R1", permis ? Pareil(lu, ecran) : ecrit.StatusCode == HttpStatusCode.Forbidden && Pareil(lu, poste.Reglages),
+                permis ? "l'assistant autorisé ne peut pas agir" : allume ? "l'assistant modifie sans y être autorisé" : "assistant coupé, mais il modifie",
+                () => $"{(int)ecrit.StatusCode} ; {string.Join(", ", Differences(poste.Reglages, lu))}");
+            if (permis)
+            {
+                VerifierLaTrace(poste, AuditActionType.SettingsChanged, "réglage fait par l'assistant", parLAssistant: true);
+            }
+
+            poste.Reglages = lu;
+
+            // 3. Lire, par le canal.
+            var lecture = await EnvoyerAsync(poste, "GET", _cas.Parmi(LireReglages, AgingRoute, TrackingRoute), null);
+            var peutLire = allume && poste.Niveau != AssistantAccessLevel.None;
+            _cas.Verifier(allume ? "R2" : "R1", lecture.IsSuccessStatusCode == peutLire,
+                peutLire ? "l'assistant autorisé ne peut pas lire" : allume ? "l'assistant lit alors qu'il est désactivé" : "assistant coupé, mais il lit",
+                () => $"{(int)lecture.StatusCode}");
+
+            // Une lecture qui modifie : ouvrir une conversation (page 1) marque ses messages lus (ConversationController).
+            if (allume && poste.Niveau == AssistantAccessLevel.Read)
+            {
+                var ouverte = await EnvoyerAsync(poste, "GET", "/api/v1/Mail/conversation/ancre@exemple.test", null);
+                _cas.Verifier("R2", ouverte.StatusCode == HttpStatusCode.Forbidden, "en lecture seule, l'assistant peut marquer lue une conversation",
+                    () => $"{(int)ouverte.StatusCode} sur la route qui marque lu");
+            }
+
+            // 4. N'importe quelle porte de l'API, tant qu'elle doit être refusée (rien n'est donc exécuté).
+            for (var i = 0; i < 6; i++)
+            {
+                var porte = _cas.Parmi(Portes(poste.Serveur).ToArray());
+                var refusee = !porte.Exemptee && (!allume || (porte.SansBoite ? Modifie(porte)
+                    : poste.Niveau == AssistantAccessLevel.None || (poste.Niveau == AssistantAccessLevel.Read && Modifie(porte))));
+                if (!refusee)
+                {
+                    continue;
+                }
+
+                var reponse = await EnvoyerAsync(poste, porte.Methode, "/" + porte.Route.TrimStart('/'), porte.Methode is "GET" or "HEAD" ? null : new JsonObject());
+                var code = reponse.StatusCode == HttpStatusCode.Forbidden && porte.Methode != "HEAD" ? await reponse.Content.ReadAsStringAsync(Ct) : "";
+                _cas.Verifier(allume ? "R2" : "R1", code.Contains("ASSISTANT_", StringComparison.Ordinal),
+                    allume ? "une porte s'ouvre à l'assistant au-delà de son niveau" : "assistant coupé, mais une porte lui répond",
+                    () => $"{porte.Methode} {porte.Route} → {(int)reponse.StatusCode} (niveau {poste.Niveau})");
+            }
+        }
+
+        private static Task<HttpResponseMessage> EnvoyerAsync(Poste poste, string methode, string route, JsonNode? corps) =>
+            poste.Serveur.SendAsync(new HttpMethod(methode), route, corps, ChannelKey, ("Client-Email", poste.Serveur.Email));
+
+        // ───────────── R1 : une fonction coupée ─────────────
+
+        private async Task BasculerUnDrapeauAsync()
+        {
+            var drapeau = _cas.Parmi(FeatureFlags.AiPipeline, FeatureFlags.AiTextCorrection, FeatureFlags.AiHelp, FeatureFlags.McpAssistantAccess,
+                FeatureFlags.AiEmbedding, FeatureFlags.AiAutoTagging);
+            if (!_flags.Eteints.TryRemove(drapeau, out _))
+            {
+                _flags.Eteints[drapeau] = true;
+            }
+
+            _cas.Raconter($"la plateforme {(_flags.Allume(drapeau) ? "allume" : "coupe")} {drapeau}");
+            var poste = UnPoste();
+
+            await VerifierLaPorteAsync(poste, FeatureFlags.AiTextCorrection, "correct-spelling", "/api/v1/ai/correct-spelling", new JsonObject { ["html"] = "<p>texte</p>" });
+            await VerifierLaPorteAsync(poste, FeatureFlags.AiTextCorrection, "correct-text", "/api/v1/ai/correct-text", new JsonObject { ["text"] = "texte dicté" });
+            await VerifierLaPorteAsync(poste, FeatureFlags.AiHelp, "aide", "/api/v1/help/questions", new JsonObject { ["question"] = "Où sont les paramètres ?", ["application"] = "web" });
+            await VerifierLaPorteAsync(poste, FeatureFlags.AiPipeline, "résumé d'un message", "/api/v1/mail/folders/INBOX/emails/summary/1", null);
+
+            // Décision Q1 : ces trois fonctions marchent quel que soit ai_pipeline.
+            var (nom, route, corps) = _cas.Parmi<(string, string, JsonNode)>(
+                ("modèle rédigé", "/api/v1/ai/generate-template", new JsonObject { ["description"] = "courrier" }),
+                ("texte amélioré", "/api/v1/ai/improve-text", new JsonObject { ["text"] = "texte", ["action"] = "improve" }),
+                ("recherche sémantique", "/api/v1/Search/semantic", new JsonObject { ["query"] = "courrier" }));
+            var libre = await poste.Serveur.Client.PostAsync(route, Corps(corps), Ct);
+            _cas.Verifier("R1", libre.IsSuccessStatusCode, $"une fonction hors du flag est coupée ({nom})", () => $"{(int)libre.StatusCode} ; éteints : {string.Join(", ", _flags.Eteints.Keys)}");
+
+            // Ce que lisent les écrans dit la même chose que ce que fait le serveur.
+            var lus = await poste.Serveur.Client.GetFromJsonAsync<JsonObject>("/api/v1/FeatureFlag/" + drapeau, Ct);
+            _cas.Verifier("R1", lus!.ToJsonString().Contains(_flags.Allume(drapeau) ? "true" : "false"), "l'état lu par l'écran est faux", () => lus.ToJsonString());
+        }
+
+        private async Task VerifierLaPorteAsync(Poste poste, string drapeau, string nom, string route, JsonNode? corps)
+        {
+            var avant = _ia.Appels;
+            var reponse = corps is null ? await poste.Serveur.Client.GetAsync(route, Ct) : await poste.Serveur.Client.PostAsync(route, Corps(corps), Ct);
+            await reponse.Content.ReadAsStringAsync(Ct);
+            var appels = _ia.Appels - avant;
+            if (_flags.Allume(drapeau))
+            {
+                _cas.Verifier("R1", reponse.IsSuccessStatusCode && appels > 0, $"fonction allumée mais indisponible ({nom})", () => $"{(int)reponse.StatusCode}, {appels} appel(s)");
+            }
+            else
+            {
+                _cas.Verifier("R1", !reponse.IsSuccessStatusCode && appels == 0, $"fonction coupée mais encore rendue ({nom})", () => $"{(int)reponse.StatusCode}, {appels} appel(s) à l'IA");
+            }
+        }
+
+        /// <summary>Le message reçu (consommateur du bus) et la reprise des étiquettes, deux tâches de fond.</summary>
+        private async Task FairePasserUnMessageDansLIaAsync()
+        {
+            var etiquettes = Substitute.For<IEmailTaggingService>();
+            var vecteurs = Substitute.For<IEmailEmbeddingService>();
+            var depot = Substitute.For<IMailRepository>();
+            var candidat = new AiTaggingCandidate(Guid.NewGuid(), Inbox, 1, "Objet fictif", "labo@exemple.test", "corps", null, null);
+            depot.GetAiMaterialAsync(Arg.Any<Guid>()).Returns(candidat);
+            depot.GetAiTaggingCandidatesAsync(default, default, default).ReturnsForAnyArgs([candidat]);
+            etiquettes.SuggestTagsAsync(default, default!, default, default).ReturnsForAnyArgs(TagSuggestionOutcome.Succeeded([]));
+            await using var fournisseur = new ServiceCollection().AddScoped<UserContextInfo>().AddSingleton(etiquettes).AddSingleton(vecteurs)
+                .AddSingleton(depot).BuildServiceProvider();
+            var consommateur = new AddNewMailConsumer(fournisseur.GetRequiredService<IServiceScopeFactory>(), _flags, Substitute.For<IMailEnrichmentNotifier>(),
+                new AiProviderSelection(AiProviderKind.Ollama, AiProviderKind.OpenAI), new ActiveEmbeddingModel(AiProviderKind.OpenAI, "text-embedding-3-small", 1536),
+                new Chaines("Host=x;Username=x;Password=x", "Host=x;Username=x;Password=x"), NullLogger<AddNewMailConsumer>.Instance);
+            var livraison = Substitute.For<ConsumeContext<AddNewMailMessage>>();
+            livraison.CancellationToken.Returns(Ct);
+            livraison.Message.Returns(new AddNewMailMessage
+            {
+                MailId = candidat.MailId, Uid = 1, FolderPath = Inbox, FromAddress = "labo@exemple.test", HasMedicalDocuments = false,
+                UserContext = new MessageUserIdentity { Email = "boite@exemple.test", MssRpps = "99000000000" },
+            });
+            _cas.Raconter($"un message arrive ; éteints : {string.Join(", ", _flags.Eteints.Keys)}");
+            var pipeline = _flags.Allume(FeatureFlags.AiPipeline);
+            await consommateur.Consume(livraison);
+            var indexe = vecteurs.ReceivedCalls().Any();
+            var etiquete = etiquettes.ReceivedCalls().Any();
+            _cas.Verifier("R1", indexe == (pipeline && _flags.Allume(FeatureFlags.AiEmbedding)), "message reçu : l'indexation ne suit pas son interrupteur", () => $"indexé : {indexe}");
+            _cas.Verifier("R1", etiquete == (pipeline && _flags.Allume(FeatureFlags.AiAutoTagging)), "message reçu : l'étiquetage ne suit pas son interrupteur", () => $"étiqueté : {etiquete}");
+
+            etiquettes.ClearReceivedCalls();
+            await new AiTaggingRecoveryService(_flags, depot, etiquettes, Substitute.For<IMailEnrichmentNotifier>(), new UserContextInfo { Email = "boite@exemple.test" },
+                _horloge, NullLogger<AiTaggingRecoveryService>.Instance).RecoverAsync(Ct);
+            var repris = etiquettes.ReceivedCalls().Any();
+            _cas.Verifier("R1", repris == (pipeline && _flags.Allume(FeatureFlags.AiAutoTagging)), "reprise des étiquettes : elle ne suit pas son interrupteur", () => $"repris : {repris}");
+        }
+
+        // ───────────── R6 : jamais choisi, vide, illisible ─────────────
+
+        /// <summary>Ce que l'aide annonce à une personne qui n'a rien choisi (reglages.md) et ce qu'elle voit alors.</summary>
+        private static readonly JsonObject Annonces = JsonNode.Parse("""
+            {"defaultFolder":"INBOX","displayDensity":0,"theme":0,"inboxFilter":0,"readingPanePosition":0,"pageSize":25,"language":0,"enableFullSync":false,
+             "mailViewMode":0,"tagViewFilter":0,"folderCounter":0,"listMarker":0,"landingPage":null,"minSimilarity":0.7,
+             "ringDisplay":{"showAssignment":true,"showWaiting":true,"showSeverity":true,"showAging":true,"animations":true,"highContrast":false},
+             "notificationPreferences":{"enableNewMail":false,"enableUrgentOnly":false,"enableAbnormalBiology":true,"enableSoundNotification":false,"enableDesktopNotification":false}}
+            """)!.AsObject();
+
+        private void VerifierLesDefauts(Poste poste, JsonObject lu, string forme, params string[] champs)
+        {
+            foreach (var champ in champs.Length > 0 ? champs : Annonces.Select(a => a.Key).ToArray())
+            {
+                _cas.Verifier("R6", Pareil(lu[champ], Annonces[champ]), $"{forme} : {champ} n'a pas sa valeur par défaut",
+                    () => $"{poste.Nom} : attendu {Annonces[champ]?.ToJsonString() ?? "null"}, lu {lu[champ]?.ToJsonString() ?? "null"}");
+            }
+        }
+
+        private async Task AbimerUnReglageAsync()
+        {
+            var poste = UnPoste();
+            var quoi = _cas.Hasard.Next(6);
+            if (quoi == 0)
+            {
+                await AbimerLeNiveauAsync(poste);
+                return;
+            }
+
+            if (quoi == 1)
+            {
+                await AbimerLIdentiteAsync(poste);
+                return;
+            }
+
+            // La personne a une ligne, comme l'écrit l'application, puis cette ligne porte un défaut.
+            await AssertStatusAsync(HttpStatusCode.OK, await poste.Serveur.Client.PostAsync(SettingsRoute, Corps(poste.Reglages), Ct), Ct);
+            await using var db = poste.Serveur.OpenPractitionerBase();
+            var sujet = poste.Role == MailboxRole.Holder ? "kc-holder-uc405" : "kc-delegate-uc405";
+            var ligne = await db.UserSettings.SingleAsync(s => s.User.AuthenticationSubject == sujet, Ct);
+            var json = JsonNode.Parse(ligne.SettingsJson)!.AsObject();
+            var champ = _cas.Parmi(json.Select(p => p.Key).Where(k => Annonces.ContainsKey(k) && k != "landingPage").Order(StringComparer.Ordinal).ToArray());
+            var forme = _cas.Parmi("ligne effacée", "réglage absent (version antérieure)", "réglage vide", "choix inconnu", "texte abîmé", "ligne vide");
+            string? touche = null;
+            string? contenu = null;
+            switch (forme)
+            {
+                case "réglage absent (version antérieure)":
+                    // Les seuls réglages ajoutés après la création de la table : les autres sont dans toute ligne écrite.
+                    champ = _cas.Parmi("tagViewFilter", "folderCounter", "listMarker", "ringDisplay", "notificationPreferences");
+                    json.Remove(touche = champ);
+                    contenu = json.ToJsonString();
+                    break;
+                case "réglage vide":
+                    champ = _cas.Parmi("ringDisplay", "notificationPreferences");
+                    json[touche = champ] = null;
+                    contenu = json.ToJsonString();
+                    break;
+                case "choix inconnu":
+                    touche = champ = _cas.Parmi("theme", "inboxFilter", "tagViewFilter", "folderCounter", "listMarker", "mailViewMode");
+                    json[champ] = "ChoixDUneVersionPlusRecente";
+                    contenu = json.ToJsonString();
+                    break;
+                case "texte abîmé": contenu = json.ToJsonString()[..^_cas.Hasard.Next(1, 40)]; break;
+                case "ligne vide": contenu = _cas.Parmi("", "null"); break;
+            }
+
+            _cas.Raconter($"la ligne de réglages de {poste.Nom} : {forme} {touche}");
+            if (contenu is null)
+            {
+                await db.UserSettings.Where(s => s.Id == ligne.Id).ExecuteDeleteAsync(Ct);
+            }
+            else
+            {
+                await db.UserSettings.Where(s => s.Id == ligne.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.SettingsJson, contenu), Ct);
+            }
+
+            _cache = $"ep{_cas.Numero}-{Guid.NewGuid():N}:";
+
+            // L'avis de biologie part toujours : c'est le défaut annoncé.
+            if (poste.Boite.ATitulaire && touche is null)
+            {
+                var recus = await DiffuserAsync(poste.Boite, UnAvisDeBiologie(poste.Boite));
+                _cas.Verifier("R6", recus[(poste, 0)].Count == 1, $"{forme} : l'avis de biologie anormale n'arrive plus", () => "aucun avis reçu");
+            }
+
+            var reponse = await poste.Serveur.Client.GetAsync(LireReglages, Ct);
+            if (_cas.Verifier("R6", reponse.IsSuccessStatusCode, $"{forme} : les réglages ne se lisent plus", () => $"{(int)reponse.StatusCode}"))
+            {
+                var lu = JsonNode.Parse(await reponse.Content.ReadAsStringAsync(Ct))!.AsObject();
+                VerifierLesDefauts(poste, lu, forme, touche is null ? [] : [touche]);
+                poste.Reglages = lu;
+                return;
+            }
+
+            // Recalé : la ligne est retirée, la personne repart des défauts.
+            await db.UserSettings.Where(s => s.Id == ligne.Id).ExecuteDeleteAsync(Ct);
+            _cache = $"ep{_cas.Numero}-{Guid.NewGuid():N}:";
+            poste.Reglages = await LireReglagesAsync(poste);
+        }
+
+        private async Task AbimerLeNiveauAsync(Poste poste)
+        {
+            await poste.Serveur.SetAssistantAccessAsync(AssistantAccessLevel.ReadWrite);
+            await using var db = poste.Serveur.OpenPractitionerBase();
+            var sujet = poste.Role == MailboxRole.Holder ? "kc-holder-uc405" : "kc-delegate-uc405";
+            var personne = await db.Users.Where(u => u.AuthenticationSubject == sujet).Select(u => u.Id).SingleAsync(Ct);
+            var valeur = _cas.Parmi<short?>(null, 3, 7, -1);
+            _cas.Raconter($"le niveau de l'assistant de {poste.Nom} en base : {valeur?.ToString() ?? "absent"}");
+            var ligne = db.AssistantAccesses.Where(a => a.UserId == personne);
+            var ecrites = valeur is { } v ? await ligne.ExecuteUpdateAsync(s => s.SetProperty(a => a.Level, v), Ct) : await ligne.ExecuteDeleteAsync(Ct);
+            Assert.Equal(1, ecrites);
+            _cache = $"ep{_cas.Numero}-{Guid.NewGuid():N}:";
+            var lu = (await poste.Serveur.ReadAssistantAccessAsync()).Level;
+            _cas.Verifier("R6", lu == AssistantAccessLevel.None, "un niveau de l'assistant absent ou inconnu ouvre un accès", () => $"{lu}");
+            poste.Niveau = lu ?? AssistantAccessLevel.None;
+        }
+
+        private async Task AbimerLIdentiteAsync(Poste poste)
+        {
+            var auteur = poste.Boite.Postes[0];
+            var identite = new JsonObject { ["mailboxType"] = 0, ["civilityCode"] = "Dr", ["firstName"] = "Camille", ["lastName"] = "FICTIF", ["organization"] = "" };
+            await AssertStatusAsync(HttpStatusCode.OK, await auteur.Serveur.Client.PutAsync(SenderRoute, Corps(identite), Ct), Ct);
+            await using var db = poste.Serveur.OpenPractitionerBase();
+            var ligne = await db.UserSettings.SingleAsync(s => s.User.AuthenticationSubject == null, Ct);
+            var forme = _cas.Parmi("texte abîmé", "choix inconnu", "ligne effacée");
+            _cas.Raconter($"l'identité de la boîte {poste.Boite.Nom} en base : {forme}");
+            var lignes = db.UserSettings.Where(s => s.Id == ligne.Id);
+            if (forme == "ligne effacée")
+            {
+                await lignes.ExecuteDeleteAsync(Ct);
+            }
+            else
+            {
+                var contenu = forme == "texte abîmé" ? ligne.SettingsJson[..^5] : Regex.Replace(ligne.SettingsJson, "\"mailboxType\":\"[A-Za-z]+\"", "\"mailboxType\":\"Autre\"");
+                Assert.NotEqual(ligne.SettingsJson, contenu);
+                await lignes.ExecuteUpdateAsync(s => s.SetProperty(x => x.SettingsJson, contenu), Ct);
+            }
+
+            _cache = $"ep{_cas.Numero}-{Guid.NewGuid():N}:";
+            var reponse = await poste.Serveur.Client.GetAsync(SenderRoute, Ct);
+            _cas.Verifier("R6", reponse.IsSuccessStatusCode, $"identité de la boîte, {forme} : elle ne se lit plus", () => $"{(int)reponse.StatusCode}");
+            await lignes.ExecuteDeleteAsync(Ct);
+            _cache = $"ep{_cas.Numero}-{Guid.NewGuid():N}:";
+            poste.Boite.Identite = null;
+        }
+
+        // ───────────── R7 : les avis ─────────────
+
+        private NotificationPayloadDto UnAvisDeBiologie(Boite boite) => new MailNoticeBroadcast
+        {
+            Kind = NotificationKind.AbnormalBiology, Title = "bio", Body = Guid.NewGuid().ToString(), MailUid = 1, FolderPath = Inbox,
+            Urgency = _cas.Parmi(UrgencyLevel.Critical, UrgencyLevel.Urgent),
+            OrdinaryNotice = _cas.Hasard.Next(8) == 0 ? null : new NotificationPayloadDto
+            {
+                Kind = NotificationKind.NewMail, Title = "message", MailUid = 1, FolderPath = Inbox, Urgency = _cas.Parmi(Enum.GetValues<UrgencyLevel>()),
+            },
+        };
+
+        private async Task RecevoirUnAvisAsync()
+        {
+            var boite = _boites[0];
+            NotificationPayloadDto avis = _cas.Hasard.Next(5) switch
+            {
+                0 => new() { Kind = NotificationKind.MailAssigned, Title = "attribué", RecipientId = _cas.Parmi(boite.Postes.ToArray()).Personne },
+                1 or 2 => new() { Kind = NotificationKind.NewMail, Title = "message", Urgency = _cas.Parmi(Enum.GetValues<UrgencyLevel>()) },
+                _ => UnAvisDeBiologie(boite),
+            };
+            _cas.Raconter($"un avis {avis.Kind} arrive (urgence {avis.Urgency}, ordinaire {(avis as MailNoticeBroadcast)?.OrdinaryNotice?.Urgency.ToString() ?? "-"})");
+            var recus = await DiffuserAsync(boite, avis);
+            foreach (var poste in boite.Postes)
+            {
+                var attendu = Attendu(poste, avis);
+                for (var flux = 0; flux < poste.Flux.Count; flux++)
+                {
+                    var lus = recus[(poste, flux)];
+                    var vu = lus.Select(n => $"{n.Kind}/{n.PlaySound}/{n.ShowDesktop}").ToList();
+                    _cas.Verifier("R7", vu.SequenceEqual(attendu is null ? [] : [attendu]), $"l'avis ne suit pas les choix de la personne ({avis.Kind}, flux {flux + 1})",
+                        () => $"{poste.Nom} choix {poste.Reglages["notificationPreferences"]?.ToJsonString()} : attendu {attendu ?? "rien"}, reçu {string.Join(" + ", vu)}");
+                }
+            }
+        }
+
+        // La règle telle que l'aide la dit au médecin, sans lire le code du filtre.
+        private static string? Attendu(Poste poste, NotificationPayloadDto avis)
+        {
+            if (avis.Kind == NotificationKind.MailAssigned)
+            {
+                return avis.RecipientId == poste.Personne ? $"{avis.Kind}/{avis.PlaySound}/{avis.ShowDesktop}" : null;
+            }
+
+            var choix = poste.Reglages["notificationPreferences"]!;
+            bool Oui(string nom) => choix[nom]!.GetValue<bool>();
+            var suite = $"/{Oui("enableSoundNotification")}/{Oui("enableDesktopNotification")}";
+            if (avis.Kind == NotificationKind.AbnormalBiology && Oui("enableAbnormalBiology"))
+            {
+                return avis.Kind + suite;
+            }
+
+            var ordinaire = avis.Kind == NotificationKind.AbnormalBiology ? (avis as MailNoticeBroadcast)?.OrdinaryNotice : avis;
+            var urgent = ordinaire?.Urgency is UrgencyLevel.Urgent or UrgencyLevel.Critical;
+            return ordinaire is not null && Oui("enableNewMail") && (!Oui("enableUrgentOnly") || urgent) ? NotificationKind.NewMail + suite : null;
+        }
+
+        /// <summary>Diffuse l'avis puis un témoin adressé à chacun : ce qui n'est pas lu avant lui n'a pas été envoyé.</summary>
+        private async Task<Dictionary<(Poste, int), List<NotificationPayloadDto>>> DiffuserAsync(Boite boite, NotificationPayloadDto avis)
+        {
+            var broker = tests.Fixture.GetService<ISseNotificationBroker>();
+            var temoin = "témoin-" + Guid.NewGuid().ToString("N");
+            await broker.PublishAsync(boite.Porte.Email, avis, Ct);
+            await broker.PublishAsync(boite.Porte.Email, new NotificationPayloadDto { Kind = NotificationKind.MailAssigned, Body = temoin }, Ct);
+            var recus = new Dictionary<(Poste, int), List<NotificationPayloadDto>>();
+            foreach (var poste in boite.Postes)
+            {
+                for (var i = 0; i < poste.Flux.Count; i++)
+                {
+                    var lus = recus[(poste, i)] = [];
+                    using var delai = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+                    delai.CancelAfter(TimeSpan.FromSeconds(15));
+                    while (await poste.Flux[i].Reader.ReadAsync(delai.Token) is { } lu && lu.Body != temoin)
+                    {
+                        lus.Add(lu);
+                    }
+                }
+            }
+
+            return recus;
+        }
+
+        // ───────────── R7 : liste, compteurs, tableau de bord ─────────────
+
+        private async Task SemerDesMessagesAsync(mss.mail.Infrastructure.Persistance.MailDataContext db, Boite boite)
+        {
+            var maintenant = _horloge.Now.UtcDateTime;
+            var info = await db.Tags.FirstOrDefaultAsync(t => t.Code == mss.mail.Domain.Rules.SystemTagRule.ByBit(mss.mail.Domain.Rules.SystemTagRule.ForInformationBit).Code, Ct);
+            if (info is null)
+            {
+                info = new Tag { Id = Guid.NewGuid(), Code = mss.mail.Domain.Rules.SystemTagRule.ByBit(mss.mail.Domain.Rules.SystemTagRule.ForInformationBit).Code, Name = "Pour info" };
+                db.Tags.Add(info);
+            }
+
+            for (uint uid = 1; uid <= _cas.Hasard.Next(4, 9); uid++)
+            {
+                // Autour des dates qui comptent : le début du suivi, les seuils par défaut, minuit à Paris.
+                var arrivee = MettreALaSeconde(_cas.Hasard.Next(4) switch
+                {
+                    0 => boite.Suivi.AddSeconds(_cas.Parmi(-86400, -1, 0, 1, 3600)),
+                    1 => TimeZoneInfo.ConvertTimeToUtc(TimeZoneInfo.ConvertTimeFromUtc(maintenant, Paris).Date.AddDays(-_cas.Hasard.Next(1, 20)), Paris).AddSeconds(_cas.Parmi(-1, 0, 1)),
+                    2 => maintenant.AddHours(-_cas.Parmi(4, 24, 72)).AddSeconds(_cas.Parmi(-1, 0, 1)),
+                    _ => maintenant.AddMinutes(-_cas.Hasard.Next(0, 60_000)),
+                });
+                var geste = _cas.Hasard.Next(3) == 0 ? MettreALaSeconde(maintenant.AddMinutes(-_cas.Hasard.Next(0, 40_000))) : (DateTime?)null;
+                var message = new Message(uid, arrivee, _cas.Parmi("", "", "H", "HH", "LL", "acquitté"), geste is null ? "" : _cas.Parmi("traité", "remis"), geste, _cas.Hasard.Next(4) == 0);
+                boite.Messages.Add(message);
+                var ancre = $"ep-{_cas.Numero}-{uid}@exemple.test";
+                var ligne = new Mail
+                {
+                    Id = Guid.NewGuid(), Uid = (int)uid, UidValidity = _uidValidityA, MessageId = _cas.Hasard.Next(2) == 0 ? $"<{ancre}>" : ancre, FolderPath = Inbox,
+                    Subject = $"Message fictif {uid}", FromAddress = "expediteur@exemple.test",
+                    SentDate = SansFuseau(arrivee.AddMinutes(-5)), ArrivalDate = SansFuseau(arrivee), HasMedicalDocuments = message.Biologie != "", HasBiologyResults = message.Biologie != "",
+                };
+                db.Mails.Add(ligne);
+                if (message.PourInfo)
+                {
+                    db.MailTags.Add(new MailTag { Id = Guid.NewGuid(), Mail = ligne, Tag = info, UrgencyExplanation = "" });
+                }
+
+                if (geste is { } at)
+                {
+                    db.MailHandlingStates.Add(new MailHandlingState { Id = Guid.NewGuid(), MessageId = ancre, State = message.Etat == "traité" ? MailHandlingStateKind.Handled : MailHandlingStateKind.ToHandle, At = at });
+                }
+
+                if (message.Biologie != "")
+                {
+                    var document = new MailMedicalDocument
+                    {
+                        Id = Guid.NewGuid(), MailId = ligne.Id, DocumentId = ancre, Title = "Compte rendu fictif", Date = SansFuseau(arrivee), CreatedAt = SansFuseau(arrivee),
+                    };
+                    document.MailMedicalDocumentBiologies.Add(new MailMedicalDocumentBiology
+                    {
+                        Id = Guid.NewGuid(), Name = "Analyse", PrimaryValue = "1", IsFlagged = true, InterpretationCode = message.Biologie == "acquitté" ? "H" : message.Biologie,
+                    });
+                    db.MailMedicalDocuments.Add(document);
+                    if (message.Biologie == "acquitté")
+                    {
+                        var boiteId = await db.Users.Where(u => u.AuthenticationSubject == null).Select(u => (Guid?)u.Id).FirstOrDefaultAsync(Ct);
+                        if (boiteId is null)
+                        {
+                            await LireIdentiteAsync(boite.Postes[0]);
+                            boiteId = await db.Users.Where(u => u.AuthenticationSubject == null).Select(u => (Guid?)u.Id).FirstAsync(Ct);
+                        }
+
+                        db.BiologyAcks.Add(new BiologyAck
+                        {
+                            Id = Guid.NewGuid(), UserId = boiteId.Value, MedicalDocumentId = document.Id, Action = BiologyAckActionType.MarkResolved, CreatedAt = maintenant, CreatedByUserEmail = "",
+                        });
+                    }
+                }
+            }
+
+            try
+            {
+                await db.SaveChangesAsync(Ct);
+            }
+            catch (DbUpdateException e)
+            {
+                throw new InvalidOperationException("semis refusé : " + e.InnerException?.Message, e);
+            }
+        }
+
+        private static DateTime SansFuseau(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Unspecified);
+
+        // Les règles telles que l'aide les dit : suivi, « Pour info », traité, remis à traiter, seuils en heures ou en jours de Paris.
+        private bool EnAttente(Boite b, Message m) => m.Biologie is not ("" or "acquitté") && m.Arrivee >= b.Suivi;
+
+        private bool ATraiter(Boite b, Message m) => EnAttente(b, m) || m.Etat == "remis" || (m.Etat == "" && m.Arrivee >= b.Suivi && !m.PourInfo);
+
+        private bool EnRetard(Boite b, Message m)
+        {
+            if (!ATraiter(b, m))
+            {
+                return false;
+            }
+
+            var maintenant = _horloge.Now.UtcDateTime;
+            var reference = m.Etat == "remis" ? m.Geste!.Value : m.Arrivee;
+            if (EnAttente(b, m) && m.Biologie is "HH" or "LL" && EnAttente(b, m))
+            {
+                return (maintenant - reference).TotalHours >= b.Seuils.CriticalBiologyHours.Late;
+            }
+
+            var jours = (TimeZoneInfo.ConvertTimeFromUtc(maintenant, Paris).Date - TimeZoneInfo.ConvertTimeFromUtc(reference, Paris).Date).Days;
+            return jours >= (EnAttente(b, m) ? b.Seuils.BiologyDays.Late : b.Seuils.CorrespondenceDays.Late);
+        }
+
+        private async Task CompterPartoutAsync()
+        {
+            var boite = _boites[0];
+            var poste = _cas.Parmi(boite.Postes.ToArray());
+            var serveur = poste.Serveur;
+            uint[] aTraiter = [.. boite.Messages.Where(m => ATraiter(boite, m)).Select(m => m.Uid).Order()];
+            uint[] enRetard = [.. boite.Messages.Where(m => EnRetard(boite, m)).Select(m => m.Uid).Order()];
+            uint[] enAttente = [.. boite.Messages.Where(m => EnAttente(boite, m)).Select(m => m.Uid).Order()];
+            _cas.Raconter($"{poste.Nom} regarde ses listes ; maintenant {_horloge.Now:O}, suivi {boite.Suivi:O}, seuils {Values(boite.Seuils)}, messages {string.Join(" ; ", boite.Messages)}");
+
+            async Task ListeAsync(string route, uint[] attendu, string nom)
+            {
+                var (uids, total) = await serveur.ReadAllPagesAsync<uint>(route, 50);
+                _cas.Verifier("R7", uids.Order().SequenceEqual(attendu) && total == attendu.Length, $"la liste « {nom} » ne suit pas le suivi ou les seuils",
+                    () => $"attendu [{string.Join(",", attendu)}], lu [{string.Join(",", uids.Order())}] total {total}");
+            }
+
+            await ListeAsync($"{ToHandlePageRoute}?overdue=false", aTraiter, "À traiter");
+            await ListeAsync($"{ToHandlePageRoute}?overdue=true", enRetard, "en retard");
+            await ListeAsync(BiologyPageRoute, enAttente, "Bio à acquitter");
+            await ListeAsync($"{BiologyPageRoute}&overdue=true", [.. enAttente.Intersect(enRetard)], "Bio à acquitter, en retard");
+
+            var compteurs = await serveur.WorkCountersAsync();
+            _cas.Verifier("R7", compteurs.ToHandle.Count == aTraiter.Length, "tableau de bord : compteur « À traiter »", () => $"attendu {aTraiter.Length}, lu {compteurs.ToHandle.Count}");
+            _cas.Verifier("R7", compteurs.ToHandle.Overdue == enRetard.Length, "tableau de bord : compteur « en retard »", () => $"attendu {enRetard.Length}, lu {compteurs.ToHandle.Overdue}");
+            _cas.Verifier("R7", compteurs.BiologyPending.Count == enAttente.Length, "tableau de bord : compteur « Bio à acquitter »", () => $"attendu {enAttente.Length}, lu {compteurs.BiologyPending.Count}");
+            var enCours = await serveur.TotalPendingAsync();
+            _cas.Verifier("R7", enCours == enAttente.Length, "résumé des acquittements en attente", () => $"attendu {enAttente.Length}, lu {enCours}");
+
+            // Ce que chaque ligne de la liste dit d'elle-même.
+            serveur.Online = false;
+            try
+            {
+                var lignes = await serveur.ReadMailsAsync(Inbox, [.. boite.Messages.Select(m => m.Uid)]);
+                foreach (var m in boite.Messages)
+                {
+                    var ligne = lignes[m.Uid];
+                    _cas.Verifier("R7", ligne.Handling?.IsToHandle == ATraiter(boite, m), "ligne de la liste : « à traiter »", () => $"{m} : lu {ligne.Handling?.IsToHandle}");
+                    _cas.Verifier("R7", ligne.PendingBiologyAcksCount > 0 == EnAttente(boite, m), "ligne de la liste : biologie en attente", () => $"{m} : lu {ligne.PendingBiologyAcksCount}");
+                }
+            }
+            finally
+            {
+                serveur.Online = true;
+            }
+        }
+    }
+
+    private sealed partial class Server
+    {
+        public IServiceProvider Services => _app!.Services;
+    }
+}
