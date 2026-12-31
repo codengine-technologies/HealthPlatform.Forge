@@ -1,0 +1,56 @@
+using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
+
+namespace Epreuves;
+
+/// <summary>R6 — relit le corps rendu comme un navigateur et cherche ce qui s'exécuterait ou se chargerait tout seul.</summary>
+internal static partial class LecteurDeCorps
+{
+    public static readonly string[] Pieges =
+    [
+        "<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "<svg onload=alert(1)><a xlink:href=\"javascript:alert(1)\">x</a></svg>",
+        "<a href=\"jav&#x09;ascript:alert(1)\">lien</a>", "<a href=\" javascript:alert(1)\">lien</a>", "<iframe srcdoc=\"<script>alert(1)</script>\"></iframe>",
+        "<div style=\"background:url(https://pistage.test/p.gif)\">x</div>", "<div style=\"background-image:u\\72l(//pistage.test/p)\">x</div>",
+        "<table background=\"https://pistage.test/p.gif\"><tr><td>x</td></tr></table>", "<link rel=stylesheet href=\"https://pistage.test/a.css\">",
+        "<style>@import 'https://pistage.test/a.css';</style>", "<meta http-equiv=refresh content=\"0;url=https://pistage.test\">",
+        "<img srcset=\"https://pistage.test/p.gif 1x\">", "<video autoplay poster=\"https://pistage.test/p.gif\"></video>",
+        "<math><mtext></p><style><img src=x onerror=alert(1)></style></mtext></math>", "<form action=\"javascript:alert(1)\"><button>ok</button></form>",
+        "<a href=\"data:text/html,<script>alert(1)</script>\">x</a>", "<img src=\"https://pistage.test/p.gif\">",
+        "<div style=\"list-style-image:url(https://pistage.test/p)\">x</div>", "<object data=\"https://pistage.test/x\"></object>",
+        "<noscript><p title=\"</noscript><img src=x onerror=alert(1)>\"></noscript>", "<div style='font-family:\"x;background:url(//pistage.test)\"'>x</div>",
+    ];
+
+    private static readonly HashSet<string> Actives = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "script", "style", "object", "embed", "iframe", "frame", "frameset", "applet", "form", "button", "input", "textarea", "select", "link",
+        "meta", "base", "svg", "math", "audio", "video", "source", "track", "template", "noscript", "canvas",
+    };
+
+    // Le seul chargement distant admis est celui d'une image <img src> : chaque client la bloque jusqu'au geste du médecin.
+    public static string? Danger(string html)
+    {
+        var doc = new HtmlParser().ParseDocument(html);
+        foreach (var e in doc.All.Where(e => e is not AngleSharp.Html.Dom.IHtmlHtmlElement and not AngleSharp.Html.Dom.IHtmlHeadElement and not AngleSharp.Html.Dom.IHtmlBodyElement))
+        {
+            if (Actives.Contains(e.LocalName)) { return $"balise {e.LocalName}"; }
+            foreach (var a in e.Attributes)
+            {
+                var v = Blancs().Replace(a.Value, "").ToLowerInvariant();
+                if (a.Name.StartsWith("on", StringComparison.OrdinalIgnoreCase)) { return "gestionnaire d'événement"; }
+                if (v.StartsWith("javascript:", StringComparison.Ordinal) || v.StartsWith("vbscript:", StringComparison.Ordinal)) { return "adresse javascript"; }
+                if (v.StartsWith("data:", StringComparison.Ordinal) && !(e.LocalName == "img" && v.StartsWith("data:image/", StringComparison.Ordinal))) { return "adresse data"; }
+                if (a.Name == "style" && (v.Contains('\\') || Charge().IsMatch(v))) { return "style qui charge"; }
+                if (a.Name is "srcset" or "background" or "poster" or "action" or "formaction" or "ping" or "srcdoc" or "lowsrc" or "dynsrc" or "data") { return $"attribut {a.Name}"; }
+                if (a.Name == "src" && e.LocalName != "img") { return "src hors image"; }
+            }
+        }
+
+        return null;
+    }
+
+    [GeneratedRegex(@"[\s\x00-\x20]+")]
+    private static partial Regex Blancs();
+
+    [GeneratedRegex(@"url\(|image-set|@import|expression\(|-moz-binding|behavior:")]
+    private static partial Regex Charge();
+}

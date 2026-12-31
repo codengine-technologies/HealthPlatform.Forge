@@ -1,0 +1,1192 @@
+{
+ "version": "5.2.0",
+ "secondes": 1065,
+ "cibles": [
+  "src/Application/Services/Implementation/SmtpService.cs:409-464",
+  "src/Application/Services/Implementation/DraftService.cs:124-160",
+  "src/Application/Services/Implementation/DraftService.cs:409-532",
+  "src/Application/Helpers/ConversationReplyComposer.cs",
+  "src/Application/Helpers/ReplyQuotes.cs",
+  "src/Application/Helpers/ConversationText.cs",
+  "src/Domain/Rules/ConversationQuoteSplitter.cs",
+  "src/Infrastructure/Repositories/MailDb/MailSignatureRepository.cs",
+  "src/Infrastructure/Repositories/MailDb/MailTemplateRepository.cs",
+  "src/Api/Controllers/V1/SignatureController.cs",
+  "src/Api/Controllers/V1/MailTemplateController.cs"
+ ],
+ "fichiers": {
+  "src/Domain/Rules/ConversationQuoteSplitter.cs": {
+   "counts": {
+    "Killed": 116,
+    "Survived": 17,
+    "CompileError": 18,
+    "NoCoverage": 7,
+    "Ignored": 25,
+    "Timeout": 3
+   },
+   "static": 0,
+   "uncompiled": 18,
+   "survivors": [
+    {
+     "line": 19,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "FoldStartLine >= 0",
+     "replacement": "FoldStartLine > 0"
+    },
+    {
+     "line": 25,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!HasFolded",
+     "replacement": "HasFolded"
+    },
+    {
+     "line": 25,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "line < BodyEnd",
+     "replacement": "line > BodyEnd"
+    },
+    {
+     "line": 25,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "line < BodyEnd",
+     "replacement": "line <= BodyEnd"
+    },
+    {
+     "line": 25,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "line >= s.Start",
+     "replacement": "line < s.Start"
+    },
+    {
+     "line": 25,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "line < s.End",
+     "replacement": "line > s.End"
+    },
+    {
+     "line": 25,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "line < s.End",
+     "replacement": "line <= s.End"
+    },
+    {
+     "line": 111,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "range.Start >= 0",
+     "replacement": "range.Start > 0"
+    },
+    {
+     "line": 111,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "range.End > range.Start",
+     "replacement": "range.End >= range.Start"
+    },
+    {
+     "line": 117,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "quoteStart < 0",
+     "replacement": "quoteStart <= 0"
+    },
+    {
+     "line": 206,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "index + 1 < lines.Count && AttributionStart().IsMatch(lines[index])",
+     "replacement": "index + 1 < lines.Count\n        || AttributionStart().IsMatch(lines[index])"
+    },
+    {
+     "line": 206,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "index + 1 < lines.Count",
+     "replacement": "index + 1 <= lines.Count"
+    },
+    {
+     "line": 206,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "index + 1",
+     "replacement": "index - 1"
+    },
+    {
+     "line": 215,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ return index; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 221,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "next < lines.Count",
+     "replacement": "next <= lines.Count"
+    },
+    {
+     "line": 225,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "label == HeaderLabels.Cc && seen.HasFlag(HeaderLabels.Complete)",
+     "replacement": "label == HeaderLabels.Cc || seen.HasFlag(HeaderLabels.Complete)"
+    },
+    {
+     "line": 231,
+     "status": "Survived",
+     "mutator": "OrAssignmentExpression to ExclusiveOrAssignmentExpression mutation",
+     "original": "seen |= label",
+     "replacement": "seen ^= label"
+    },
+    {
+     "line": 241,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "label == HeaderLabels.Sent && !DateEvidence().IsMatch(line) ? HeaderLabels.None : label",
+     "replacement": "(false?HeaderLabels.None :label)"
+    },
+    {
+     "line": 246,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "index < lines.Count",
+     "replacement": "index > lines.Count"
+    },
+    {
+     "line": 270,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "index + 1",
+     "replacement": "index - 1"
+    },
+    {
+     "line": 271,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "HeaderFrom().IsMatch(lines[index]) && Array.Exists(lines[(index + 1)..reach], HeaderSent().IsMatch)",
+     "replacement": "HeaderFrom().IsMatch(lines[index]) || Array.Exists(lines[(index + 1)..reach], HeaderSent().IsMatch)"
+    },
+    {
+     "line": 271,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "index + 1",
+     "replacement": "index - 1"
+    },
+    {
+     "line": 297,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\" \"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 315,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    }
+   ]
+  },
+  "src/Application/Helpers/ConversationReplyComposer.cs": {
+   "counts": {
+    "Killed": 73,
+    "NoCoverage": 1,
+    "CompileError": 27,
+    "Survived": 8,
+    "Ignored": 8
+   },
+   "static": 1,
+   "uncompiled": 27,
+   "survivors": [
+    {
+     "line": 55,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 62,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(input);",
+     "replacement": ";"
+    },
+    {
+     "line": 89,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(QuotableHtml(last))",
+     "replacement": "(QuotableHtml(last)!=null)"
+    },
+    {
+     "line": 93,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "string.IsNullOrWhiteSpace(last.From.Name) ? last.From.Address : last.From.Name",
+     "replacement": "(false?last.From.Address :last.From.Name)"
+    },
+    {
+     "line": 94,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 101,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 119,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(mail);",
+     "replacement": ";"
+    },
+    {
+     "line": 160,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"\\\">\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 176,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"&quot;\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Helpers/ConversationText.cs": {
+   "counts": {
+    "Ignored": 25,
+    "Killed": 106,
+    "NoCoverage": 3,
+    "Survived": 25,
+    "CompileError": 8
+   },
+   "static": 28,
+   "uncompiled": 8,
+   "survivors": [
+    {
+     "line": 49,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 55,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "document.Body ?? (INode)document",
+     "replacement": "(INode)document"
+    },
+    {
+     "line": 102,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "VisitChildren(node);",
+     "replacement": ";"
+    },
+    {
+     "line": 109,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Break();",
+     "replacement": ";"
+    },
+    {
+     "line": 113,
+     "status": "Survived",
+     "mutator": "Linq method mutation (Min() to Max())",
+     "original": "_closedSignatures.Min",
+     "replacement": "_closedSignatures.Max"
+    },
+    {
+     "line": 118,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "line.Length == 0 ? blank + 1 : 0",
+     "replacement": "(false?blank + 1 :0)"
+    },
+    {
+     "line": 118,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "blank + 1",
+     "replacement": "blank - 1"
+    },
+    {
+     "line": 119,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "blank > 1",
+     "replacement": "blank >= 1"
+    },
+    {
+     "line": 121,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "continue;",
+     "replacement": ";"
+    },
+    {
+     "line": 151,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "l.Text.Length > 0",
+     "replacement": "l.Text.Length >= 0"
+    },
+    {
+     "line": 152,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "l.Text.Length > 0",
+     "replacement": "l.Text.Length >= 0"
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "first < 0 ? [] : _lines.Skip(first).Take(last - first + 1)",
+     "replacement": "(false?[] :_lines.Skip(first).Take(last - first + 1))"
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "first < 0",
+     "replacement": "first > 0"
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "last - first",
+     "replacement": "last + first"
+    },
+    {
+     "line": 161,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "return;",
+     "replacement": ";"
+    },
+    {
+     "line": 168,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 171,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Break();",
+     "replacement": ";"
+    },
+    {
+     "line": 175,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "_quoteDepth--;",
+     "replacement": ";"
+    },
+    {
+     "line": 175,
+     "status": "Survived",
+     "mutator": "PostDecrementExpression to PostIncrementExpression mutation",
+     "original": "_quoteDepth--",
+     "replacement": "_quoteDepth++"
+    },
+    {
+     "line": 177,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"th\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 187,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Break();",
+     "replacement": ";"
+    },
+    {
+     "line": 189,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "VisitChildren(element);",
+     "replacement": ";"
+    },
+    {
+     "line": 200,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Break();",
+     "replacement": ";"
+    },
+    {
+     "line": 209,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Break();",
+     "replacement": ";"
+    },
+    {
+     "line": 220,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Break();",
+     "replacement": ";"
+    },
+    {
+     "line": 226,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Break();",
+     "replacement": ";"
+    },
+    {
+     "line": 248,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ inline = inline.TrimStart(); }",
+     "replacement": "{}"
+    },
+    {
+     "line": 253,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "inline.Trim().Length > 0",
+     "replacement": "inline.Trim().Length >= 0"
+    }
+   ]
+  },
+  "src/Application/Helpers/ReplyQuotes.cs": {
+   "counts": {
+    "Ignored": 2,
+    "Survived": 1,
+    "Killed": 13
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 30,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(body);",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/DraftService.cs": {
+   "counts": {
+    "Ignored": 150,
+    "Killed": 53,
+    "Survived": 19,
+    "CompileError": 6
+   },
+   "static": 0,
+   "uncompiled": 6,
+   "survivors": [
+    {
+     "line": 146,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 149,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\";\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 150,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"REDIS SET draft {draftId:D}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 426,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"UserContextInfo.Email is required to scope drafts by user.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 439,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.To ?? []",
+     "replacement": "[]"
+    },
+    {
+     "line": 440,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.Cc ?? []",
+     "replacement": "[]"
+    },
+    {
+     "line": 441,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.Bcc ?? []",
+     "replacement": "[]"
+    },
+    {
+     "line": 443,
+     "status": "Survived",
+     "mutator": "Object initializer mutation",
+     "original": "new MailContentDto { Body = payload.Body ?? string.Empty, // task-469 — un brouillon rangé avant le correctif part assaini lui aussi. BodyHtml = htmlBodySanitizer.Sanitize(payload.BodyHtml) }",
+     "replacement": "new MailContentDto\n{}"
+    },
+    {
+     "line": 445,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.Body ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 449,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.InReplyTo ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 450,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.References ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 453,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "payload.Attachments?.Where(a => a is not null).ToList() ?? []",
+     "replacement": "payload.Attachments?.Where(a => a is not null).ToList()"
+    },
+    {
+     "line": 458,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 493,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.Cc ?? []",
+     "replacement": "[]"
+    },
+    {
+     "line": 494,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.Bcc ?? []",
+     "replacement": "[]"
+    },
+    {
+     "line": 495,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "payload.Body ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 497,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "payload.Attachments? .Where(a => a is not null) .Select(a => withAttachmentContent ? a : WithoutContent(a)) .ToList() ?? []",
+     "replacement": "payload.Attachments?\n                .Where(a => a is not null)\n                .Select(a => withAttachmentContent ? a : WithoutContent(a))\n                .ToList()"
+    },
+    {
+     "line": 503,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "string.IsNullOrEmpty(payload.InReplyTo) ? null : payload.InReplyTo",
+     "replacement": "(false?null :payload.InReplyTo)"
+    },
+    {
+     "line": 504,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "string.IsNullOrEmpty(payload.References) ? null : payload.References",
+     "replacement": "(false?null :payload.References)"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/SmtpService.cs": {
+   "counts": {
+    "Ignored": 182,
+    "CompileError": 3,
+    "Killed": 49,
+    "Survived": 9,
+    "NoCoverage": 1
+   },
+   "static": 0,
+   "uncompiled": 3,
+   "survivors": [
+    {
+     "line": 412,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "fromDisplayName ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 412,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 415,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 418,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "x.Name ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 418,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 421,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "x.Name ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 421,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 431,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "mailDto.Content.Body ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 446,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(textBody)",
+     "replacement": "(textBody!=null)"
+    },
+    {
+     "line": 457,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "string.IsNullOrWhiteSpace(att.ContentType) ? \"application/octet-stream\" : att.ContentType",
+     "replacement": "(true?\"application/octet-stream\" :att.ContentType)"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/MailSignatureRepository.cs": {
+   "counts": {
+    "Ignored": 9,
+    "NoCoverage": 7,
+    "Killed": 13,
+    "Survived": 6
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 51,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (ThenBy() to ThenByDescending())",
+     "original": "db.MailSignatures .Where(s => s.UserId == userId) .OrderByDescending(s => s.IsDefault) .ThenBy",
+     "replacement": "db.MailSignatures\n            .Where(s => s.UserId == userId)\n            .OrderByDescending(s => s.IsDefault)\n            .ThenByDescending"
+    },
+    {
+     "line": 51,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (OrderByDescending() to OrderBy())",
+     "original": "db.MailSignatures .Where(s => s.UserId == userId) .OrderByDescending",
+     "replacement": "db.MailSignatures\n            .Where(s => s.UserId == userId)\n            .OrderBy"
+    },
+    {
+     "line": 52,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "s.UserId == userId",
+     "replacement": "s.UserId != userId"
+    },
+    {
+     "line": 67,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "s.UserId == userId && s.IsDefault",
+     "replacement": "s.UserId == userId || s.IsDefault"
+    },
+    {
+     "line": 67,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "s.UserId == userId",
+     "replacement": "s.UserId != userId"
+    },
+    {
+     "line": 98,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 115,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "db.MailSignatures.Update(signature);",
+     "replacement": ";"
+    },
+    {
+     "line": 116,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 130,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "s.Id == id",
+     "replacement": "s.Id != id"
+    },
+    {
+     "line": 133,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "db.MailSignatures.Remove(signature);",
+     "replacement": ";"
+    },
+    {
+     "line": 134,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 162,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "db.MailSignatures.UpdateRange(signatures);",
+     "replacement": ";"
+    },
+    {
+     "line": 163,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/MailTemplateRepository.cs": {
+   "counts": {
+    "Ignored": 9,
+    "Killed": 27,
+    "Survived": 2
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 80,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Template not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 93,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await db.SaveChangesAsync(cancellationToken);",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Api/Controllers/V1/MailTemplateController.cs": {
+   "counts": {
+    "Ignored": 28,
+    "Survived": 25,
+    "Killed": 36
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 50,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MailTemplate.GetAll\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 66,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MailTemplate.GetCategories\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 81,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MailTemplate.GetByCategory\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 96,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MailTemplate.GetById\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 101,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Template not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 115,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MailTemplate.Create\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 123,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "dto.Category ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 124,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "dto.Subject ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 141,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MailTemplate.Update\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 143,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "EnsureValid(dto.Name, dto.Category, dto.Subject, dto.Body);",
+     "replacement": ";"
+    },
+    {
+     "line": 147,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Template not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "dto.Category ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 154,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "dto.Subject ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 170,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MailTemplate.Delete\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 175,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Template not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 180,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Cannot delete default templates\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 184,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await templateRepository.DeleteAsync(id, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 195,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "name.Length > MaxNameLength",
+     "replacement": "name.Length >= MaxNameLength"
+    },
+    {
+     "line": 197,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"Le nom du modèle est requis ({MaxNameLength} caractères au plus).\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 200,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "(category?.Length ?? 0) > MaxCategoryLength",
+     "replacement": "(category?.Length ?? 0) >= MaxCategoryLength"
+    },
+    {
+     "line": 202,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"La catégorie du modèle dépasse {MaxCategoryLength} caractères.\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 205,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "(subject?.Length ?? 0) > MaxSubjectLength",
+     "replacement": "(subject?.Length ?? 0) >= MaxSubjectLength"
+    },
+    {
+     "line": 207,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"L'objet du modèle dépasse {MaxSubjectLength} caractères.\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 210,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "(body?.Length ?? 0) > MaxBodyLength",
+     "replacement": "(body?.Length ?? 0) >= MaxBodyLength"
+    },
+    {
+     "line": 212,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"Le corps du modèle dépasse {MaxBodyLength} caractères.\"",
+     "replacement": "$\"\""
+    }
+   ]
+  },
+  "src/Api/Controllers/V1/SignatureController.cs": {
+   "counts": {
+    "Ignored": 30,
+    "Survived": 18,
+    "Killed": 34
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 46,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature.GetAll\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 61,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature.GetById\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 66,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 80,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature.GetDefault\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 99,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature.Create\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 111,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "isFirstSignature || dto.IsDefault",
+     "replacement": "isFirstSignature && dto.IsDefault"
+    },
+    {
+     "line": 133,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature.Update\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 139,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 166,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature.Delete\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 171,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 175,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await signatureRepository.DeleteAsync(id, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 188,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature.SetDefault\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 193,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Signature not found\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 197,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await signatureRepository.SetDefaultAsync(id, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 209,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "name.Length > MaxNameLength",
+     "replacement": "name.Length >= MaxNameLength"
+    },
+    {
+     "line": 211,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"Le nom de la signature est requis ({MaxNameLength} caractères au plus).\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 215,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "(htmlContent?.Length ?? 0) > MaxHtmlContentLength",
+     "replacement": "(htmlContent?.Length ?? 0) >= MaxHtmlContentLength"
+    },
+    {
+     "line": 217,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"Le contenu de la signature dépasse {MaxHtmlContentLength} caractères.\"",
+     "replacement": "$\"\""
+    }
+   ]
+  },
+  "src/Api/DependencyInjection.cs": {
+   "counts": {
+    "Ignored": 87,
+    "CompileError": 1
+   },
+   "static": 0,
+   "uncompiled": 1,
+   "survivors": []
+  }
+ }
+}

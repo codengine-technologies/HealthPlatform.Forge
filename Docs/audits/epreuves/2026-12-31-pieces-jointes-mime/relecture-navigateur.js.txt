@@ -1,0 +1,13 @@
+// Relit les corps rendus dans un vrai Chromium : aucun script, aucun chargement distant autre qu'une image <img src>.
+const {chromium}=require('/home/forge/HealthPlatform/Client/Mobile/node_modules/playwright-core');const fs=require('fs');
+(async()=>{const dir=process.argv[2];let corps=[];for(const f of fs.readdirSync(dir))if(f.startsWith('corps-rendus'))corps.push(...JSON.parse(fs.readFileSync(dir+'/'+f)));
+if(process.argv[3])corps=['<img src=x onerror=alert(1)>','<div style="background:url(https://pistage.test/p)">x</div>'];
+const b=await chromium.launch();const n=6;let bad=[],charges={};
+await Promise.all([...Array(n).keys()].map(async w=>{const p=await b.newPage();let cur='',s=0;
+p.on('dialog',d=>{bad.push(['dialog',cur]);d.dismiss()});
+await p.route('**/*',r=>{const t=r.request().resourceType();charges[t]=(charges[t]||0)+1;if(t!=='image'&&r.request().url()!=='http://base.test/')bad.push([t,cur]);else if(t==='image'){imgs.push(r.request().url())}r.request().url()==='http://base.test/'?r.fulfill({contentType:'text/html',body:cur}):r.abort()});
+const imgs=[];
+for(let i=w;i<corps.length;i+=n){cur='<!doctype html><body>'+corps[i];imgs.length=0;await p.goto('http://base.test/',{waitUntil:'load'}).catch(()=>{});
+const srcs=await p.evaluate(()=>[...document.images].map(i=>i.src));
+for(const u of imgs)if(!srcs.includes(u))bad.push(['image hors <img>',u,cur]);}}));
+console.log('corps relus',corps.length,'chargements',charges,'dangers',bad.length,bad.slice(0,4));await b.close()})()

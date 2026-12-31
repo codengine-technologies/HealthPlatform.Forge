@@ -1,0 +1,1300 @@
+{
+ "version": "5.2.0",
+ "secondes": 1350,
+ "cibles": [
+  "src/Application/Services/Implementation/FolderActionPolicy.cs",
+  "src/Application/Services/Implementation/FolderActionService.cs",
+  "src/Application/Services/Implementation/BulkMailActionService.cs:48-225",
+  "src/Application/Services/Implementation/MailHandlingService.cs:131-300",
+  "src/Application/Services/Implementation/EmailFlagService.cs:280-371",
+  "src/Application/Services/Implementation/ImapService.FolderActions.cs",
+  "src/Application/Services/Implementation/ImapService.cs:4214-4345"
+ ],
+ "fichiers": {
+  "src/Application/Services/Implementation/BulkMailActionService.cs": {
+   "counts": {
+    "Ignored": 25,
+    "Survived": 3,
+    "Killed": 36,
+    "CompileError": 1
+   },
+   "static": 0,
+   "uncompiled": 1,
+   "survivors": [
+    {
+     "line": 50,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(request);",
+     "replacement": ";"
+    },
+    {
+     "line": 54,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"Une action groupée porte sur {BulkMailActionRequestDto.MaxItems} messages au plus : affinez la recherche.\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 144,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Action groupée inconnue.\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/EmailFlagService.cs": {
+   "counts": {
+    "Ignored": 58,
+    "CompileError": 1,
+    "Killed": 29,
+    "Survived": 1
+   },
+   "static": 0,
+   "uncompiled": 1,
+   "survivors": [
+    {
+     "line": 358,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "error ?? \"queued for background propagation\"",
+     "replacement": "\"queued for background propagation\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/FolderActionPolicy.cs": {
+   "counts": {
+    "Survived": 2,
+    "Killed": 28,
+    "Ignored": 3,
+    "CompileError": 3,
+    "NoCoverage": 1
+   },
+   "static": 0,
+   "uncompiled": 3,
+   "survivors": [
+    {
+     "line": 10,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "Items.Count + Pending + Assigned + Skipped",
+     "replacement": "Items.Count + Pending + Assigned - Skipped"
+    },
+    {
+     "line": 24,
+     "status": "NoCoverage",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 27,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Action interdite sur ce dossier.\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/FolderActionService.cs": {
+   "counts": {
+    "Killed": 45,
+    "Ignored": 29,
+    "Survived": 58,
+    "NoCoverage": 38,
+    "CompileError": 4
+   },
+   "static": 0,
+   "uncompiled": 4,
+   "survivors": [
+    {
+     "line": 36,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "user.AuthenticationSubject ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 36,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 37,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"folder:{user.MailboxId}:{user.TenantId}:{Convert.ToHexString(subject)}:{undo}:{id}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 42,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "undo ? 1 : 2",
+     "replacement": "(true?1 :2)"
+    },
+    {
+     "line": 42,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "undo ? 1 : 2",
+     "replacement": "(false?1 :2)"
+    },
+    {
+     "line": 46,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await redis.GetDatabase().StringSetAsync(key, JsonSerializer.SerializeToUtf8Bytes(snapshot), lifetime);",
+     "replacement": ";"
+    },
+    {
+     "line": 53,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!user.IsOnlineMode || user.MailboxId == null || string.IsNullOrEmpty(user.AuthenticationSubject)",
+     "replacement": "!user.IsOnlineMode || user.MailboxId == null && string.IsNullOrEmpty(user.AuthenticationSubject)"
+    },
+    {
+     "line": 53,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!user.IsOnlineMode || user.MailboxId == null",
+     "replacement": "!user.IsOnlineMode && user.MailboxId == null"
+    },
+    {
+     "line": 54,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ForbiddenException(\"Connexion à la boîte requise.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 54,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Connexion à la boîte requise.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 56,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ValidationException(\"Le dossier est obligatoire.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 56,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Le dossier est obligatoire.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 58,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "FolderActionPolicy.Check(request.Action, scope.Type, user.MailboxRole);",
+     "replacement": ";"
+    },
+    {
+     "line": 64,
+     "status": "NoCoverage",
+     "mutator": "Object initializer mutation",
+     "original": "new FolderActionRequestDto { FolderPath = folderPath, Action = FolderActionType.MarkHandled }",
+     "replacement": "new FolderActionRequestDto {}"
+    },
+    {
+     "line": 66,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (OrderDescending() to Order())",
+     "original": "scope.Items.Where(t => t.Pending).Select(t => t.Uid).OrderDescending",
+     "replacement": "scope.Items.Where(t => t.Pending).Select(t => t.Uid).Order"
+    },
+    {
+     "line": 74,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "scope.Type == FolderType.Tag",
+     "replacement": "scope.Type != FolderType.Tag"
+    },
+    {
+     "line": 74,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "present.IntersectWith(scope.Items.Select(t => t.Uid));",
+     "replacement": ";"
+    },
+    {
+     "line": 75,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "t.Generation == flags.Generation && (request.Action != FolderActionType.MarkHandled || t.Enriched)",
+     "replacement": "t.Generation == flags.Generation ||\n            (request.Action != FolderActionType.MarkHandled || t.Enriched)"
+    },
+    {
+     "line": 75,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "t.Generation == flags.Generation",
+     "replacement": "t.Generation != flags.Generation"
+    },
+    {
+     "line": 76,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "request.Action != FolderActionType.MarkHandled || t.Enriched",
+     "replacement": "request.Action != FolderActionType.MarkHandled && t.Enriched"
+    },
+    {
+     "line": 76,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "request.Action != FolderActionType.MarkHandled",
+     "replacement": "request.Action == FolderActionType.MarkHandled"
+    },
+    {
+     "line": 77,
+     "status": "Survived",
+     "mutator": "Linq method mutation (Except() to Concat())",
+     "original": "present.Except",
+     "replacement": "present.Concat"
+    },
+    {
+     "line": 79,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await imap.EnrichEmailsAsync(scope.Path, [.. batch], ct);",
+     "replacement": ";"
+    },
+    {
+     "line": 80,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "missing.Length > 0",
+     "replacement": "missing.Length < 0"
+    },
+    {
+     "line": 80,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "missing.Length > 0",
+     "replacement": "missing.Length >= 0"
+    },
+    {
+     "line": 80,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "missing.Length > 0",
+     "replacement": "!(missing.Length > 0)"
+    },
+    {
+     "line": 81,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "t.Generation == flags.Generation && present.Contains(t.Uid)",
+     "replacement": "t.Generation == flags.Generation || present.Contains(t.Uid)"
+    },
+    {
+     "line": 83,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "current.Count != present.Count || (request.Action == FolderActionType.MarkHandled && current.Any(t => !t.Enriched))",
+     "replacement": "current.Count != present.Count && (request.Action == FolderActionType.MarkHandled && current.Any(t => !t.Enriched))"
+    },
+    {
+     "line": 83,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "request.Action == FolderActionType.MarkHandled",
+     "replacement": "request.Action != FolderActionType.MarkHandled"
+    },
+    {
+     "line": 83,
+     "status": "Survived",
+     "mutator": "Linq method mutation (Any() to All())",
+     "original": "current.Any",
+     "replacement": "current.All"
+    },
+    {
+     "line": 84,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ConflictException(\"Synchronisation du dossier en cours. Réessayez.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 84,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Synchronisation du dossier en cours. Réessayez.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 92,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "request.Action != FolderActionType.MarkRead || user.MailboxRole != MailboxRole.Holder",
+     "replacement": "request.Action != FolderActionType.MarkRead && user.MailboxRole != MailboxRole.Holder"
+    },
+    {
+     "line": 92,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "request.Action != FolderActionType.MarkRead",
+     "replacement": "request.Action == FolderActionType.MarkRead"
+    },
+    {
+     "line": 92,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "user.MailboxRole != MailboxRole.Holder",
+     "replacement": "user.MailboxRole == MailboxRole.Holder"
+    },
+    {
+     "line": 93,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!confirm",
+     "replacement": "confirm"
+    },
+    {
+     "line": 96,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "people.Count != 1",
+     "replacement": "people.Count == 1"
+    },
+    {
+     "line": 110,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!raw.HasValue",
+     "replacement": "raw.HasValue"
+    },
+    {
+     "line": 110,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ConflictException(\"Cette action a expiré. Actualisez le dossier.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 110,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Cette action a expiré. Actualisez le dossier.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 113,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!cache.TryGetValue<Snapshot>(key, out var saved) || saved == null || !saved.Take()",
+     "replacement": "!cache.TryGetValue<Snapshot>(key, out var saved) || saved == null && !saved.Take()"
+    },
+    {
+     "line": 113,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!cache.TryGetValue<Snapshot>(key, out var saved) || saved == null",
+     "replacement": "!cache.TryGetValue<Snapshot>(key, out var saved) && saved == null"
+    },
+    {
+     "line": 114,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ConflictException(\"Cette action a expiré. Actualisez le dossier.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 114,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Cette action a expiré. Actualisez le dossier.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 115,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "cache.Remove(key);",
+     "replacement": ";"
+    },
+    {
+     "line": 122,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!t.Read",
+     "replacement": "t.Read"
+    },
+    {
+     "line": 126,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "views[KeyOf(scope.Path, t)].State?.State == MailHandlingStateKind.ToHandle",
+     "replacement": "views[KeyOf(scope.Path, t)].State?.State != MailHandlingStateKind.ToHandle"
+    },
+    {
+     "line": 129,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "k.Value.IsOpen && k.Value.Assignment.AssigneeTenantId != user.TenantId",
+     "replacement": "k.Value.IsOpen || k.Value.Assignment.AssigneeTenantId != user.TenantId"
+    },
+    {
+     "line": 139,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "c.FolderPath != path || !inside.Contains(c.Uid)",
+     "replacement": "c.FolderPath != path && !inside.Contains(c.Uid)"
+    },
+    {
+     "line": 139,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "c.FolderPath != path",
+     "replacement": "c.FolderPath == path"
+    },
+    {
+     "line": 139,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!inside.Contains(c.Uid)",
+     "replacement": "inside.Contains(c.Uid)"
+    },
+    {
+     "line": 147,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ValidationException(\"Prévisualisez le dossier avant de confirmer.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 147,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Prévisualisez le dossier avant de confirmer.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 150,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ConflictException(\"La sélection a changé.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 150,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"La sélection a changé.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "request.Action == FolderActionType.MarkRead ? new FolderPlan(subset) : await PlanAsync(request.Action, current with { Items = subset }, ct)",
+     "replacement": "(true?new FolderPlan(subset)\n:await PlanAsync(request.Action, current with { Items = subset }, ct))"
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "request.Action == FolderActionType.MarkRead ? new FolderPlan(subset) : await PlanAsync(request.Action, current with { Items = subset }, ct)",
+     "replacement": "(false?new FolderPlan(subset)\n:await PlanAsync(request.Action, current with { Items = subset }, ct))"
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "request.Action == FolderActionType.MarkRead",
+     "replacement": "request.Action != FolderActionType.MarkRead"
+    },
+    {
+     "line": 158,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "snapshot.Plan.Pending + live.Pending",
+     "replacement": "snapshot.Plan.Pending - live.Pending"
+    },
+    {
+     "line": 159,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "snapshot.Plan.Assigned + live.Assigned",
+     "replacement": "snapshot.Plan.Assigned - live.Assigned"
+    },
+    {
+     "line": 160,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "snapshot.Plan.Skipped + snapshot.Plan.Items.Count - live.Requested + live.Skipped",
+     "replacement": "snapshot.Plan.Skipped + snapshot.Plan.Items.Count - live.Requested - live.Skipped"
+    },
+    {
+     "line": 167,
+     "status": "NoCoverage",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 170,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "saved.Request.Action == FolderActionType.MarkHandled",
+     "replacement": "saved.Request.Action != FolderActionType.MarkHandled"
+    },
+    {
+     "line": 175,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!outside.Contains(t.Anchor!)",
+     "replacement": "outside.Contains(t.Anchor!)"
+    },
+    {
+     "line": 176,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "views.GetValueOrDefault(KeyOf(current.Path, t))?.State?.At == saved.At",
+     "replacement": "views.GetValueOrDefault(KeyOf(current.Path, t))?.State?.At != saved.At"
+    },
+    {
+     "line": 188,
+     "status": "Survived",
+     "mutator": "UnaryMinusExpression to UnaryPlusExpression mutation",
+     "original": "-(now.Ticks % 10)",
+     "replacement": "+(now.Ticks % 10)"
+    },
+    {
+     "line": 193,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "items.Count > 0",
+     "replacement": "items.Count >= 0"
+    },
+    {
+     "line": 194,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "undo ? expectedAt : null",
+     "replacement": "(false?expectedAt :null)"
+    },
+    {
+     "line": 196,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!undo && request.Action != FolderActionType.Empty && succeeded.Count > 0",
+     "replacement": "!undo && request.Action != FolderActionType.Empty || succeeded.Count > 0"
+    },
+    {
+     "line": 196,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "!undo && request.Action != FolderActionType.Empty && succeeded.Count > 0",
+     "replacement": "!(!undo && request.Action != FolderActionType.Empty && succeeded.Count > 0)"
+    },
+    {
+     "line": 196,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!undo && request.Action != FolderActionType.Empty",
+     "replacement": "!undo || request.Action != FolderActionType.Empty"
+    },
+    {
+     "line": 196,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!undo",
+     "replacement": "undo"
+    },
+    {
+     "line": 196,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "request.Action != FolderActionType.Empty",
+     "replacement": "request.Action == FolderActionType.Empty"
+    },
+    {
+     "line": 196,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "succeeded.Count > 0",
+     "replacement": "succeeded.Count < 0"
+    },
+    {
+     "line": 196,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "succeeded.Count > 0",
+     "replacement": "succeeded.Count >= 0"
+    },
+    {
+     "line": 197,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await SaveAsync(id, true, new Snapshot(request, new FolderPlan(succeeded), at));",
+     "replacement": ";"
+    },
+    {
+     "line": 197,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 212,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "action == FolderActionType.MarkHandled",
+     "replacement": "action != FolderActionType.MarkHandled"
+    },
+    {
+     "line": 214,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await handling.RestoreFolderHandlingAsync(items, expectedAt.Value, HandlingActor.Of(user), at, ct);",
+     "replacement": ";"
+    },
+    {
+     "line": 219,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "action == FolderActionType.MarkHandled",
+     "replacement": "action != FolderActionType.MarkHandled"
+    },
+    {
+     "line": 223,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await handling.SetStateAsync([.. changed.Select(t => t.Anchor!)], MailHandlingStateKind.Handled, MailHandlingGesture.Bulk, HandlingActor.Of(user), at, CancellationToken.None);",
+     "replacement": ";"
+    },
+    {
+     "line": 230,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "reads.Count > 0",
+     "replacement": "reads.Count < 0"
+    },
+    {
+     "line": 230,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "reads.Count > 0",
+     "replacement": "reads.Count >= 0"
+    },
+    {
+     "line": 230,
+     "status": "NoCoverage",
+     "mutator": "Negate expression",
+     "original": "reads.Count > 0",
+     "replacement": "!(reads.Count > 0)"
+    },
+    {
+     "line": 233,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw;",
+     "replacement": ";"
+    },
+    {
+     "line": 236,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "action != FolderActionType.Empty",
+     "replacement": "action == FolderActionType.Empty"
+    },
+    {
+     "line": 240,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await handling.SaveFolderReadAsync([.. changed.Select(t => t.Id)], !undo, CancellationToken.None);",
+     "replacement": ";"
+    },
+    {
+     "line": 240,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!undo",
+     "replacement": "undo"
+    },
+    {
+     "line": 255,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "effect ?? request.Action switch { FolderActionType.Empty => AuditActionType.MailDelete, FolderActionType.MarkRead => original.HasValue ? AuditActionType.MailFlagChange : AuditActionType.MailRead, _ => original.HasValue ? AuditActionType.MailMarkedToHandle : AuditActionType.MailMarkedHandled, }",
+     "replacement": "request.Action switch\n        {\n            FolderActionType.Empty => AuditActionType.MailDelete,\n            FolderActionType.MarkRead => original.HasValue ? AuditActionType.MailFlagChange : AuditActionType.MailRead,\n            _ => original.HasValue ? AuditActionType.MailMarkedToHandle : AuditActionType.MailMarkedHandled,\n        }"
+    },
+    {
+     "line": 258,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "original.HasValue ? AuditActionType.MailFlagChange : AuditActionType.MailRead",
+     "replacement": "(true?AuditActionType.MailFlagChange :AuditActionType.MailRead)"
+    },
+    {
+     "line": 258,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "original.HasValue ? AuditActionType.MailFlagChange : AuditActionType.MailRead",
+     "replacement": "(false?AuditActionType.MailFlagChange :AuditActionType.MailRead)"
+    },
+    {
+     "line": 259,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "original.HasValue ? AuditActionType.MailMarkedToHandle : AuditActionType.MailMarkedHandled",
+     "replacement": "(false?AuditActionType.MailMarkedToHandle :AuditActionType.MailMarkedHandled)"
+    },
+    {
+     "line": 266,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "failed == 0 && changed.Count == requested",
+     "replacement": "failed == 0 || changed.Count == requested"
+    },
+    {
+     "line": 266,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "failed == 0",
+     "replacement": "failed != 0"
+    },
+    {
+     "line": 266,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "changed.Count == requested",
+     "replacement": "changed.Count != requested"
+    },
+    {
+     "line": 269,
+     "status": "Survived",
+     "mutator": "Arithmetic mutation",
+     "original": "requested - changed.Count - failed",
+     "replacement": "requested - changed.Count + failed"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/ImapService.cs": {
+   "counts": {
+    "Ignored": 1661,
+    "CompileError": 55,
+    "Killed": 42,
+    "Survived": 8
+   },
+   "static": 0,
+   "uncompiled": 55,
+   "survivors": [
+    {
+     "line": 4225,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 4235,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await VerifyImapDeletionAsync(sourceFolder, folderPath, uids, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 4239,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await InvalidateFolderListingCacheAsync(folderPath, uids);",
+     "replacement": ";"
+    },
+    {
+     "line": 4263,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "presentUids.Count > 0",
+     "replacement": "presentUids.Count >= 0"
+    },
+    {
+     "line": 4284,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await VerifyImapDeletionAsync(sourceFolder, folderPath, uids, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 4288,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await InvalidateFolderListingCacheAsync(folderPath, uids);",
+     "replacement": ";"
+    },
+    {
+     "line": 4289,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await InvalidateFolderListingCacheAsync(trashFolder.FullName, uids: null);",
+     "replacement": ";"
+    },
+    {
+     "line": 4316,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/ImapService.FolderActions.cs": {
+   "counts": {
+    "Ignored": 18,
+    "NoCoverage": 19,
+    "Survived": 28,
+    "Killed": 9,
+    "CompileError": 2
+   },
+   "static": 0,
+   "uncompiled": 2,
+   "survivors": [
+    {
+     "line": 18,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"FolderPreview\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 20,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!connection.IsSuccess",
+     "replacement": "connection.IsSuccess"
+    },
+    {
+     "line": 20,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new UnavailableException(\"Messagerie indisponible.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 20,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Messagerie indisponible.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 22,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Dossier introuvable.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 23,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await folder.OpenAsync(FolderAccess.ReadOnly, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 26,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "folder.Count == 0",
+     "replacement": "folder.Count != 0"
+    },
+    {
+     "line": 27,
+     "status": "NoCoverage",
+     "mutator": "UnaryMinusExpression to UnaryPlusExpression mutation",
+     "original": "-1",
+     "replacement": "+1"
+    },
+    {
+     "line": 28,
+     "status": "NoCoverage",
+     "mutator": "Bitwise mutation",
+     "original": "MessageSummaryItems.UniqueId | MessageSummaryItems.Flags",
+     "replacement": "MessageSummaryItems.UniqueId & MessageSummaryItems.Flags"
+    },
+    {
+     "line": 29,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "s.UniqueId.IsValid && s.Flags.HasValue",
+     "replacement": "s.UniqueId.IsValid || s.Flags.HasValue"
+    },
+    {
+     "line": 31,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "seen.Count != folder.Count",
+     "replacement": "seen.Count == folder.Count"
+    },
+    {
+     "line": 32,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ConflictException(\"Le dossier a changé. Actualisez la liste.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 32,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Le dossier a changé. Actualisez la liste.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await folder.CloseAsync(false, CancellationToken.None);",
+     "replacement": ";"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 45,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"FolderAction\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 47,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new UnavailableException(\"Messagerie indisponible.\");",
+     "replacement": ";"
+    },
+    {
+     "line": 47,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Messagerie indisponible.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 49,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"Dossier introuvable.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 50,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "FolderActionPolicy.Check(action, ImapHelper.GetFolderType(folder), userContextInfo.MailboxRole);",
+     "replacement": ";"
+    },
+    {
+     "line": 51,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.OpenAsync(FolderAccess.ReadWrite, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 56,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Le dossier a changé. Actualisez la liste.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 59,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "action == FolderActionType.MarkRead",
+     "replacement": "action != FolderActionType.MarkRead"
+    },
+    {
+     "line": 60,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "undo ? SearchQuery.Seen : SearchQuery.NotSeen",
+     "replacement": "(true?SearchQuery.Seen :SearchQuery.NotSeen)"
+    },
+    {
+     "line": 60,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "undo ? SearchQuery.Seen : SearchQuery.NotSeen",
+     "replacement": "(false?SearchQuery.Seen :SearchQuery.NotSeen)"
+    },
+    {
+     "line": 66,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "action == FolderActionType.MarkHandled",
+     "replacement": "action != FolderActionType.MarkHandled"
+    },
+    {
+     "line": 70,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "unread.Count > 0",
+     "replacement": "unread.Count < 0"
+    },
+    {
+     "line": 70,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "unread.Count > 0",
+     "replacement": "unread.Count >= 0"
+    },
+    {
+     "line": 70,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "unread.Count > 0",
+     "replacement": "!(unread.Count > 0)"
+    },
+    {
+     "line": 71,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.AddFlagsAsync(unread, MessageFlags.Seen, true, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 71,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 73,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "action == FolderActionType.Empty",
+     "replacement": "action != FolderActionType.Empty"
+    },
+    {
+     "line": 75,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.AddFlagsAsync(found, MessageFlags.Deleted, true, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 75,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 76,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.ExpungeAsync(found, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 78,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "undo",
+     "replacement": "!(undo)"
+    },
+    {
+     "line": 79,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.RemoveFlagsAsync(found, MessageFlags.Seen, true, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 79,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 81,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 84,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await ReconcileFolderAsync(path, action, changed);",
+     "replacement": ";"
+    },
+    {
+     "line": 92,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.CloseAsync(false, CancellationToken.None);",
+     "replacement": ";"
+    },
+    {
+     "line": 92,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 94,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "ex is IOException or MailKit.ProtocolException or MailKit.ServiceNotConnectedException",
+     "replacement": "ex is not IOException or MailKit.ProtocolException or MailKit.ServiceNotConnectedException"
+    },
+    {
+     "line": 110,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await InvalidateFolderListingCacheAsync(path, null);",
+     "replacement": ";"
+    },
+    {
+     "line": 113,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "action == FolderActionType.Empty",
+     "replacement": "action != FolderActionType.Empty"
+    },
+    {
+     "line": 113,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await PurgeVanishedMailsAsync(path, batch);",
+     "replacement": ";"
+    },
+    {
+     "line": 114,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await Task.WhenAll(batch.Select(uid => EvictMailCachesAsync(path, uid)));",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/MailHandlingService.cs": {
+   "counts": {
+    "Ignored": 153,
+    "CompileError": 19,
+    "Killed": 31,
+    "NoCoverage": 9,
+    "Survived": 4
+   },
+   "static": 0,
+   "uncompiled": 19,
+   "survivors": [
+    {
+     "line": 149,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return null; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 153,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "uids.Count == 0 ? [] : await handling.GetTargetsAsync(MailHandlingDefaults.InboxFolderPath, uids, cancellationToken)",
+     "replacement": "(false?[]\n:await handling.GetTargetsAsync(MailHandlingDefaults.InboxFolderPath, uids, cancellationToken))"
+    },
+    {
+     "line": 156,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 230,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "target is null",
+     "replacement": "target is not null"
+    },
+    {
+     "line": 230,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "gesture == MailHandlingGesture.BiologyResolved && target.HasPendingBiology",
+     "replacement": "gesture == MailHandlingGesture.BiologyResolved || target.HasPendingBiology"
+    },
+    {
+     "line": 235,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await HandleAsync([target], gesture, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 250,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "t.MessageId is not null",
+     "replacement": "t.MessageId is null"
+    },
+    {
+     "line": 253,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Except() to Concat())",
+     "original": "targets.Except",
+     "replacement": "targets.Concat"
+    },
+    {
+     "line": 255,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await handling.ClearHandledAsync([.. toClear.Select(t => t.MessageId!)], cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 256,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await handling.SetStateAsync( [.. toPutBack.Select(t => t.MessageId!)], MailHandlingStateKind.ToHandle, null, Actor(), Now(), cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 258,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "targets.ForEach(t => Trace(AuditActionType.MailMarkedToHandle, t, null, \"undo\"));",
+     "replacement": ";"
+    },
+    {
+     "line": 258,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"undo\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 259,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await PublishAsync(targets, cancellationToken);",
+     "replacement": ";"
+    }
+   ]
+  }
+ }
+}

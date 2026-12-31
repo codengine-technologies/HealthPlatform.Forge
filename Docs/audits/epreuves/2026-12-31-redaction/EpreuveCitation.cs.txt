@@ -1,0 +1,150 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
+using HealthPlatform.Dtos.Mss;
+using mss.mail.application.Helpers;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Repository;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Épreuve « redaction » du 2026-12-31, règle R3 : ce qu'une réponse cite. Le message auquel on répond est écrit dans la
+/// forme de sept logiciels ; il passe par l'assainisseur, la lecture, le découpage et la composition de production.
+/// </summary>
+public sealed partial class EpreuveCitation
+{
+    private static readonly string[] Phrases =
+    [
+        "Merci, je préviens la patiente", "Le bilan est normal", "Je propose un contrôle dans trois mois", "La ferritine reste basse",
+        "Pouvez-vous me donner votre avis ?", "Le traitement est bien toléré", "L'échographie est rassurante", "Reprise à J+2",
+    ];
+
+    private sealed record Ligne(string Nature, string Texte, bool Tableau = false);
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Blancs();
+
+    private static string Plat(string s) => Blancs().Replace(s.Replace('\u00A0', ' '), " ").Trim();
+
+    private static string Coder(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
+    private static Ligne Simple(Cas c) => new("simple", $"{c.Parmi(Phrases)} (réf {c.Hasard.Next(100_000, 999_999)})");
+
+    // Les lignes d'un médecin qui ressemblent à une citation sans en être une.
+    private static Ligne Particuliere(Cas c)
+    {
+        var r = $"(réf {c.Hasard.Next(100_000, 999_999)})";
+        return c.Parmi(
+            new Ligne("phrase « a écrit : »", $"Le patient {r} a écrit :"),
+            new Ligne("phrase datée « a écrit : »", $"Le 12/11/2026, le patient {r} a écrit :"),
+            new Ligne("ligne « De : »", $"De : 10 mg à 5 mg par jour {r}"),
+            new Ligne("ligne « Objet : »", $"Objet : suite du bilan {r}"),
+            new Ligne("ligne en chevron", $"> 300 µg/L de ferritine {r}"),
+            new Ligne("ligne inférieur", $"TSH < 0,4 & CRP > 5 {r}"),
+            new Ligne("ligne de tirets", $"-- urgent {r}"),
+            new Ligne("tableau", $"Potassium 4,1 {r}", Tableau: true));
+    }
+
+    private static string Affiche(string? html)
+    {
+        var texte = new StringBuilder();
+        void Parcourir(AngleSharp.Dom.INode n)
+        {
+            if (n is AngleSharp.Dom.IText t) { texte.Append(t.Data); }
+            foreach (var e in n.ChildNodes) { Parcourir(e); }
+            if (n is AngleSharp.Dom.IElement { LocalName: not ("b" or "span" or "a") }) { texte.Append(' '); }
+        }
+        Parcourir(new HtmlParser().ParseDocument(html ?? "").Body!);
+        return Plat(texte.ToString());
+    }
+
+    private static string Html(IEnumerable<Ligne> lignes, string balise, string ferme = "") => string.Concat(lignes.Select(l => l.Tableau
+        ? $"<table><tr><td>{Coder(l.Texte)}</td></tr></table>" : $"<{balise}>{Coder(l.Texte)}{ferme}</{balise}>"));
+
+    /// <summary>La réponse d'un confrère : son texte, puis l'historique dans la forme de son logiciel.</summary>
+    private static (string? Texte, string? Html) Ecrire(string logiciel, List<Ligne> propre, List<Ligne> dessous, List<Ligne> historique)
+    {
+        const string Qui = "Dr Alice MARTIN", Quand = "16/11/2026 à 09:00", Adresse = "a.martin@corpus.test";
+        string Bas(string balise) => Html(dessous, balise);
+        switch (logiciel)
+        {
+            case "Thunderbird texte":
+                return (string.Join('\n', propre.Select(l => l.Texte)) + $"\n\nLe {Quand}, {Qui} a écrit :\n" + string.Join('\n', historique.Select(l => "> " + l.Texte))
+                    + (dessous.Count > 0 ? "\n\n" + string.Join('\n', dessous.Select(l => l.Texte)) : ""), null);
+            case "Outlook texte":
+                return (string.Join('\n', propre.Select(l => l.Texte)) + $"\n\nDe : {Qui} <{Adresse}>\nEnvoyé : lundi 16 novembre 2026 09:00\nÀ : Cabinet\nObjet : Bilan\n\n"
+                    + string.Join('\n', historique.Select(l => l.Texte)) + (dessous.Count > 0 ? "\n\n" + string.Join('\n', dessous.Select(l => l.Texte)) : ""), null);
+            case "Outlook":
+                return (null, "<div class=\"WordSection1\">" + Html(propre, "p", "<o:p></o:p>") + "<p><o:p>&nbsp;</o:p></p><div style=\"border-top:solid #E1E1E1 1.0pt\"><p>"
+                    + $"<b>De :</b> {Qui} &lt;{Adresse}&gt;<br><b>Envoyé :</b> lundi 16 novembre 2026 09:00<br><b>À :</b> Cabinet<br><b>Objet :</b> Bilan</p></div>" + Html(historique, "p") + Bas("p") + "</div>");
+            case "Gmail":
+                return (null, $"<div dir=\"ltr\">{Html(propre, "div")}</div><br><div class=\"gmail_quote\"><div class=\"gmail_attr\">Le lun. 16 nov. 2026 à 09:00, {Qui} &lt;<a href=\"mailto:{Adresse}\">{Adresse}</a>&gt; a écrit&nbsp;:<br></div><blockquote class=\"gmail_quote\">{Html(historique, "div")}</blockquote></div>{Bas("div")}");
+            case "Apple Mail":
+                return (null, $"{Html(propre, "div")}<div><br><blockquote type=\"cite\"><div>Le 16 nov. 2026 à 09:00, {Qui} &lt;{Adresse}&gt; a écrit :</div><br><div>{Html(historique, "div")}</div></blockquote></div>{Bas("div")}");
+            case "plateforme web":
+                return (null, $"{Html(propre, "p")}<p></p><div data-mss-role=\"signature\"><p>Dr Bernard Dupont</p></div><p>Le {Quand}, {Qui} &lt;{Adresse}&gt; a écrit :</p><blockquote>{Html(historique, "p")}</blockquote>{Bas("p")}");
+            default:
+                return (null, $"{Html(propre, "div")}<!-- signature --><br/><p>Dr Bernard Dupont</p><!-- /signature --><br><br><blockquote style=\"color:#555\">Le {Quand}, {Qui} a écrit :<br>{Html(historique, "div")}</blockquote>{Bas("div")}");
+        }
+    }
+
+    [Fact]
+    public void Citer_le_texte_propre()
+    {
+        var assainisseur = new HtmlBodySanitizer();
+        new Epreuve("redaction-citation").Jouer(cas =>
+        {
+            var logiciel = cas.Parmi("Thunderbird texte", "Outlook texte", "Outlook", "Gmail", "Apple Mail", "plateforme web", "plateforme mobile");
+            List<Ligne> historique = [.. Enumerable.Range(0, cas.Hasard.Next(1, 4)).Select(_ => Simple(cas))];
+            List<Ligne> propre = [.. Enumerable.Range(0, cas.Hasard.Next(1, 4)).Select(_ => Simple(cas))];
+            List<Ligne> dessous = [];
+            var nature = "texte ordinaire";
+            switch (cas.Hasard.Next(4))
+            {
+                case 0:
+                    var p = Particuliere(cas);
+                    nature = p.Nature;
+                    propre.Insert(cas.Hasard.Next(propre.Count + 1), p);
+                    break;
+                case 1:
+                    nature = "réponse écrite sous la citation";
+                    dessous.Add(Simple(cas));
+                    break;
+            }
+
+            var (texte, html) = Ecrire(logiciel, propre, dessous, historique);
+            cas.Raconter($"{logiciel}, {nature} : {texte ?? html}");
+            html = html is null ? null : assainisseur.Sanitize(html);
+            var parent = ConversationText.Read(string.Join('\n', historique.Select(l => l.Texte)), null).Text;
+            var citation = ReplyQuotes.Of(ConversationText.Read(texte, html), parent);
+            var dernier = new ConversationMail("dernier@essai.test", "INBOX", 7, "RE: Bilan", new MailAddressDto { Address = "moreau@essai.test", Name = "Dr Moreau" },
+                null, null, new DateTime(2026, 11, 16, 9, 30, 0, DateTimeKind.Unspecified), true, null, null, IsReport: false, InSentFolder: false, HasContent: true, texte, html, [], [], []);
+            var coche = cas.Hasard.Next(5) != 0;
+            var mail = ConversationReplyComposer.Compose(new ConversationReplyInput(dernier, "Bilan", "Bien reçu.", [new MailAddressDto { Address = "moreau@essai.test" }], [], "<p>Dr Test</p>", "cabinet@essai.test", coche ? citation : null));
+            string vu = Affiche(mail.Content!.BodyHtml), simple = Plat(string.Join(' ', mail.Content.Body!.Split('\n').Select(l => l.StartsWith("> ", StringComparison.Ordinal) ? l[2..] : l)));
+            var siennes = propre.Concat(dessous).Select(l => Plat(l.Texte)).ToList();
+            if (!coche)
+            {
+                cas.Verifier("R3", !siennes.Concat(historique.Select(l => Plat(l.Texte))).Any(t => vu.Contains(t, StringComparison.Ordinal) || simple.Contains(t, StringComparison.Ordinal)),
+                    "décoché, l'original part quand même", () => vu);
+                return;
+            }
+
+            // Le texte propre commence par « > » : la version texte le rend sans son chevron, l'œil le lit pareil.
+            var perdu = siennes.FirstOrDefault(t => !vu.Contains(t, StringComparison.Ordinal) || !simple.Contains(t.TrimStart('>', ' '), StringComparison.Ordinal));
+            cas.Verifier("R3", perdu is null, $"texte propre perdu, {nature}, {logiciel}", () => $"« {perdu} » absent ; entier={citation.IsWholeMessage} ; cité « {citation.Text} »");
+            if (!citation.IsWholeMessage)
+            {
+                var fuite = historique.Select(l => Plat(l.Texte)).FirstOrDefault(t => vu.Contains(t, StringComparison.Ordinal) || simple.Contains(t, StringComparison.Ordinal));
+                cas.Verifier("R3", fuite is null, $"historique recité, {nature}, {logiciel}", () => $"« {fuite} » dans « {citation.Text} »");
+            }
+            else
+            {
+                // Le message entier est la réponse au doute ; sur un texte ordinaire il n'y a pas de doute.
+                cas.Verifier("R3", nature != "texte ordinaire", $"message entier sans raison de douter, {logiciel}", () => $"cité « {citation.Text} »");
+            }
+        });
+    }
+}

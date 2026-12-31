@@ -1,0 +1,125 @@
+using System.Net.Http.Json;
+using System.Text;
+using HealthPlatform.Dtos.Mss;
+using MimeKit;
+using mss.mail.Domain.Entities.TenantDb;
+using mss.mail.integration.tests.LoadTest;
+using mss.mail.testing.shared;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Ce qu'aucun test existant ne garde (S2, S5, S8 et S10 le sont déjà : ici en renfort). Même montage que l'épreuve : vraies routes, vraie base, vrai Redis, message relu
+/// chez le destinataire. Chaque test est vert sur le code sain, rouge sur le défaut nommé dans son nom.
+/// </summary>
+public sealed partial class EpreuveRedaction
+{
+    private static string Dest() => $"ajoute-{Guid.NewGuid():N}@{LoadTestPlanGenerator.DefaultDomain}";
+
+    private static MailDto Message(Boite b, string a, string objet, string html, params AttachmentDto[] pieces) => new()
+    {
+        FolderPath = "Sent", Subject = objet, From = new MailAddressDto { Address = b.Adresse }, To = [new() { Address = a }], Attachments = [.. pieces],
+        Content = new MailContentDto { FolderPath = "Sent", Body = "Bonjour", BodyHtml = html },
+    };
+
+    private async Task<MimeMessage> EnvoyerBrouillonAsync(Boite b, string a, Action<SaveDraftDto> forme)
+    {
+        var d = new SaveDraftDto { DraftId = Guid.NewGuid(), Subject = "Objet " + a[..20], To = [new() { Address = a }], Body = "Version texte", BodyHtml = "<p>Version mise en forme</p>" };
+        forme(d);
+        (await b.Http.PostAsJsonAsync("/api/v1/mail/drafts", d, Ct)).EnsureSuccessStatusCode();
+        (await b.Http.PostAsync($"/api/v1/mail/drafts/{d.DraftId}/send", JsonContent.Create<SaveDraftDto?>(null), Ct)).EnsureSuccessStatusCode();
+        return Assert.IsType<MimeMessage>(await RecevoirAsync(a, d.Subject));
+    }
+
+    private static Personne Nouvelle() => new("Neuve", $"98{Random.Shared.Next(1_000_000, 9_999_999)}", MailboxRole.Delegate, null, null);
+
+    [Fact]
+    public async Task Ajoute_S1_S2_S3_un_brouillon_envoye_garde_sa_copie_son_fil_et_sa_version_texte()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.SansSignature;
+        var a = Dest();
+        var recu = await EnvoyerBrouillonAsync(b, a, d => { d.Cc = [new() { Address = "copie-" + a }]; d.InReplyTo = "<origine-ajoute@essai.test>"; });
+        Assert.Multiple(
+            () => Assert.Equal("copie-" + a, Assert.Single(recu.Cc.Mailboxes).Address),
+            () => Assert.Equal("origine-ajoute@essai.test", recu.InReplyTo),
+            () => Assert.Equal("Version texte", recu.TextBody?.Trim()));
+    }
+
+    [Fact]
+    public async Task Ajoute_S4_un_brouillon_rouvert_garde_ses_destinataires_en_copie()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.SansSignature;
+        var id = Guid.NewGuid();
+        (await b.Http.PostAsJsonAsync("/api/v1/mail/drafts", new SaveDraftDto { DraftId = id, Subject = "Copie", BodyHtml = "<p>x</p>", To = [new() { Address = Dest() }], Cc = [new() { Address = "copie@essai.test" }] }, Ct)).EnsureSuccessStatusCode();
+        Assert.Equal("copie@essai.test", Assert.Single((await LireAsync(b, id)).Cc).Address);
+    }
+
+    [Fact]
+    public async Task Ajoute_S5_sans_signature_enregistree_la_signature_d_une_autre_personne_ne_sert_pas()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.SansSignature;
+        var a = Dest();
+        (await b.Http.PostAsJsonAsync("/api/v1/mail/sendmail", Message(b, a, "Sans signature", "<p>Bonjour</p>"), Ct)).EnsureSuccessStatusCode();
+        Assert.Equal("Bonjour", Affiche((await RecevoirAsync(a, "Sans signature"))!.HtmlBody));
+    }
+
+    [Fact]
+    public async Task Ajoute_S6_la_premiere_signature_devient_celle_par_defaut()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = Nouvelle();
+        (await CreerSignatureAsync(b, "Première", "<p>Dr Neuve</p>", false)).EnsureSuccessStatusCode();
+        Assert.True(Assert.Single(await SignaturesAsync(b)).IsDefault);
+    }
+
+    [Fact]
+    public async Task Ajoute_S7_une_signature_modifiee_est_relue_modifiee()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = Nouvelle();
+        (await CreerSignatureAsync(b, "Avant", "<p>Avant</p>", true)).EnsureSuccessStatusCode();
+        var id = Assert.Single(await SignaturesAsync(b)).Id;
+        (await b.Http.PutAsJsonAsync($"/api/v1/Signature/{id}", new UpdateMailSignatureDto { Name = "Après", HtmlContent = "<p>Après</p>", IsDefault = true }, Ct)).EnsureSuccessStatusCode();
+        var lue = Assert.Single(await SignaturesAsync(b));
+        Assert.Equal(("Après", "<p>Après</p>"), (lue.Name, lue.HtmlContent));
+    }
+
+    [Fact]
+    public async Task Ajoute_S8_une_signature_supprimee_ne_revient_pas()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = Nouvelle();
+        (await CreerSignatureAsync(b, "À supprimer", "<p>x</p>", true)).EnsureSuccessStatusCode();
+        (await b.Http.DeleteAsync($"/api/v1/Signature/{Assert.Single(await SignaturesAsync(b)).Id}", Ct)).EnsureSuccessStatusCode();
+        Assert.Empty(await SignaturesAsync(b));
+    }
+
+    [Fact]
+    public async Task Ajoute_S9_la_citation_nomme_un_confrere_sans_nom_affiche_par_son_adresse()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.SansSignature;
+        var a = Dest();
+        var m = new MimeMessage { MessageId = $"ajoute-{Guid.NewGuid():N}@essai.test", Subject = "Sans nom", Date = DateTimeOffset.UtcNow.AddHours(-1), Body = new TextPart("plain") { Text = "Avis demandé." } };
+        m.From.Add(MailboxAddress.Parse(a));
+        m.To.Add(MailboxAddress.Parse(b.Adresse));
+        await b.DeposerAsync(m);
+        (await b.Http.PostAsJsonAsync($"/api/v1/mail/conversation/{Uri.EscapeDataString(m.MessageId)}/reply", new ConversationReplyRequestDto { Text = "Merci.", IncludeOriginal = true }, Ct)).EnsureSuccessStatusCode();
+        Assert.Contains($"{a} a écrit :", (await RecevoirAsync(a, "RE: Sans nom"))!.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Ajoute_S10_un_modele_garde_son_objet_et_sa_categorie()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.Titulaire;
+        var nom = $"Modèle {Guid.NewGuid():N}";
+        (await b.Http.PostAsJsonAsync("/api/v1/MailTemplate", new CreateMailTemplateDto { Name = nom, Category = "Suivi", Subject = "Votre bilan", Body = "<p>x</p>" }, Ct)).EnsureSuccessStatusCode();
+        var lu = Assert.Single((await b.Http.GetFromJsonAsync<List<MailTemplateDto>>("/api/v1/MailTemplate", Ct))!, t => t.Name == nom);
+        Assert.Equal(("Votre bilan", "Suivi"), (lu.Subject, lu.Category));
+    }
+}
