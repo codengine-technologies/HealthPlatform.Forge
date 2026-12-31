@@ -1,0 +1,639 @@
+{
+ "version": "5.2.0",
+ "secondes": 1440,
+ "cibles": [
+  "src/Application/Services/Implementation/ImapService.cs:3877-4110",
+  "src/Application/Services/Implementation/ImapFolderService.cs:354-590",
+  "src/Application/Services/Implementation/ImapFolderService.cs:618-745",
+  "src/Application/Helpers/ImapMoveHelper.cs:66-98",
+  "src/Application/Services/Implementation/PendingActionService.cs:68-155",
+  "src/Application/Services/Implementation/FlagPropagationService.cs:89-160",
+  "src/Application/Services/Implementation/FlagPropagationService.cs:210-263",
+  "src/Application/Services/Implementation/SentArchiveService.cs:48-101",
+  "src/Application/Services/Implementation/MdnService.cs:58-122",
+  "src/Application/Errors/DatabaseAvailability.cs:36-53",
+  "src/Application/Session/MailServerOutage.cs:20-63",
+  "src/Application/Services/Implementation/SmtpService.cs:131-198"
+ ],
+ "fichiers": {
+  "src/Application/Errors/DatabaseAvailability.cs": {
+   "counts": {
+    "Ignored": 3,
+    "Killed": 6,
+    "CompileError": 1
+   },
+   "static": 0,
+   "uncompiled": 1,
+   "survivors": []
+  },
+  "src/Application/Helpers/ImapMoveHelper.cs": {
+   "counts": {
+    "CompileError": 1,
+    "Ignored": 24,
+    "Killed": 6,
+    "Survived": 1
+   },
+   "static": 0,
+   "uncompiled": 1,
+   "survivors": [
+    {
+     "line": 90,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/FlagPropagationService.cs": {
+   "counts": {
+    "Ignored": 67,
+    "Killed": 15,
+    "Survived": 1
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 143,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"flag-propagate\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/ImapFolderService.cs": {
+   "counts": {
+    "Ignored": 277,
+    "CompileError": 20,
+    "Killed": 94,
+    "NoCoverage": 1,
+    "Survived": 28
+   },
+   "static": 0,
+   "uncompiled": 20,
+   "survivors": [
+    {
+     "line": 357,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return Result<FolderDto>.Invalid(new ValidationError(InvalidFolderName)); }",
+     "replacement": "{}"
+    },
+    {
+     "line": 361,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"CreateFolder\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 362,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "activity.SetUserEmail(userContextInfo.Email);",
+     "replacement": ";"
+    },
+    {
+     "line": 365,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"CreateFolder:{name}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 401,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "newFolder.Id ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 405,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "parentFolder.FullName ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 437,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"RenameFolder\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 438,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "activity.SetUserEmail(userContextInfo.Email);",
+     "replacement": ";"
+    },
+    {
+     "line": 441,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"RenameFolder:{path}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 481,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "folder.Id ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 482,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "folder.Name ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 485,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "folder.ParentFolder?.FullName ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 516,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"DeleteFolder\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 517,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "activity.SetUserEmail(userContextInfo.Email);",
+     "replacement": ";"
+    },
+    {
+     "line": 520,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"DeleteFolder:{path}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 544,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.OpenAsync(FolderAccess.ReadWrite, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 555,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await folder.CloseAsync(false, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 555,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 562,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await cacheService.RemoveAsync(cacheKey, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 565,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 573,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 579,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 620,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"MoveEmail\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 621,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "activity.SetUserEmail(userContextInfo.Email);",
+     "replacement": ";"
+    },
+    {
+     "line": 624,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"MoveEmail:{sourcePath}->{targetPath}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 636,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await sourceFolder.OpenAsync(FolderAccess.ReadWrite, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 709,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"{sourcePath} -> {targetPath}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 724,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "map?.Select(u => (int)u.Value.Id).ToArray() ?? []",
+     "replacement": "map?.Select(u => (int)u.Value.Id).ToArray()"
+    },
+    {
+     "line": 725,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "> 0",
+     "replacement": "< 0"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/ImapService.cs": {
+   "counts": {
+    "Ignored": 1636,
+    "CompileError": 55,
+    "Survived": 18,
+    "Killed": 54,
+    "NoCoverage": 3
+   },
+   "static": 0,
+   "uncompiled": 55,
+   "survivors": [
+    {
+     "line": 3880,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"DeleteEmail:{folderPath}:{uid}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 3888,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ return connectResult.PropagateFailure(ConnectionFailed); }",
+     "replacement": "{}"
+    },
+    {
+     "line": 3955,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 3968,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "sourceFolder.IsOpen",
+     "replacement": "!(sourceFolder.IsOpen)"
+    },
+    {
+     "line": 3968,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await sourceFolder.CloseAsync(false, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 3968,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 3972,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await VerifyImapDeletionAsync(sourceFolder, folderPath, new[] { uid }, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 4012,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await sourceFolder.OpenAsync(FolderAccess.ReadWrite, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 4027,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await ForgetFolderTreeAsync();",
+     "replacement": ";"
+    },
+    {
+     "line": 4028,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "sourceFolder.IsOpen",
+     "replacement": "!(sourceFolder.IsOpen)"
+    },
+    {
+     "line": 4028,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await sourceFolder.CloseAsync(false, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 4028,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 4041,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await InvalidateFolderListingCacheAsync(folderPath, [uid]);",
+     "replacement": ";"
+    },
+    {
+     "line": 4042,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await InvalidateFolderListingCacheAsync(trashFolder.FullName, uids: null);",
+     "replacement": ";"
+    },
+    {
+     "line": 4049,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 4055,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "mail?.To != null ? string.Join(\";\", mail.To.Select(r => r.Address)) : null",
+     "replacement": "(false?string.Join(\";\", mail.To.Select(r => r.Address)) :null)"
+    },
+    {
+     "line": 4055,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\";\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 4093,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"STORE {uid} +FLAGS (\\\\Deleted); EXPUNGE (no Trash copy — FETCH failed)\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 4096,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "movePath == ImapMovePath.CopyFallback ? $\"COPY {uid} Trash; STORE +FLAGS (\\\\Deleted); EXPUNGE (MOVE rejected — COPY fallback)\" : $\"MOVE {uid} Trash; STORE +FLAGS (\\\\Deleted)\"",
+     "replacement": "(true?$\"COPY {uid} Trash; STORE +FLAGS (\\\\Deleted); EXPUNGE (MOVE rejected — COPY fallback)\"\n:$\"MOVE {uid} Trash; STORE +FLAGS (\\\\Deleted)\")"
+    },
+    {
+     "line": 4098,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"MOVE {uid} Trash; STORE +FLAGS (\\\\Deleted)\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 4110,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"OK deleted without Trash copy\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/MdnService.cs": {
+   "counts": {
+    "Ignored": 148,
+    "Killed": 19,
+    "Survived": 3,
+    "CompileError": 9
+   },
+   "static": 0,
+   "uncompiled": 9,
+   "survivors": [
+    {
+     "line": 93,
+     "status": "Survived",
+     "mutator": "Linq method mutation (First() to FirstOrDefault())",
+     "original": "mdn.From.Mailboxes.First",
+     "replacement": "mdn.From.Mailboxes.FirstOrDefault"
+    },
+    {
+     "line": 107,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "sw.Stop();",
+     "replacement": ";"
+    },
+    {
+     "line": 117,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"OK MDN sent\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/PendingActionService.cs": {
+   "counts": {
+    "Ignored": 145,
+    "Killed": 25,
+    "Survived": 3,
+    "CompileError": 9
+   },
+   "static": 0,
+   "uncompiled": 9,
+   "survivors": [
+    {
+     "line": 148,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "await pendingActionRepository.CancelInFlightAsync(folderPath, mailUid, oppositeActionType) > 0",
+     "replacement": "await pendingActionRepository.CancelInFlightAsync(folderPath, mailUid, oppositeActionType) < 0"
+    },
+    {
+     "line": 148,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "await pendingActionRepository.CancelInFlightAsync(folderPath, mailUid, oppositeActionType) > 0",
+     "replacement": "await pendingActionRepository.CancelInFlightAsync(folderPath, mailUid, oppositeActionType) >= 0"
+    },
+    {
+     "line": 148,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "await pendingActionRepository.CancelInFlightAsync(folderPath, mailUid, oppositeActionType) > 0",
+     "replacement": "!(await pendingActionRepository.CancelInFlightAsync(folderPath, mailUid, oppositeActionType) > 0)"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/SentArchiveService.cs": {
+   "counts": {
+    "Ignored": 16,
+    "Killed": 12,
+    "Survived": 10
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 60,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "timer.Stop();",
+     "replacement": ";"
+    },
+    {
+     "line": 71,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "attempt == 1 ? \"success\" : \"retried\"",
+     "replacement": "(false?\"success\" :\"retried\")"
+    },
+    {
+     "line": 71,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"success\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 79,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "attempt < MaxAttempts",
+     "replacement": "attempt > MaxAttempts"
+    },
+    {
+     "line": 79,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "attempt < MaxAttempts",
+     "replacement": "attempt <= MaxAttempts"
+    },
+    {
+     "line": 79,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "attempt < MaxAttempts",
+     "replacement": "!(attempt < MaxAttempts)"
+    },
+    {
+     "line": 83,
+     "status": "Survived",
+     "mutator": "Linq method mutation (Min() to Max())",
+     "original": "Math.Min",
+     "replacement": "Math.Max"
+    },
+    {
+     "line": 89,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await Task.Delay(delay, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 95,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "MailProcessingMetrics.RecordSendArchiveOutcome(\"failed\");",
+     "replacement": ";"
+    },
+    {
+     "line": 95,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"failed\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/SmtpService.cs": {
+   "counts": {
+    "Ignored": 232,
+    "CompileError": 3,
+    "Killed": 5,
+    "Survived": 4
+   },
+   "static": 0,
+   "uncompiled": 3,
+   "survivors": [
+    {
+     "line": 154,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\",\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 154,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "mailDto.To?.Select(x => x.Address) ?? []",
+     "replacement": "[]"
+    },
+    {
+     "line": 154,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "mailDto.To?.Select(x => x.Address) ?? []",
+     "replacement": "mailDto.To?.Select(x => x.Address)"
+    },
+    {
+     "line": 192,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "sw.Stop();",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Application/Session/MailServerOutage.cs": {
+   "counts": {
+    "Killed": 2,
+    "CompileError": 2
+   },
+   "static": 0,
+   "uncompiled": 2,
+   "survivors": []
+  }
+ }
+}

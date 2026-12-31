@@ -1,0 +1,61 @@
+// TESTS ROUGES sur le code actuel (api-mail e81b534d). Se pose dans mss.mail.integration.tests.
+// Constat prouvé : l'« Observation hors règles » du rapport. Elle n'a pas de numéro E : aucune règle validée ne la porte.
+// 1 test, 5 cas : rouges 6602 et 6605 ; verts, comme témoins, 6601, 6603 et 6604.
+// E1 à E16 n'ont PAS de test rouge dédié : ils sont prouvés par les graines du rapport, rejouées avec
+// EpreuvePannes.cs.txt, Coupure.cs.txt et harnais.diff.txt. Leur test permanent reste à écrire.
+using System.Text.Json;
+using HealthPlatform.Dtos.Mss;
+using MailKit;
+using mss.mail.integration.tests.Harness;
+using mss.mail.integration.tests.LoadTest;
+using mss.mail.testing.shared;
+using mss.mail.integration.tests.UseCases;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>Témoin sans aucune panne : ce que montre la liste juste après l'ouverture d'une pièce jointe.</summary>
+[Collection("UseCases")]
+public sealed class TemoinPieceJointe(UseCaseFixture fixture)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData(6601, false, "")]
+    [InlineData(6602, true, "")]
+    [InlineData(6603, true, "/api/v1/mail/folders/INBOX")]
+    [InlineData(6604, true, "/api/v1/mail/folders/INBOX/emails/today")]
+    [InlineData(6605, true, "/api/v1/mail/folders?refresh=true")]
+    public async Task NouveauMessage(int boite, bool pieceJointeAvant, string listeAvant)
+    {
+        await using var server = await ArchiveMailboxServer.StartAsync(fixture, boite);
+        var ancien = await server.AppendMessageAsync(BenchImap.NewMessage("confrere@" + LoadTestPlanGenerator.DefaultDomain, server.Email,
+            "Ancien", "Message synthétique.", "note.txt", "Pièce."u8.ToArray()));
+        Assert.Single(await LireAsync(server, ancien));
+        if (pieceJointeAvant)
+        {
+            using var piece = await server.Client.GetAsync($"/api/v1/mail/folders/INBOX/emails/{ancien}/download/attachment/note.txt", Ct);
+            Assert.True(piece.IsSuccessStatusCode, await piece.Content.ReadAsStringAsync(Ct));
+        }
+
+        var nouveau = await server.AppendMessageAsync(BenchImap.NewMessage("confrere@" + LoadTestPlanGenerator.DefaultDomain, server.Email, "Nouveau", "Message synthétique."));
+        var liste = "";
+        if (listeAvant.Length > 0)
+        {
+            using var l = await server.Client.GetAsync(listeAvant, Ct);
+            liste = $"{l.StatusCode} {(await l.Content.ReadAsStringAsync(Ct))}";
+            liste = liste[..Math.Min(liste.Length, 400)];
+        }
+
+        var premiere = (await LireAsync(server, nouveau)).Count;
+        var seconde = (await LireAsync(server, nouveau)).Count;
+        Assert.True(premiere == 1, $"première lecture : {premiere} message ; seconde : {seconde} ; liste : {liste}");
+    }
+
+    private static async Task<List<MailDto>> LireAsync(ArchiveMailboxServer server, uint uid)
+    {
+        using var r = await server.Client.GetAsync($"/api/v1/mail/folders/INBOX/emails/{uid}", Ct);
+        Assert.True(r.IsSuccessStatusCode);
+        return JsonSerializer.Deserialize<List<MailDto>>(await r.Content.ReadAsStringAsync(Ct), JsonSerializerOptions.Web)!;
+    }
+}

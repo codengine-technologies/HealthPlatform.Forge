@@ -1,0 +1,856 @@
+using System.Net.Http.Json;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using HealthPlatform.Dtos.Mss;
+using HealthPlatform.Host.Sdk.Services;
+using MailKit;
+using MailKit.Net.Imap;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using MimeKit;
+using mss.mail.api.Helpers;
+using mss.mail.application.Services.Folders;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Psc;
+using mss.mail.application.Services.Repository;
+using mss.mail.Application;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Infrastructure.Persistance;
+using mss.mail.integration.tests.Harness;
+using mss.mail.integration.tests.LoadTest;
+using mss.mail.integration.tests.UseCases;
+using mss.mail.testing.shared;
+using NSubstitute;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Pannes et coupures pendant un geste (R1 à R7) : vraie API, vraie base derrière un relais que l'on coupe, Dovecot et
+/// GreenMail derrière un client que l'on coupe à une commande choisie. Un témoin relit le serveur et la base en direct.
+/// </summary>
+[Collection("UseCases")]
+public sealed partial class EpreuvePannes(UseCaseFixture fixture)
+{
+    private const string Inbox = "INBOX", Corbeille = "Trash", Envoyes = "Sent", Classeur = "Classeur";
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Appelé par la fixture de la copie : client SMTP coupable, reprises de la copie « Envoyés » sans attente.</summary>
+    internal static void Brancher(IServiceCollection services)
+    {
+        services.AddScoped<ISmtpConnectionFactory>(sp =>
+        {
+            var f = ActivatorUtilities.CreateInstance<SmtpConnectionFactory>(sp);
+            typeof(SmtpConnectionFactory).GetField("_newClient", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(f, (Func<SmtpClient>)(static () => new SmtpCoupable()));
+            return f;
+        });
+        services.AddScoped<ISentArchiveService>(sp =>
+        {
+            var s = ActivatorUtilities.CreateInstance<SentArchiveService>(sp);
+            typeof(SentArchiveService).GetProperty("RetryDelays", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(s, new[] { TimeSpan.FromMilliseconds(1) });
+            return s;
+        });
+    }
+
+    /// <summary>Des graines voisines donnent à Random des tirages voisins : on les disperse, le rejeu reste exact.</summary>
+    private static int Melanger(int numero)
+    {
+        var x = (uint)numero * 0x9E3779B9u;
+        x ^= x >> 16; x *= 0x85EBCA6Bu; x ^= x >> 13; x *= 0xC2B2AE35u; x ^= x >> 16;
+        return (int)(x & 0x7fffffff);
+    }
+
+    private static string _jalons = "";
+
+    /// <summary>Mise au point seulement : saute les premiers cas d'une graine.</summary>
+    private static readonly int Depuis = int.TryParse(Environment.GetEnvironmentVariable("EPREUVE_DEPUIS"), out var d) ? d : 0;
+
+    [Fact]
+    public async Task Pannes()
+    {
+        using var relais = new RelaisBase(fixture.GetService<UserContextInfo>().ConnectionStringServer);
+        await using var normale = await Boite.OuvrirAsync(fixture, relais, 600 + (Epreuve.Graine * 2), ImapCapabilities.None);
+        await using var sansMove = await Boite.OuvrirAsync(fixture, relais, 601 + (Epreuve.Graine * 2), ImapCapabilities.Move);
+        await new Epreuve("pannes").JouerAsync(async cas =>
+        {
+            if (cas.Numero % 10_000_000 < Depuis) { return; }
+            var chrono = System.Diagnostics.Stopwatch.StartNew();
+            var fini = 0L;
+            try
+            {
+                await new Partie(cas, Melanger(cas.Numero ^ 0x5bd1e995) % 4 == 0 ? sansMove : normale).JouerAsync();
+            }
+            finally
+            {
+                fini = chrono.ElapsedMilliseconds;
+                Coupure.Lever();
+                relais.Retablir();
+                await fixture.GetService<DeterministicBackgroundTaskQueue>().DrainAsync();
+                await normale.ViderAsync();
+                await sansMove.ViderAsync();
+                await File.AppendAllTextAsync(Path.Combine(Environment.GetEnvironmentVariable("EPREUVE_SORTIE") ?? Path.GetTempPath(), $"durees-{Epreuve.Graine}.tsv"),
+                    $"{cas.Numero}\t{fini}\t{chrono.ElapsedMilliseconds - fini}\t{string.Join(" | ", cas.Histoire.Take(2))}\t{_jalons}\n");
+                _jalons = "";
+            }
+        });
+    }
+
+    // ───────────────────────── une réponse, telle que le client la lit ─────────────────────────
+
+    private sealed partial record Reponse(int Statut, string Code, bool Reference, string Corps)
+    {
+        public bool Reussie => Statut is >= 200 and < 300;
+        public bool Incertaine => !Reussie && MotsIncertains().IsMatch(Code + " " + Corps);
+        public bool Introuvable => !Reussie && (Statut == 404 || MotsIntrouvables().IsMatch(Corps));
+        public string Genre => Reussie ? $"{Statut}" : $"{Statut} {Code}";
+
+        public static async Task<Reponse> LireAsync(HttpResponseMessage m)
+        {
+            var corps = await m.Content.ReadAsStringAsync();
+            var (code, trace) = ("", false);
+            if (!m.IsSuccessStatusCode)
+            {
+                try
+                {
+                    using var d = JsonDocument.Parse(corps);
+                    if (d.RootElement.TryGetProperty("code", out var c)) { code = c.GetString() ?? ""; }
+                    trace = d.RootElement.TryGetProperty("traceId", out var t) && !string.IsNullOrEmpty(t.GetString());
+                }
+                catch (JsonException) { code = "sans problem+json"; }
+            }
+
+            return new Reponse((int)m.StatusCode, code, trace, corps);
+        }
+
+        public override string ToString() => $"{Statut} {Code} {(Corps.Length > 260 ? Corps[..260] + "…" : Corps)}".Replace('\n', ' ');
+
+        [GeneratedRegex("UNCERTAIN|incertain|vérifiez", RegexOptions.IgnoreCase)]
+        private static partial Regex MotsIncertains();
+
+        [GeneratedRegex("introuvable|n'existe plus|no longer exists|not found|retirez", RegexOptions.IgnoreCase)]
+        private static partial Regex MotsIntrouvables();
+    }
+
+    private sealed record Exemplaire(string Dossier, uint Uid, string Sujet, bool Lu, bool Suivi)
+    {
+        public override string ToString() => $"{Dossier}/{Uid}{(Lu ? " lu" : " non lu")}{(Suivi ? " suivi" : "")}";
+    }
+
+    private sealed record Etat(HashSet<string> Dossiers, List<Exemplaire> Messages)
+    {
+        public List<Exemplaire> De(string sujet) => [.. Messages.Where(m => m.Sujet == sujet)];
+        public int Dans(string dossier, string sujet) => Messages.Count(m => m.Dossier == dossier && m.Sujet == sujet);
+        public string Ou(string sujet) => De(sujet) is { Count: > 0 } l ? string.Join(", ", l) : "nulle part";
+    }
+
+    // ───────────────────────── la boîte : l'application, et un témoin à côté ─────────────────────────
+
+    private sealed class Boite(UseCaseFixture fixture, RelaisBase relais, SyntheticUser user, bool sansMove) : IAsyncDisposable
+    {
+        private WebApplication _app = null!;
+        private ImapClient _temoin = null!;
+
+        public UseCaseFixture Fixture => fixture;
+        public RelaisBase Relais => relais;
+        public SyntheticUser User => user;
+        public bool SansMove => sansMove;
+        public HttpClient Client { get; private set; } = null!;
+
+        public static async Task<Boite> OuvrirAsync(UseCaseFixture fixture, RelaisBase relais, int index, ImapCapabilities retirees)
+        {
+            var user = LoadTestPlanGenerator.GenerateUsers(index)[index - 1];
+            if (retirees != ImapCapabilities.None) { mss.mail.integration.tests.Fixtures.ScriptedImapClientWrapperFactory.Strip(user.Email, retirees); }
+            var b = new Boite(fixture, relais, user, retirees != ImapCapabilities.None);
+            using (var scope = b.Scope()) { await scope.ServiceProvider.GetRequiredService<IFolderRepository>().GetLastSyncTimeAsync(); }
+            b._app = await UseCaseHttpHost.StartAsync(() => new FixtureRequestScope(b.Scope()), Transmis, services =>
+            {
+                services.AddLogging(l => l.ClearProviders());
+                services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(o => o.SuppressModelStateInvalidFilter = true);
+                services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o =>
+                {
+                    o.Filters.Add<mss.mail.api.Filters.ModelStateDiagnosticsFilter>();
+                    mss.mail.api.Filters.RequiredBodyFilter.Register(o);
+                });
+                services.AddSingleton(Substitute.For<ISendConfirmationGate>());
+                services.AddSingleton(Substitute.For<IEmailSummaryService>());
+                services.AddSingleton<IHtmlBodySanitizer, HtmlBodySanitizer>();
+            }, CancellationToken.None);
+            b.Client = b._app.GetTestClient();
+            b.Client.Timeout = TimeSpan.FromSeconds(60);
+            await b.ViderAsync();
+            var temoin = await b.TemoinAsync();
+            if (!(await temoin.GetFoldersAsync(temoin.PersonalNamespaces[0])).Any(f => f.FullName == Classeur))
+            {
+                await temoin.GetFolder(temoin.PersonalNamespaces[0]).CreateAsync(Classeur, true);
+            }
+
+            return b;
+        }
+
+        public IServiceScope Scope()
+        {
+            var scope = fixture.CreateScopeFor(user);
+            var c = scope.ServiceProvider.GetRequiredService<UserContextInfo>();
+            (c.IsOnlineMode, c.ConnectionStringServer, c.ConnectionStringDirect) = (true, relais.Chaine, relais.Chaine);
+            return scope;
+        }
+
+        /// <summary>La base du praticien, sans passer par le relais.</summary>
+        public MailDataContext Base()
+        {
+            using var scope = fixture.CreateScopeFor(user);
+            return new MailDataContext(new DbContextOptionsBuilder<MailDataContext>()
+                .UseNpgsql(scope.ServiceProvider.GetRequiredService<UserContextInfo>().ConnectionStringUser, o => o.UseVector()).Options);
+        }
+
+        public async Task<ImapClient> TemoinAsync()
+        {
+            if (_temoin is { IsConnected: true, IsAuthenticated: true }) { return _temoin; }
+            _temoin = BenchImap.NewTrustingClient();
+            await _temoin.ConnectAsync(fixture.Dovecot.Host, fixture.Dovecot.ImapsPort, SecureSocketOptions.SslOnConnect);
+            await _temoin.AuthenticateAsync(user.Email, user.Password);
+            return _temoin;
+        }
+
+        public async Task<uint> DeposerAsync(string dossier, MimeMessage message, MessageFlags drapeaux = MessageFlags.None)
+        {
+            var f = await (await TemoinAsync()).GetFolderAsync(dossier);
+            return (await f.AppendAsync(message, drapeaux))!.Value.Id;
+        }
+
+        public async Task CreerDossierAsync(string nom)
+        {
+            var c = await TemoinAsync();
+            var d = await c.GetFolder(c.PersonalNamespaces[0])!.CreateAsync(nom, true) ?? throw new InvalidOperationException(nom);
+            await d.SubscribeAsync();
+        }
+
+        public async Task<Etat> ServeurAsync()
+        {
+            var c = await TemoinAsync();
+            var dossiers = new HashSet<string>(StringComparer.Ordinal);
+            var messages = new List<Exemplaire>();
+            foreach (var f in await c.GetFoldersAsync(c.PersonalNamespaces[0]))
+            {
+                if (f.Attributes.HasFlag(FolderAttributes.NonExistent) || f.Attributes.HasFlag(FolderAttributes.NoSelect)) { continue; }
+                if (f.FullName != "Drafts") { dossiers.Add(f.FullName); } // l'application montre ses propres brouillons
+                await f.OpenAsync(FolderAccess.ReadOnly);
+                if (f.Count > 0)
+                {
+                    foreach (var s in await f.FetchAsync(0, -1, MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.Envelope))
+                    {
+                        // Un message marqué \Deleted reste visible tant qu'il n'est pas effacé.
+                        messages.Add(new Exemplaire(f.FullName, s.UniqueId.Id, s.Envelope?.Subject ?? "",
+                            s.Flags!.Value.HasFlag(MessageFlags.Seen), s.Flags.Value.HasFlag(MessageFlags.Flagged)));
+                    }
+                }
+
+                await f.CloseAsync(false);
+            }
+
+            return new Etat(dossiers, messages);
+        }
+
+        /// <summary>Repartir d'une boîte vide : messages effacés, dossiers du cas supprimés.</summary>
+        public async Task ViderAsync()
+        {
+            var c = await TemoinAsync();
+            foreach (var f in await c.GetFoldersAsync(c.PersonalNamespaces[0]))
+            {
+                if (f.Attributes.HasFlag(FolderAttributes.NonExistent) || f.Attributes.HasFlag(FolderAttributes.NoSelect)) { continue; }
+                await f.OpenAsync(FolderAccess.ReadWrite);
+                if (f.Count > 0)
+                {
+                    await f.AddFlagsAsync(await f.SearchAsync(MailKit.Search.SearchQuery.All), MessageFlags.Deleted, true);
+                    await f.ExpungeAsync();
+                }
+
+                await f.CloseAsync(false);
+                if (f.FullName.StartsWith("Dossier-", StringComparison.Ordinal)) { await f.DeleteAsync(); }
+            }
+        }
+
+        public async Task<Reponse> AppelerAsync(HttpMethod m, string route, object? corps = null)
+        {
+            using var requete = new HttpRequestMessage(m, "/api/v1/mail/" + route);
+            if (corps is not null) { requete.Content = JsonContent.Create(corps, corps.GetType(), options: Web); }
+            using var r = await Client.SendAsync(requete);
+            return await Reponse.LireAsync(r);
+        }
+
+        /// <summary>Le travail de fond, comme en production : un échec n'arrête pas la file.</summary>
+        public async Task FondAsync()
+        {
+            for (var i = 0; i < 20; i++)
+            {
+                try
+                {
+                    await fixture.DrainBackgroundQueueAsync();
+                    return;
+                }
+                catch (Exception) { /* la vraie file journalise et passe au suivant */ }
+            }
+        }
+
+        public async Task RejouerEnAttenteAsync()
+        {
+            using var scope = Scope();
+            await scope.ServiceProvider.GetRequiredService<IPendingActionService>().ProcessPendingActionsAsync(CancellationToken.None);
+        }
+
+        public async Task SynchroniserAsync()
+        {
+            using (var scope = Scope())
+            {
+                await scope.ServiceProvider.GetRequiredService<IBackgroundSyncManager>()
+                    .StartSyncAsync(scope.ServiceProvider.GetRequiredService<UserContextInfo>(), true);
+            }
+
+            await FondAsync();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _app.DisposeAsync();
+            _temoin.Dispose();
+        }
+
+        private static readonly Type[] Transmis =
+        [
+            typeof(UserContextInfo), typeof(ServiceImplementation), typeof(IResilientCacheService), typeof(IFeatureFlagService),
+            typeof(IConnectionModeService), typeof(IPendingActionService), typeof(MailDataProviderFactory), typeof(IMdnService),
+            typeof(IEmailFlagService), typeof(IImapFolderService), typeof(IDraftCacheRepository), typeof(IMailCancellationService),
+            typeof(ISentArchiveDispatcher), typeof(IAuditService), typeof(IMailRepository), typeof(IPatientRepository),
+            typeof(IPatientService), typeof(IBulkMailActionService), typeof(FolderActionService), typeof(IUserSettingsRepository),
+            typeof(IMailHandlingService), typeof(IMailHandlingRepository), typeof(IMailAssignmentService),
+            typeof(IMailAssignmentRepository), typeof(IDraftService), typeof(IOutgoingMailService),
+        ];
+    }
+
+    // ───────────────────────── un cas ─────────────────────────
+
+    private sealed class Partie(Cas cas, Boite b)
+    {
+        private readonly System.Diagnostics.Stopwatch _c = System.Diagnostics.Stopwatch.StartNew();
+        private readonly Random _h = new(Melanger(cas.Numero));
+        private Plan _plan = null!;
+        private string _suffixe = b.SansMove ? " (serveur sans MOVE)" : "";
+        private int _n;
+
+        private T Parmi<T>(params T[] choix) => choix[_h.Next(choix.Length)];
+
+        private string Sujet() => $"Epreuve {cas.Numero}-{++_n}";
+
+        private MimeMessage Message(string sujet, bool piece = false) => BenchImap.NewMessage(
+            $"confrere@{LoadTestPlanGenerator.DefaultDomain}", b.User.Email, sujet, $"Corps de {sujet}.",
+            piece ? "note.txt" : null, piece ? Encoding.UTF8.GetBytes($"Piece de {sujet}.") : null);
+
+        private Task<Reponse> Lire(string route) => b.AppelerAsync(HttpMethod.Get, route);
+
+        private Task<Reponse> Changer(string route, object? corps = null) => b.AppelerAsync(HttpMethod.Put, route, corps);
+
+        public async Task JouerAsync()
+        {
+            _ = Dernieres.Count;
+            // Des connexions à la base neuves : une connexion rompue au cas précédent ne doit rien fausser ici.
+            RelaisBase.Oublier();
+            // L'écran ouvert : dossiers lus, session de messagerie établie.
+            Exiger(await Lire("folders?refresh=true"));
+            switch (_h.Next(100))
+            {
+                case < 14: await DrapeauxAsync(); break;
+                case < 26: await RangerAsync(Inbox, Corbeille, "corbeille"); break;
+                case < 33: await RangerAsync(Corbeille, "", "suppression définitive"); break;
+                case < 48: await RangerAsync(Inbox, Classeur, "déplacement"); break;
+                case < 63: await DossierAsync(Parmi("création de dossier", "renommage de dossier", "suppression de dossier")); break;
+                case < 80: await LireSousPanneAsync(Parmi("en-têtes", "en-têtes", "dossiers", "dossier", "messages du jour", "contenu", "pièce jointe", "analyse")); break;
+                case < 90: await EnvoyerAsync(); break;
+                case < 95: await AccuserAsync(); break;
+                default: await EtiqueterAsync(); break;
+            }
+
+            await NouveauMessageAsync();
+        }
+
+        /// <summary>
+        /// Tout est revenu : un message arrive, la liste le montre-t-elle dès la première lecture ? Comme les écrans, on relit
+        /// le dossier avant ses en-têtes. Sans cette relecture, un dossier resté ouvert (pièce jointe, geste coupé) cache le
+        /// message une fois, même sans panne : voir TemoinPieceJointe.
+        /// </summary>
+        private async Task NouveauMessageAsync()
+        {
+            var uid = await b.DeposerAsync(Inbox, Message(Sujet()));
+            var route = $"folders/{Inbox}/emails/{uid}";
+            Exiger(await Lire($"folders/{Inbox}"));
+            var lue = await Lire(route);
+            Exiger(lue);
+            if (!_plan.Declenchee) { return; }
+            bool Vide(Reponse r) => JsonSerializer.Deserialize<List<MailDto>>(r.Corps, Web)!.Count == 0;
+            var vide = Vide(lue);
+            cas.Verifier("R6", !vide, $"nouveau message lu après le retour ({Panne}) : liste incomplète, sans le dire", () => $"{string.Join(" / ", cas.Histoire)} ; première lecture : {lue}");
+            if (!vide) { return; }
+            lue = await Lire(route);
+            Exiger(lue);
+            cas.Verifier("R6", !Vide(lue), $"nouveau message lu après le retour ({Panne}) : absent aussi à la seconde lecture", () => $"seconde lecture : {lue}");
+        }
+
+        private static void Exiger(Reponse r)
+        {
+            if (!r.Reussie) { throw new InvalidOperationException("préparation refusée sans panne : " + r + " ## " + string.Join(" ## ", Dernieres.TakeLast(4))); }
+        }
+
+        // Les dernières exceptions levées dans le processus : un refus hors panne dit alors sa cause.
+        private static readonly System.Collections.Concurrent.ConcurrentQueue<string> Dernieres = Suivre();
+
+        private static System.Collections.Concurrent.ConcurrentQueue<string> Suivre()
+        {
+            var file = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            AppDomain.CurrentDomain.FirstChanceException += (_, e) =>
+            {
+                var t = e.Exception.GetType().Name + " " + e.Exception.Message + (e.Exception is Npgsql.PostgresException p ? $" [{p.SqlState} {p.ConstraintName}]" : "");
+                file.Enqueue(DateTime.Now.ToString("mm:ss.fff ") + t[..Math.Min(t.Length, 300)]);
+                while (file.Count > 40) { file.TryDequeue(out var _); }
+            };
+            return file;
+        }
+
+        private void Couper(int commandesMessagerie, int commandesBase, bool baseSeule = false)
+        {
+            var h = _h;
+            var cible = baseSeule || h.Next(5) < 2 ? Cible.Base : Cible.Messagerie;
+            var mode = (ModeBase)h.Next(4);
+            var durable = mode == ModeBase.Saturee && cible == Cible.Base || h.Next(3) > 0;
+            var rang = h.Next(4) == 0 ? 0 : h.Next(cible == Cible.Base ? commandesBase : commandesMessagerie);
+            if (mode == ModeBase.Saturee && cible == Cible.Base) { rang = 0; RelaisBase.Oublier(); }
+            _plan = new Plan(cible, rang, h.Next(2) == 0 ? Moment.Avant : Moment.ReponsePerdue, durable, mode);
+            cas.Raconter(_plan.ToString());
+            _jalons += " arme@" + _c.ElapsedMilliseconds;
+            Coupure.Armer(_plan);
+        }
+
+        private void Retablir()
+        {
+            _jalons += $" retour@{_c.ElapsedMilliseconds} vues={_plan.Vues} {(_plan.Declenchee ? "OUI" : "non")}";
+            Coupure.Lever();
+            b.Relais.Retablir();
+        }
+
+        private string Panne => _plan.Cible == Cible.Base ? "base coupée" : "messagerie coupée";
+
+        private string Precision => $"{(_plan.Ou.Length > 0 ? $" [coupée sur {_plan.Ou}, {(_plan.Moment == Moment.Avant ? "avant" : "réponse perdue")}]" : "")}";
+
+        /// <summary>R2 et R3 sur une réponse reçue pendant que la coupure s'est vraiment produite.</summary>
+        private void JugerReponse(string geste, Reponse r)
+        {
+            cas.Raconter($"{geste} : {r}{Precision}");
+            cas.Verifier("R3", !r.Introuvable, $"{geste}, {Panne} : {r.Genre}", () => "dit introuvable ou à retirer pendant la coupure");
+            if (r.Reussie || r.Introuvable) { return; }
+            var bonCode = _plan.Cible == Cible.Base
+                ? r.Code is "DATABASE_UNAVAILABLE" or "TENANT_REGISTRY_UNAVAILABLE"
+                : r.Code is "MAIL_SERVER_UNAVAILABLE" or "MAIL_DELIVERY_UNCERTAIN";
+            cas.Verifier("R2", r.Statut == 503 && bonCode && r.Reference, $"{geste}, {Panne} : {r.Genre}{(r.Reference ? "" : " sans référence")}",
+                () => $"attendu 503 avec le code de la {(_plan.Cible == Cible.Base ? "base" : "messagerie")} et une référence");
+        }
+
+        /// <summary>Le geste refait par le médecin une fois tout revenu.</summary>
+        private async Task<Reponse?> RefaireAsync(string geste, Reponse r, Func<Task<Reponse>> jouer)
+        {
+            if (r.Reussie || r.Incertaine || _h.Next(10) >= 7) { return null; }
+            var r2 = await jouer();
+            cas.Raconter($"tout est revenu, le médecin refait : {r2}");
+            cas.Verifier("R3", !r2.Introuvable, $"{geste} refait après {Panne} : {r2.Genre}", () => "le geste refait répond introuvable");
+            return r2;
+        }
+
+        private async Task RetourAsync(bool synchro)
+        {
+            for (var i = 0; i < 3; i++) { await b.RejouerEnAttenteAsync(); }
+            await b.FondAsync();
+            _jalons += " synchro@" + _c.ElapsedMilliseconds;
+            if (synchro) { await b.SynchroniserAsync(); }
+            _jalons += " finsynchro@" + _c.ElapsedMilliseconds;
+        }
+
+        /// <summary>Le travail de fond tourne pendant la panne (cas courant) ou juste après.</summary>
+        private async Task SuiteAsync()
+        {
+            if (_h.Next(10) < 7) { await b.FondAsync(); Retablir(); }
+            else { Retablir(); await b.FondAsync(); }
+        }
+
+        // ── lu, non lu, suivi ──
+        private async Task DrapeauxAsync()
+        {
+            var sujet = Sujet();
+            var (lu, suivi) = (_h.Next(2) == 0, _h.Next(2) == 0);
+            var uid = await b.DeposerAsync(Inbox, Message(sujet), (lu ? MessageFlags.Seen : 0) | (suivi ? MessageFlags.Flagged : 0));
+            Exiger(await Lire($"folders/{Inbox}/emails/{uid}"));
+            cas.Raconter($"message {(lu ? "lu" : "non lu")}{(suivi ? ", suivi" : "")}, dans la liste");
+            var (luAvant, suiviAvant) = (lu, suivi);
+            var (luSur, suiviSur) = (true, true);
+            Couper(6, 12);
+            var gestes = _h.Next(1, 4);
+            for (var i = 0; i < gestes; i++)
+            {
+                var g = Parmi("read", "unread", "flagged", "unflagged");
+                var r = await Changer($"folders/{Inbox}/emails/{uid}/status/{g}");
+                if (_plan.Declenchee) { JugerReponse($"changement d'état {g}", r); } else { cas.Raconter($"{g} : {r.Statut}"); }
+                if (g is "read" or "unread") { if (r.Reussie) { (lu, luSur) = (g == "read", true); } else { luSur = false; } }
+                else { if (r.Reussie) { (suivi, suiviSur) = (g == "flagged", true); } else { suiviSur = false; } }
+                if (_h.Next(3) == 0) { await b.FondAsync(); }
+            }
+
+            await SuiteAsync();
+            await RetourAsync(_h.Next(2) == 0);
+            if (!_plan.Declenchee) { return; }
+            var etat = await b.ServeurAsync();
+            var m = etat.De(sujet);
+            cas.Raconter($"après le retour, serveur : {etat.Ou(sujet)} (avant : {(luAvant ? "lu" : "non lu")}{(suiviAvant ? " suivi" : "")}){Precision}");
+            if (!cas.Verifier("R4", m.Count == 1, $"changement d'état, {Panne} : {m.Count} exemplaire(s)", () => etat.Ou(sujet))) { return; }
+            if (luSur) { cas.Verifier("R1", m[0].Lu == lu, $"lu / non lu, {Panne} : changement jamais arrivé au serveur", () => $"annoncé {(lu ? "lu" : "non lu")}"); }
+            if (suiviSur) { cas.Verifier("R1", m[0].Suivi == suivi, $"suivi, {Panne} : changement jamais arrivé au serveur", () => $"annoncé {(suivi ? "suivi" : "non suivi")}"); }
+            await AccordAsync("changement d'état", sujet, etat);
+        }
+
+        // ── corbeille, suppression définitive, déplacement ──
+        private async Task RangerAsync(string depuis, string vers, string geste)
+        {
+            var sujet = Sujet();
+            var uid = await b.DeposerAsync(depuis, Message(sujet));
+            var connu = _h.Next(4) > 0;
+            if (connu) { Exiger(await Lire($"folders/{depuis}/emails/{uid}")); }
+            cas.Raconter($"{geste}{_suffixe}, message {(connu ? "dans la liste" : "pas encore en base")}");
+            Task<Reponse> Jouer() => geste == "déplacement"
+                ? Changer($"folders/{depuis}/emails/{uid}/move", new MoveEmailDto { TargetFolderPath = vers })
+                : b.AppelerAsync(HttpMethod.Delete, $"folders/{depuis}/emails/{uid}");
+            bool Fait(Etat e) => e.Dans(depuis, sujet) == 0 && (vers.Length == 0 || e.Dans(vers, sujet) > 0);
+
+            Couper(b.SansMove ? 9 : 6, 11);
+            var r = await Jouer();
+            var pendant = _plan.Declenchee;
+            if (pendant) { JugerReponse(geste + _suffixe, r); }
+            var s1 = await b.ServeurAsync();
+            if (pendant && !r.Reussie && !r.Introuvable) { JugerRate(geste, r, Fait(s1), s1.Ou(sujet)); }
+            await SuiteAsync();
+            var r2 = pendant ? await RefaireAsync(geste + _suffixe, r, Jouer) : null;
+            await RetourAsync(true);
+            if (!_plan.Declenchee) { return; }
+            var fin = await b.ServeurAsync();
+            cas.Raconter($"à la fin, serveur : {fin.Ou(sujet)}");
+            if (r.Reussie || r2 is { Reussie: true })
+            {
+                cas.Verifier("R1", Fait(fin), $"{geste}{_suffixe}, {Panne} : annoncé réussi, pas fait", () => fin.Ou(sujet));
+            }
+
+            if (r2 is { Reussie: false, Introuvable: false })
+            {
+                cas.Verifier("R4", Fait(fin), $"{geste}{_suffixe}, {Panne} : refait, il échoue encore ({r2.Genre})", () => r2.ToString());
+            }
+
+            var n = fin.De(sujet).Count;
+            cas.Verifier("R4", vers.Length == 0 ? n <= 1 : n == 1,
+                $"{geste}{_suffixe}, {Panne} : {(n == 0 ? "message perdu" : "en double")}{(r2 is null ? "" : " après un second essai")}{Precision}", () => fin.Ou(sujet));
+            await AccordAsync(geste + _suffixe, sujet, fin);
+        }
+
+        private void JugerRate(string geste, Reponse r, bool fait, string ou) =>
+            cas.Verifier("R7", !fait || r.Incertaine, $"{geste}{_suffixe}, {Panne} : fait, annoncé raté ({r.Genre})", () => $"le geste a eu lieu : {ou}");
+
+        // ── dossiers ──
+        private async Task DossierAsync(string geste)
+        {
+            var nom = $"Dossier-{cas.Numero}";
+            var nouveau = nom + "b";
+            var sujets = new List<string>();
+            if (geste != "création de dossier")
+            {
+                await b.CreerDossierAsync(nom);
+                for (var i = _h.Next(3); i > 0; i--)
+                {
+                    sujets.Add(Sujet());
+                    await b.DeposerAsync(nom, Message(sujets[^1]));
+                }
+
+                Exiger(await Lire("folders?refresh=true"));
+                Exiger(await Lire($"folders/{nom}"));
+            }
+
+            cas.Raconter($"{geste}{_suffixe}, {sujets.Count} message(s) dedans");
+            Task<Reponse> Jouer() => geste switch
+            {
+                "création de dossier" => b.AppelerAsync(HttpMethod.Post, "folders", new CreateFolderDto { Name = nom }),
+                "renommage de dossier" => Changer($"folders/{nom}/rename", new RenameFolderDto { NewName = nouveau }),
+                _ => b.AppelerAsync(HttpMethod.Delete, $"folders/{nom}"),
+            };
+            bool Fait(Etat e) => geste switch
+            {
+                "création de dossier" => e.Dossiers.Contains(nom),
+                "renommage de dossier" => e.Dossiers.Contains(nouveau) && !e.Dossiers.Contains(nom),
+                _ => !e.Dossiers.Contains(nom),
+            };
+
+            Couper(geste == "suppression de dossier" ? 7 : 4, geste == "suppression de dossier" ? 7 : 5);
+            var r = await Jouer();
+            var pendant = _plan.Declenchee;
+            if (pendant) { JugerReponse(geste, r); }
+            var s1 = await b.ServeurAsync();
+            if (pendant && !r.Reussie && !r.Introuvable) { JugerRate(geste, r, Fait(s1), string.Join(", ", s1.Dossiers)); }
+            await SuiteAsync();
+            var r2 = pendant ? await RefaireAsync(geste, r, Jouer) : null;
+            await RetourAsync(true);
+            if (!_plan.Declenchee) { return; }
+            var fin = await b.ServeurAsync();
+            cas.Raconter($"à la fin, dossiers du serveur : {string.Join(", ", fin.Dossiers)}");
+            if (r.Reussie || r2 is { Reussie: true })
+            {
+                cas.Verifier("R1", Fait(fin), $"{geste}, {Panne} : annoncé réussi, pas fait", () => string.Join(", ", fin.Dossiers));
+            }
+
+            if (r2 is { Reussie: false, Introuvable: false } && !Fait(s1))
+            {
+                cas.Verifier("R4", Fait(fin), $"{geste}, {Panne} : refait, il échoue encore ({r2.Genre})", () => r2.ToString());
+            }
+
+            foreach (var s in sujets)
+            {
+                var n = fin.De(s).Count;
+                cas.Verifier("R4", n == 1, $"{geste}{_suffixe}, {Panne} : message du dossier {(n == 0 ? "perdu" : "en double")}{(r2 is null ? "" : " après un second essai")}", () => fin.Ou(s));
+            }
+
+            await DossiersDaccordAsync(geste, fin);
+        }
+
+        private static void Aplatir(IEnumerable<FolderDto> dossiers, HashSet<string> vers)
+        {
+            foreach (var d in dossiers.Where(d => d.Source == FolderSource.Imap))
+            {
+                if (d.Type != FolderType.Drafts) { vers.Add(d.Path); }
+                Aplatir(d.Folders, vers); // le dossier Drafts rendu est virtuel
+            }
+        }
+
+        private async Task DossiersDaccordAsync(string geste, Etat fin)
+        {
+            var r = await Lire("folders?refresh=true");
+            var app = new HashSet<string>(StringComparer.Ordinal);
+            if (r.Reussie) { Aplatir(JsonSerializer.Deserialize<List<FolderDto>>(r.Corps, Web)!, app); }
+            var manquants = fin.Dossiers.Except(app).ToList();
+            var enTrop = app.Except(fin.Dossiers).ToList();
+            cas.Verifier("R5", r.Reussie && manquants.Count == 0 && enTrop.Count == 0,
+                $"{geste}, {Panne} : dossiers {(manquants.Count > 0 ? "manquants" : "en trop")} dans l'application",
+                () => $"{r.Statut} manquants [{string.Join(", ", manquants)}], en trop [{string.Join(", ", enTrop)}]");
+        }
+
+        // ── l'application et le serveur disent la même chose ──
+        private async Task AccordAsync(string geste, string sujet, Etat fin)
+        {
+            var surServeur = fin.De(sujet);
+            foreach (var m in surServeur)
+            {
+                var r = await Lire($"folders/{m.Dossier}/emails/{m.Uid}");
+                var lus = r.Reussie ? JsonSerializer.Deserialize<List<MailDto>>(r.Corps, Web)! : [];
+                var d = lus.FirstOrDefault(x => x.Subject == sujet);
+                cas.Verifier("R5", d is not null, $"{geste}, {Panne} : absent de la liste au retour", () => $"{m} ; l'application répond {r}");
+                if (d is null) { continue; }
+                cas.Verifier("R5", d.IsRead == m.Lu && d.IsFlagged == m.Suivi,
+                    $"{geste}, {Panne} : {(d.IsRead != m.Lu ? "lu / non lu" : "suivi")} différent",
+                    () => $"serveur {m}, application {(d.IsRead ? "lu" : "non lu")}{(d.IsFlagged ? " suivi" : "")}");
+            }
+
+            await using var db = b.Base();
+            var lignes = (await db.Mails.AsNoTracking().Where(x => x.Subject == sujet).Select(x => new { x.FolderPath, x.Uid }).ToListAsync())
+                .Select(x => $"{x.FolderPath}/{x.Uid}").ToHashSet();
+            var fantomes = lignes.Except(surServeur.Select(m => $"{m.Dossier}/{m.Uid}")).ToList();
+            cas.Verifier("R5", fantomes.Count == 0, $"{geste}, {Panne} : encore dans l'application à un endroit où il n'est plus",
+                () => $"serveur {fin.Ou(sujet)} ; en base [{string.Join(", ", lignes)}]");
+        }
+
+        // ── lectures ──
+        private async Task LireSousPanneAsync(string lecture)
+        {
+            var sujets = Enumerable.Range(0, _h.Next(1, 5)).Select(_ => Sujet()).ToList();
+            var uids = new List<uint>();
+            foreach (var s in sujets) { uids.Add(await b.DeposerAsync(Inbox, Message(s, piece: true))); }
+            var connus = lecture switch { "contenu" or "pièce jointe" => _h.Next(2) * uids.Count, "analyse" => uids.Count, _ => _h.Next(uids.Count) };
+            if (connus > 0) { Exiger(await Lire($"folders/{Inbox}/emails/{string.Join(',', uids.Take(connus))}")); }
+            cas.Raconter($"lecture « {lecture} », {uids.Count} message(s) dont {connus} déjà en base");
+            string attenduTexte = $"Corps de {sujets[0]}.", attenduePiece = $"Piece de {sujets[0]}.";
+            Task<Reponse> Jouer() => lecture switch
+            {
+                "en-têtes" => Lire($"folders/{Inbox}/emails/{string.Join(',', uids)}"),
+                "dossiers" => Lire("folders?refresh=true"),
+                "dossier" => Lire($"folders/{Inbox}"),
+                "messages du jour" => Lire($"folders/{Inbox}/emails/today"),
+                "contenu" => Lire($"folders/{Inbox}/emails/content/{uids[0]}"),
+                "pièce jointe" => Lire($"folders/{Inbox}/emails/{uids[0]}/download/attachment/note.txt"),
+                _ => b.AppelerAsync(HttpMethod.Post, $"folders/{Inbox}/emails/enrich/sync", uids),
+            };
+            var dossiersServeur = (await b.ServeurAsync()).Dossiers;
+            // Ce qui manque, ou null quand rien ne manque ; une analyse qui compte ses messages non lus le dit.
+            string? Manque(Reponse r)
+            {
+                switch (lecture)
+                {
+                    case "en-têtes":
+                        var lus = JsonSerializer.Deserialize<List<MailDto>>(r.Corps, Web)!.Select(m => m.Uid).ToHashSet();
+                        return uids.All(lus.Contains) ? null : $"{lus.Count} message(s) rendus sur {uids.Count}";
+                    case "dossiers":
+                        var vus = new HashSet<string>(StringComparer.Ordinal);
+                        Aplatir(JsonSerializer.Deserialize<List<FolderDto>>(r.Corps, Web)!, vus);
+                        return dossiersServeur.All(vus.Contains) ? null : $"{vus.Count} dossier(s) rendus sur {dossiersServeur.Count}";
+                    case "dossier" or "messages du jour":
+                        var f = JsonSerializer.Deserialize<FolderDto>(r.Corps, Web)!;
+                        return uids.All(f.Uids.Contains) ? null : $"{f.Uids.Count} message(s) rendus sur {uids.Count}";
+                    case "contenu": return r.Corps.Contains(attenduTexte, StringComparison.Ordinal) ? null : "contenu sans le texte du message";
+                    case "pièce jointe": return r.Corps == attenduePiece ? null : "pièce jointe tronquée ou vide";
+                    default:
+                        using (var d = JsonDocument.Parse(r.Corps))
+                        {
+                            int V(string p) => d.RootElement.GetProperty(p).GetInt32();
+                            return V("analysed") + V("alreadyAnalysed") >= uids.Count || V("unreachable") > 0 ? null : "analyse incomplète, non dite";
+                        }
+                }
+            }
+
+            Couper(lecture is "dossiers" ? 8 : 6, 5);
+            var r = await Jouer();
+            var pendant = _plan.Declenchee;
+            if (pendant)
+            {
+                JugerReponse($"lecture « {lecture} »", r);
+                var manque = r.Reussie ? Manque(r) : null;
+                cas.Verifier("R6", manque is null, $"lecture « {lecture} », {Panne} : incomplète, sans le dire", () => manque!);
+            }
+
+            await SuiteAsync();
+            if (!pendant) { return; }
+            var r2 = await Jouer();
+            var encore = r2.Reussie ? Manque(r2) : "refusée";
+            cas.Verifier("R3", !r2.Introuvable, $"lecture « {lecture} » refaite après {Panne} : {r2.Genre}", () => r2.ToString());
+            cas.Verifier("R6", encore is null, $"lecture « {lecture} », {Panne} : toujours incomplète à la lecture suivante", () => $"{encore} : {r2}");
+        }
+
+        // ── envoi ──
+        private async Task EnvoyerAsync()
+        {
+            var sujet = Sujet();
+            var vers = $"dest{cas.Numero}@{LoadTestPlanGenerator.DefaultDomain}";
+            var mail = new MailDto
+            {
+                FolderPath = Envoyes,
+                Subject = sujet,
+                From = new MailAddressDto { Address = b.User.Email },
+                To = [new MailAddressDto { Address = vers }],
+                Content = new MailContentDto { FolderPath = Envoyes, Body = "Bonjour.", BodyHtml = "<p>Bonjour.</p>" },
+            };
+            cas.Raconter("envoi d'un message");
+            Task<Reponse> Jouer() => b.AppelerAsync(HttpMethod.Post, "sendmail", mail);
+            Couper(6, 5);
+            var r = await Jouer();
+            var pendant = _plan.Declenchee;
+            if (pendant) { JugerReponse("envoi", r); }
+            var recus = await RemisAsync(vers, sujet, r.Reussie);
+            if (pendant && !r.Reussie && !r.Introuvable) { JugerRate("envoi", r, recus > 0, $"{recus} remis au destinataire"); }
+            await SuiteAsync();
+            var r2 = pendant ? await RefaireAsync("envoi", r, Jouer) : null;
+            await RetourAsync(false);
+            if (!_plan.Declenchee) { return; }
+            var reussis = (r.Reussie ? 1 : 0) + (r2 is { Reussie: true } ? 1 : 0);
+            recus = await RemisAsync(vers, sujet, reussis > 0);
+            var copies = (await b.ServeurAsync()).Dans(Envoyes, sujet);
+            cas.Raconter($"à la fin : {recus} remis au destinataire, {copies} dans « Envoyés »{Precision}");
+            if (reussis > 0)
+            {
+                cas.Verifier("R1", recus >= 1, $"envoi, {Panne} : annoncé parti, pas remis", () => $"{recus}");
+                cas.Verifier("R1", copies >= 1, $"envoi, {Panne} : parti, copie absente d'« Envoyés » (question Q3)", () => "aucune copie dans « Envoyés »");
+            }
+
+            cas.Verifier("R4", recus <= 1, $"envoi, {Panne} : remis deux fois", () => $"{recus} remis");
+            cas.Verifier("R4", copies <= 1, $"envoi, {Panne} : copie en double dans « Envoyés »", () => $"{copies} copies");
+        }
+
+        private async Task<int> RemisAsync(string vers, string? sujet, bool attendu) =>
+            (await b.Fixture.GreenMail.ReadDeliveredAsync(vers, attendu ? 1 : 0, TimeSpan.FromSeconds(2))).Count(m => sujet is null || m.Subject == sujet);
+
+        // ── accusé de lecture ──
+        private async Task AccuserAsync()
+        {
+            var sujet = Sujet();
+            var demandeur = $"demande{cas.Numero}@{LoadTestPlanGenerator.DefaultDomain}";
+            var message = BenchImap.NewMessage(demandeur, b.User.Email, sujet, $"Corps de {sujet}.");
+            message.Headers.Add(HeaderId.DispositionNotificationTo, demandeur);
+            var uid = await b.DeposerAsync(Inbox, message);
+            var connu = _h.Next(3) > 0;
+            if (connu) { Exiger(await Lire($"folders/{Inbox}/emails/{uid}")); }
+            cas.Raconter($"accusé de lecture, message {(connu ? "dans la liste" : "pas encore en base")}");
+            Task<Reponse> Jouer() => b.AppelerAsync(HttpMethod.Post, $"folders/{Inbox}/emails/{uid}/sendreadreceipt");
+            Couper(connu ? 3 : 8, 7);
+            var r = await Jouer();
+            var pendant = _plan.Declenchee;
+            if (pendant) { JugerReponse("accusé de lecture", r); }
+            var recus = await RemisAsync(demandeur, null, r.Reussie);
+            if (pendant && !r.Reussie && !r.Introuvable) { JugerRate("accusé de lecture", r, recus > 0, $"{recus} remis au demandeur"); }
+            await SuiteAsync();
+            if (!pendant) { return; }
+            var r2 = await RefaireAsync("accusé de lecture", r, Jouer);
+            recus = await RemisAsync(demandeur, null, r.Reussie || r2 is { Reussie: true });
+            cas.Raconter($"à la fin : {recus} accusé(s) remis");
+            if (r.Reussie || r2 is { Reussie: true }) { cas.Verifier("R1", recus >= 1, $"accusé de lecture, {Panne} : annoncé parti, pas remis", () => "0 remis"); }
+            cas.Verifier("R4", recus <= 1, $"accusé de lecture, {Panne} : remis deux fois", () => $"{recus} remis");
+        }
+
+        // ── étiquette ──
+        private async Task EtiqueterAsync()
+        {
+            var sujet = Sujet();
+            var uid = await b.DeposerAsync(Inbox, Message(sujet));
+            var lue = await Lire($"folders/{Inbox}/emails/{uid}");
+            Exiger(lue);
+            var nom = "suivi" + (char)('a' + _h.Next(5));
+            var retirer = _h.Next(2) == 0;
+            async Task<List<TagDto>> EtiquettesAsync()
+            {
+                var l = await Lire($"folders/{Inbox}/emails/{uid}");
+                Exiger(l);
+                return JsonSerializer.Deserialize<List<MailDto>>(l.Corps, Web)!.Single().Tags;
+            }
+
+            Task<Reponse> Poser() => b.AppelerAsync(HttpMethod.Post, $"folders/{Inbox}/emails/{uid}/tags", new { tagName = nom });
+            var code = "";
+            if (retirer)
+            {
+                Exiger(await Poser());
+                code = (await EtiquettesAsync()).Single(t => t.Name.Equals(nom, StringComparison.OrdinalIgnoreCase)).Code;
+            }
+
+            var geste = retirer ? "étiquette retirée" : "étiquette posée";
+            cas.Raconter(geste);
+            Task<Reponse> Jouer() => retirer
+                ? b.AppelerAsync(HttpMethod.Delete, $"folders/{Inbox}/emails/{uid}/tags/{Uri.EscapeDataString(code)}")
+                : Poser();
+            Couper(1, 6, baseSeule: true);
+            var r = await Jouer();
+            var pendant = _plan.Declenchee;
+            if (pendant) { JugerReponse(geste, r); }
+            await SuiteAsync();
+            if (!pendant) { return; }
+            bool Fait(List<TagDto> l) => l.Any(t => t.Name.Equals(nom, StringComparison.OrdinalIgnoreCase)) != retirer;
+            var apres = Fait(await EtiquettesAsync());
+            if (!r.Reussie && !r.Introuvable) { JugerRate(geste, r, apres, "étiquettes relues"); }
+            var r2 = await RefaireAsync(geste, r, Jouer);
+            var l2 = await EtiquettesAsync();
+            if (r.Reussie || r2 is { Reussie: true }) { cas.Verifier("R1", Fait(l2), $"{geste}, {Panne} : annoncé réussi, pas fait", () => string.Join(", ", l2.Select(t => t.Name))); }
+            cas.Verifier("R4", l2.Count(t => t.Name.Equals(nom, StringComparison.OrdinalIgnoreCase)) <= 1, $"{geste}, {Panne} : étiquette en double", () => "deux fois la même étiquette");
+        }
+    }
+}

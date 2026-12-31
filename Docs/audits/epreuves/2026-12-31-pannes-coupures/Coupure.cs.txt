@@ -1,0 +1,331 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using MailKit;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
+using Npgsql;
+
+namespace Epreuves;
+
+internal enum Cible { Messagerie, Base }
+
+internal enum Moment { Avant, ReponsePerdue }
+
+/// <summary>Comment la base tombe : session rompue puis port fermé, arrêt propre, démarrage, plus de place.</summary>
+internal enum ModeBase { Refusee, Arret, Demarrage, Saturee }
+
+/// <summary>Une coupure : à la énième commande vers la cible, avant elle ou une fois exécutée, brève ou durable.</summary>
+internal sealed class Plan(Cible cible, int rang, Moment moment, bool durable, ModeBase mode)
+{
+    private int _vues = -1;
+    private int _declenchee;
+
+    public Cible Cible { get; } = cible;
+    public Moment Moment { get; } = moment;
+    public bool Durable { get; } = durable;
+    public ModeBase Mode { get; } = mode;
+    public string Ou { get; private set; } = "";
+    public int Vues => _vues + 1;
+    public bool Declenchee => Volatile.Read(ref _declenchee) == 1;
+    public bool EnPanne => Declenchee && Durable;
+
+    public bool EstLeTour(string commande)
+    {
+        if (Interlocked.Increment(ref _vues) != rang || Interlocked.Exchange(ref _declenchee, 1) == 1) { return false; }
+        Ou = commande;
+        return true;
+    }
+
+    public override string ToString() =>
+        $"{Cible} coupée à la commande {rang} ({(Moment == Moment.Avant ? "avant elle" : "réponse perdue")}, {(Durable ? "panne durable" : "coupure brève")}"
+        + (Cible == Cible.Base ? $", {Mode})" : ")");
+}
+
+/// <summary>La coupure en cours, vue par le client IMAP, le client SMTP et le relais de la base. Inerte par défaut.</summary>
+internal static class Coupure
+{
+    private static readonly AsyncLocal<bool> Dedans = new();
+    private static volatile Plan? _plan;
+
+    public static Plan? Plan => _plan;
+
+    public static void Armer(Plan plan) => _plan = plan;
+
+    public static void Lever() => _plan = null;
+
+    public static IOException Reset() => new(
+        "Unable to read data from the transport connection: Connection reset by peer.",
+        new SocketException((int)SocketError.ConnectionReset));
+
+    public static Exception Refus() => new SocketException((int)SocketError.ConnectionRefused);
+
+    /// <summary>Une commande vers la messagerie. Une surcharge qui en appelle une autre ne compte qu'une fois.</summary>
+    public static async Task<T> PasserAsync<T>(string commande, Func<Task<T>> executer, Action couper, Func<Exception>? erreur = null)
+    {
+        var plan = _plan;
+        if (plan is null || plan.Cible != Cible.Messagerie || Dedans.Value) { return await executer(); }
+        erreur ??= Reset;
+        if (plan.EnPanne)
+        {
+            couper();
+            throw erreur();
+        }
+
+        var coupe = plan.EstLeTour(commande);
+        if (coupe && plan.Moment == Moment.Avant)
+        {
+            couper();
+            throw erreur();
+        }
+
+        Dedans.Value = true;
+        try
+        {
+            var rendu = await executer();
+            if (!coupe) { return rendu; }
+        }
+        finally
+        {
+            Dedans.Value = false;
+        }
+
+        couper();
+        throw Reset();
+    }
+
+    public static Task PasserAsync(string commande, Func<Task> executer, Action couper, Func<Exception>? erreur = null) =>
+        PasserAsync(commande, async () => { await executer(); return true; }, couper, erreur);
+}
+
+/// <summary>Le vrai client SMTP, dont la connexion et l'émission peuvent être coupées.</summary>
+internal sealed class SmtpCoupable : SmtpClient
+{
+    private void Couper()
+    {
+        if (IsConnected) { Disconnect(false); }
+    }
+
+    public override Task ConnectAsync(string host, int port = 0, SecureSocketOptions options = SecureSocketOptions.Auto, CancellationToken cancellationToken = default) =>
+        Coupure.PasserAsync("SMTP connexion", () => base.ConnectAsync(host, port, options, cancellationToken), Couper, Coupure.Refus);
+
+    public override Task ConnectAsync(Socket socket, string host, int port = 0, SecureSocketOptions options = SecureSocketOptions.Auto, CancellationToken cancellationToken = default) =>
+        Coupure.PasserAsync("SMTP connexion", () => base.ConnectAsync(socket, host, port, options, cancellationToken), Couper, Coupure.Refus);
+
+    public override Task NoOpAsync(CancellationToken cancellationToken = default) =>
+        Coupure.PasserAsync("SMTP NOOP", () => base.NoOpAsync(cancellationToken), Couper);
+
+    public override Task<string> SendAsync(FormatOptions options, MimeMessage message, CancellationToken cancellationToken = default, ITransferProgress? progress = null) =>
+        Coupure.PasserAsync("SMTP envoi", () => base.SendAsync(options, message, cancellationToken, progress), Couper);
+
+    public override Task<string> SendAsync(FormatOptions options, MimeMessage message, MailboxAddress sender, IEnumerable<MailboxAddress> recipients, CancellationToken cancellationToken = default, ITransferProgress? progress = null) =>
+        Coupure.PasserAsync("SMTP envoi", () => base.SendAsync(options, message, sender, recipients, cancellationToken, progress), Couper);
+}
+
+/// <summary>Un relais TCP entre l'application et PostgreSQL. Le témoin, lui, parle à la base en direct.</summary>
+internal sealed class RelaisBase : IDisposable
+{
+    private readonly string _hote;
+    private readonly int _portReel;
+    private readonly Lock _verrou = new();
+    private readonly HashSet<Socket> _ouvertes = [];
+    private Socket _ecoute = null!;
+    private bool _ecouteOuverte;
+
+    public RelaisBase(string chaineDirecte)
+    {
+        var b = new NpgsqlConnectionStringBuilder(chaineDirecte);
+        (_hote, _portReel) = (b.Host!, b.Port);
+        Ecouter(0);
+        Port = ((IPEndPoint)_ecoute.LocalEndPoint!).Port;
+        b.Host = "127.0.0.1";
+        b.Port = Port;
+        Chaine = b.ConnectionString;
+    }
+
+    public int Port { get; }
+
+    public string Chaine { get; }
+
+    /// <summary>La base répond de nouveau ; les connexions gardées au chaud sont oubliées.</summary>
+    public void Retablir()
+    {
+        lock (_verrou)
+        {
+            if (!_ecouteOuverte) { Ecouter(Port); }
+        }
+
+        Oublier();
+    }
+
+    /// <summary>
+    /// Les connexions gardées au chaud par l'application sont fermées. Sans cela, la première requête après le retour
+    /// échouerait sur une connexion morte, et l'épreuve la compterait comme un défaut du geste refait.
+    /// </summary>
+    public static void Oublier()
+    {
+        var type = typeof(mss.mail.Infrastructure.Repositories.MailDb.BaseRepository);
+        var sources = (System.Collections.IDictionary)type.GetField("_dataSources", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
+        foreach (NpgsqlDataSource source in sources.Values) { source.Clear(); }
+        NpgsqlConnection.ClearAllPools();
+    }
+
+    public void Dispose()
+    {
+        FermerEcoute();
+        FermerTout();
+    }
+
+    private void Ecouter(int port)
+    {
+        _ecoute = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        _ecoute.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+        _ecoute.Bind(new IPEndPoint(IPAddress.Loopback, port));
+        _ecoute.Listen(128);
+        _ecouteOuverte = true;
+        var ecoute = _ecoute;
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                Socket client;
+                try { client = await ecoute.AcceptAsync(); }
+                catch (Exception) { return; }
+                _ = Task.Run(() => ServirAsync(client));
+            }
+        });
+    }
+
+    private void FermerEcoute()
+    {
+        lock (_verrou)
+        {
+            _ecouteOuverte = false;
+            _ecoute.Dispose();
+        }
+    }
+
+    private void FermerTout()
+    {
+        Socket[] toutes;
+        lock (_verrou) { toutes = [.. _ouvertes]; _ouvertes.Clear(); }
+        foreach (var s in toutes) { Rompre(s); }
+    }
+
+    private static void Rompre(Socket s)
+    {
+        try { s.LingerState = new LingerOption(true, 0); } catch (Exception) { /* déjà fermée */ }
+        s.Dispose();
+    }
+
+    private async Task ServirAsync(Socket client)
+    {
+        client.NoDelay = true;
+        var serveur = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        lock (_verrou) { _ouvertes.Add(client); _ouvertes.Add(serveur); }
+        var muette = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var avaler = false;
+        var tampon = new byte[1 << 16];
+        try
+        {
+            await serveur.ConnectAsync(_hote, _portReel);
+            var retour = Task.Run(async () =>
+            {
+                var t = new byte[1 << 16];
+                try
+                {
+                    int n;
+                    while ((n = await serveur.ReceiveAsync(t)) > 0)
+                    {
+                        if (!Volatile.Read(ref avaler)) { await EnvoyerAsync(client, t.AsMemory(0, n)); continue; }
+                        // ReadyForQuery : le serveur a tout exécuté.
+                        if (n >= 6 && t[n - 6] == (byte)'Z' && t[n - 2] == 5) { muette.TrySetResult(); return; }
+                    }
+                }
+                catch (Exception) { /* l'autre sens a fermé */ }
+                muette.TrySetResult();
+                Rompre(client);
+            });
+
+            var ouverte = false;
+            int lus;
+            while ((lus = await client.ReceiveAsync(tampon)) > 0)
+            {
+                var paquet = tampon.AsMemory(0, lus);
+                var demarrage = !ouverte && lus >= 8 && paquet.Span[0] == 0;
+                var ssl = demarrage && BinaryPrimitives.ReadInt32BigEndian(paquet.Span[4..]) == 80877103;
+                if (ssl) { await EnvoyerAsync(client, new[] { (byte)'N' }); continue; }
+                if (!demarrage) { ouverte = true; }
+
+                var plan = Coupure.Plan;
+                if (plan is { Cible: Cible.Base } && paquet.Span[0] != (byte)'X')
+                {
+                    if (plan.Mode == ModeBase.Saturee)
+                    {
+                        // Les connexions déjà ouvertes continuent ; les nouvelles sont refusées.
+                        if (demarrage && (plan.EnPanne || plan.EstLeTour("connexion")))
+                        {
+                            await EnvoyerAsync(client, Fatale("53300", "sorry, too many clients already"));
+                            return;
+                        }
+                    }
+                    else if (plan.EnPanne)
+                    {
+                        await FinirAsync(client, plan, demarrage);
+                        return;
+                    }
+                    else if (plan.EstLeTour(demarrage ? "connexion" : "requête"))
+                    {
+                        if (plan.Moment == Moment.ReponsePerdue && !demarrage)
+                        {
+                            Volatile.Write(ref avaler, true);
+                            await EnvoyerAsync(serveur, paquet);
+                            await Task.WhenAny(muette.Task, Task.Delay(2000));
+                        }
+
+                        if (plan.Durable && plan.Mode == ModeBase.Refusee) { FermerEcoute(); FermerTout(); }
+                        await FinirAsync(client, plan, demarrage);
+                        return;
+                    }
+                }
+
+                await EnvoyerAsync(serveur, paquet);
+            }
+        }
+        catch (Exception) { /* connexion rompue : c'est le sujet */ }
+        finally
+        {
+            lock (_verrou) { _ouvertes.Remove(client); _ouvertes.Remove(serveur); }
+            await Task.Delay(5);
+            client.Dispose();
+            serveur.Dispose();
+        }
+    }
+
+    private static async Task FinirAsync(Socket client, Plan plan, bool demarrage)
+    {
+        if (plan.Mode == ModeBase.Refusee) { Rompre(client); return; }
+        var arret = plan.Mode == ModeBase.Arret;
+        await EnvoyerAsync(client, demarrage && !arret
+            ? Fatale("57P03", "the database system is starting up")
+            : Fatale(demarrage ? "57P03" : "57P01", demarrage ? "the database system is shutting down" : "terminating connection due to administrator command"));
+        client.Shutdown(SocketShutdown.Send);
+    }
+
+    private static async Task EnvoyerAsync(Socket s, ReadOnlyMemory<byte> octets)
+    {
+        while (octets.Length > 0) { octets = octets[await s.SendAsync(octets)..]; }
+    }
+
+    private static byte[] Fatale(string code, string message)
+    {
+        var corps = Encoding.UTF8.GetBytes($"SFATAL\0VFATAL\0C{code}\0M{message}\0\0");
+        var paquet = new byte[corps.Length + 5];
+        paquet[0] = (byte)'E';
+        BinaryPrimitives.WriteInt32BigEndian(paquet.AsSpan(1), corps.Length + 4);
+        corps.CopyTo(paquet, 5);
+        return paquet;
+    }
+}

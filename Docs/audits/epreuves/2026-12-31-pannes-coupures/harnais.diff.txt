@@ -1,0 +1,177 @@
+diff --git a/tests/mss.mail.integration.tests/Fixtures/ScriptedImapClientWrapperFactory.cs b/tests/mss.mail.integration.tests/Fixtures/ScriptedImapClientWrapperFactory.cs
+index 140c0932..6bb49829 100644
+--- a/tests/mss.mail.integration.tests/Fixtures/ScriptedImapClientWrapperFactory.cs
++++ b/tests/mss.mail.integration.tests/Fixtures/ScriptedImapClientWrapperFactory.cs
+@@ -5,6 +5,8 @@ using MailKit.Net.Imap;
+ using MailKit.Security;
+ using mss.mail.application.Services.Implementation;
+ using mss.mail.application.Services.Interfaces;
++using Epreuves;
++using MailKit.Search;
+ 
+ namespace mss.mail.integration.tests.Fixtures;
+ 
+@@ -141,6 +143,12 @@ internal sealed class ScriptedImapClientWrapperFactory : IImapClientWrapperFacto
+     {
+         internal string? UserName { get; set; }
+ 
++        // Épreuve : une vraie rupture, le client n'est plus connecté.
++        internal void Couper()
++        {
++            if (IsConnected) { Disconnect(false); }
++        }
++
+         protected override ImapFolder CreateImapFolder(ImapFolderConstructorArgs args) => new ScriptedImapFolder(args, this);
+     }
+ 
+@@ -149,6 +157,66 @@ internal sealed class ScriptedImapClientWrapperFactory : IImapClientWrapperFacto
+     {
+         private bool _stored;
+ 
++        public override Task<FolderAccess> OpenAsync(FolderAccess access, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("SELECT", () => base.OpenAsync(access, cancellationToken), client.Couper);
++
++        public override Task StatusAsync(StatusItems items, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("STATUS", () => base.StatusAsync(items, cancellationToken), client.Couper);
++
++        public override Task<IList<UniqueId>> SearchAsync(SearchQuery query, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("SEARCH", () => base.SearchAsync(query, cancellationToken), client.Couper);
++
++        public override Task<SearchResults> SearchAsync(SearchOptions options, SearchQuery query, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("SEARCH", () => base.SearchAsync(options, query, cancellationToken), client.Couper);
++
++        public override Task<IList<IMessageSummary>> FetchAsync(IList<UniqueId> uids, IFetchRequest request, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("FETCH", () => base.FetchAsync(uids, request, cancellationToken), client.Couper);
++
++        public override Task<IList<IMessageSummary>> FetchAsync(int min, int max, IFetchRequest request, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("FETCH", () => base.FetchAsync(min, max, request, cancellationToken), client.Couper);
++
++        public override Task<MimeKit.MimeMessage> GetMessageAsync(UniqueId uid, CancellationToken cancellationToken = default, ITransferProgress? progress = null) =>
++            Coupure.PasserAsync("FETCH message", () => base.GetMessageAsync(uid, cancellationToken, progress), client.Couper);
++
++        public override Task<MimeKit.MimeEntity> GetBodyPartAsync(UniqueId uid, BodyPart part, CancellationToken cancellationToken = default, ITransferProgress? progress = null) =>
++            Coupure.PasserAsync("corps", () => base.GetBodyPartAsync(uid, part, cancellationToken, progress), client.Couper);
++
++        public override Task<UniqueIdMap> MoveToAsync(IList<UniqueId> uids, IMailFolder destination, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("MOVE", () => base.MoveToAsync(uids, destination, cancellationToken), client.Couper);
++
++        public override Task<UniqueIdMap> CopyToAsync(IList<UniqueId> uids, IMailFolder destination, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("COPY", () => base.CopyToAsync(uids, destination, cancellationToken), client.Couper);
++
++        public override Task ExpungeAsync(IList<UniqueId> uids, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("EXPUNGE", () => base.ExpungeAsync(uids, cancellationToken), client.Couper);
++
++        public override Task ExpungeAsync(CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("EXPUNGE", () => base.ExpungeAsync(cancellationToken), client.Couper);
++
++        public override Task<UniqueId?> AppendAsync(MimeKit.FormatOptions options, IAppendRequest request, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("APPEND", () => base.AppendAsync(options, request, cancellationToken), client.Couper);
++
++        public override Task<IMailFolder?> CreateAsync(string name, bool isMessageFolder, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("CREATE", () => base.CreateAsync(name, isMessageFolder, cancellationToken), client.Couper);
++
++        public override Task RenameAsync(IMailFolder parent, string name, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("RENAME", () => base.RenameAsync(parent, name, cancellationToken), client.Couper);
++
++        public override Task DeleteAsync(CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("DELETE", () => base.DeleteAsync(cancellationToken), client.Couper);
++
++        public override Task SubscribeAsync(CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("SUBSCRIBE", () => base.SubscribeAsync(cancellationToken), client.Couper);
++
++        public override Task UnsubscribeAsync(CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("UNSUBSCRIBE", () => base.UnsubscribeAsync(cancellationToken), client.Couper);
++
++        public override Task<IList<IMailFolder>> GetSubfoldersAsync(StatusItems items, bool subscribedOnly = false, CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("LIST", () => base.GetSubfoldersAsync(items, subscribedOnly, cancellationToken), client.Couper);
++
++        public override Task<FolderQuota> GetQuotaAsync(CancellationToken cancellationToken = default) =>
++            Coupure.PasserAsync("QUOTA", () => base.GetQuotaAsync(cancellationToken), client.Couper);
++
+         public override Task<MimeKit.MimeEntity> GetBodyPartAsync(
+             UniqueId uid, string partSpecifier, CancellationToken cancellationToken = default, ITransferProgress? progress = null)
+         {
+@@ -157,13 +225,13 @@ internal sealed class ScriptedImapClientWrapperFactory : IImapClientWrapperFacto
+                 throw failure();
+             }
+ 
+-            return base.GetBodyPartAsync(uid, partSpecifier, cancellationToken, progress);
++            return Coupure.PasserAsync("corps", () => base.GetBodyPartAsync(uid, partSpecifier, cancellationToken, progress), client.Couper);
+         }
+ 
+         public override async Task<IList<UniqueId>> StoreAsync(
+             IList<UniqueId> uids, IStoreFlagsRequest request, CancellationToken cancellationToken = default)
+         {
+-            var unmodified = await base.StoreAsync(uids, request, cancellationToken);
++            var unmodified = await Coupure.PasserAsync("STORE", () => base.StoreAsync(uids, request, cancellationToken), client.Couper);
+             _stored = true;
+             if (TakeWriteFault(client.UserName, WriteFault.StoreResponse))
+             {
+@@ -175,7 +243,7 @@ internal sealed class ScriptedImapClientWrapperFactory : IImapClientWrapperFacto
+ 
+         public override async Task CloseAsync(bool expunge = false, CancellationToken cancellationToken = default)
+         {
+-            await base.CloseAsync(expunge, cancellationToken);
++            await Coupure.PasserAsync("CLOSE", () => base.CloseAsync(expunge, cancellationToken), client.Couper);
+             var afterStore = _stored;
+             _stored = false;
+             if (afterStore && TakeWriteFault(client.UserName, WriteFault.CloseAfterStore))
+@@ -207,12 +275,12 @@ internal sealed class ScriptedImapClientWrapperFactory : IImapClientWrapperFacto
+                         new SocketException((int)SocketError.ConnectionReset)));
+             }
+ 
+-            return ConnectAsync(host, port, options, cancellationToken);
++            return Coupure.PasserAsync("connexion", () => ConnectAsync(host, port, options, cancellationToken), _client.Couper, Coupure.Refus);
+         }
+ 
+         async Task IImapClientWrapper.AuthenticateAsync(string userName, string password, CancellationToken cancellationToken)
+         {
+-            await AuthenticateAsync(userName, password, cancellationToken);
++            await Coupure.PasserAsync("authentification", () => AuthenticateAsync(userName, password, cancellationToken), _client.Couper);
+             _userName = userName;
+             _client.UserName = userName;
+             if (Stripped.TryGetValue(userName, out var capabilities))
+@@ -225,7 +293,7 @@ internal sealed class ScriptedImapClientWrapperFactory : IImapClientWrapperFacto
+         {
+             ThrowIfCut();
+             await StallIfAskedAsync(cancellationToken);
+-            return await GetFolderAsync(path, cancellationToken);
++            return await Coupure.PasserAsync("dossier", () => GetFolderAsync(path, cancellationToken), _client.Couper);
+         }
+ 
+         async Task<IList<IMailFolder>> IImapClientWrapper.GetFoldersAsync(
+@@ -233,9 +301,12 @@ internal sealed class ScriptedImapClientWrapperFactory : IImapClientWrapperFacto
+         {
+             ThrowIfCut();
+             await StallIfAskedAsync(cancellationToken);
+-            return await GetFoldersAsync(@namespace, items, subscribedOnly, cancellationToken);
++            return await Coupure.PasserAsync("LIST", () => GetFoldersAsync(@namespace, items, subscribedOnly, cancellationToken), _client.Couper);
+         }
+ 
++        Task IImapClientWrapper.NoOpAsync(CancellationToken cancellationToken) =>
++            Coupure.PasserAsync("NOOP", () => NoOpAsync(cancellationToken), _client.Couper);
++
+         private async Task StallIfAskedAsync(CancellationToken cancellationToken)
+         {
+             if (_userName is not null && Stalled.TryGetValue(_userName, out var observed))
+diff --git a/tests/mss.mail.integration.tests/UseCases/UseCaseFixture.cs b/tests/mss.mail.integration.tests/UseCases/UseCaseFixture.cs
+index 4929c329..944f678c 100644
+--- a/tests/mss.mail.integration.tests/UseCases/UseCaseFixture.cs
++++ b/tests/mss.mail.integration.tests/UseCases/UseCaseFixture.cs
+@@ -244,6 +244,8 @@ public class UseCaseFixture : IAsyncLifetime
+             builder.AddProvider(new AllLogCaptureProvider());
+ 
+             builder.SetMinimumLevel(LogLevel.Debug);
++            // Épreuve : des milliers de cas, aucun journal lu.
++            if (Environment.GetEnvironmentVariable("EPREUVE_SORTIE") is not null) { builder.ClearProviders(); }
+         });
+ 
+         var configuration = new ConfigurationBuilder()
+@@ -533,6 +535,7 @@ public class UseCaseFixture : IAsyncLifetime
+             var logger = sp.GetRequiredService<ILogger<MailSignatureRepository>>();
+             return new MailSignatureRepository(dbContext, userContext, logger);
+         });
++        if (Environment.GetEnvironmentVariable("EPREUVE_SORTIE") is not null) { Epreuves.EpreuvePannes.Brancher(services); }
+         _serviceProvider = services.BuildServiceProvider();
+ 
+         using var scope = _serviceProvider.CreateScope();
