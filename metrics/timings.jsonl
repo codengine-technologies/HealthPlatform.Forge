@@ -20357,3 +20357,8 @@
 {"ts":"2026-12-31T15:46:47+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve","status":"ok","note":"13 défauts, 1 déjà connu, 2 questions, 0 règle tenue en entier","iterations":null,"duration_ms":11726752}
 {"ts":"2026-12-31T18:33:08+01:00","run_id":"-","type":"step","task":"task-643","step":"start","status":"ok","note":"","iterations":null,"duration_ms":41490}
 {"ts":"2026-12-31T18:32:59+01:00","run_id":"-","type":"step","task":"task-642","step":"start","status":"ok","note":"","iterations":null,"duration_ms":40672}
+{"ts":"2026-12-31T18:33:17+01:00","run_id":"-","type":"step_start","task":"task-643","step":"develop"}
+{"ts":"2026-12-31T18:37:09+01:00","run_id":"-","type":"cmd","task":"task-643","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":61085,"exit_code":0}
+{"ts":"2026-12-31T19:13:13+01:00","run_id":"-","type":"cmd","task":"task-643","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":32643,"exit_code":0}
+{"ts":"2026-12-31T20:01:10+01:00","run_id":"-","type":"cmd","task":"task-643","step":"develop","repo":"api-mail","kind":"test","label":"suite","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":2615914,"exit_code":0}
+{"ts":"2026-12-31T20:01:35+01:00","run_id":"-","type":"step","task":"task-643","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":5298414}

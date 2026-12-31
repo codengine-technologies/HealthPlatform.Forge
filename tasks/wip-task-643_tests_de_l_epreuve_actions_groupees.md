@@ -137,7 +137,7 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 
 1. `dotnet test tests/mss.mail.application.tests --filter "FullyQualifiedName~FolderAction"` : vert.
 2. `dotnet test tests/mss.mail.integration.tests` filtré sur les tests ajoutés (noms dans la PR) : vert.
-3. Dans `FolderActionService.cs`, ligne 92, remplacer `||` par `&&`, relancer le test B1 : il échoue pour « Vider ». Restaurer.
+3. Dans `FolderActionService.cs`, ligne 92, remplacer « ou » par « et », relancer le test B1 : il échoue pour « Vider ». Restaurer.
 4. Lire dans la PR le tableau défaut → test → preuve, et le diff : rien hors de `tests/`.
 
 ## Conformité santé / Ségur / ANS
@@ -165,4 +165,64 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | — |
-| **Total cycle** | | **41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 28 min | 2 (1 min 33 s) | 1 (43 min 35 s) | — | api-mail 2B/1T |
+| **Total cycle** | | **1 h 28 min** | **2 (1 min 33 s)** | **1 (43 min 35 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repo : `api-mail` seul, tests seulement (`src/` intact, vérifié par `git diff --stat origin/develop`).
+- Serena : non utilisé, sans objet (aucun code de production modifié ; sites donnés par `mutation.json`).
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Aide : sans objet (aucun comportement ne change ; `aide.py check` vert)
+- Contrats : `contract_impact.py check` sans impact sur les trois consommateurs.
+- Passe qualité §Q : lecture partagée de l'aperçu (`ReadPreviewAsync`), `UndoFolderAsync` rend le bilan, une assertion raccourcie.
+  Faite sans sous-agents (consigne du worker). S4 et FAS:269 rejoués après elle.
+
+### Défaut → test → preuve rouge
+
+Chaque mutation a été posée dans `src/`, compilée (0 erreur), jouée, puis restaurée. (I) intégration, (U) unitaire.
+Abréviations : voir l'Objectif, plus GRD = `FolderOperationsEndToEndTests.FolderActionGuards.cs`, SRV = `FolderActionServiceTests.cs`.
+
+| Défaut | Mutation jouée | Test | Assertion tombée |
+|---|---|---|---|
+| R1, serveur (IFA:58) | la recherche ignore les messages demandés | (I) GRD `AFolderAction_NeverTouchesAMessageThatReachedTheServerAfterThePreview` | le message arrivé après est lu : attendu `False`, reçu `True` |
+| R1, application (S1, FAS:151) | `subset = current.Items` | **déjà vu** : (I) `FolderAction_DelegateReadsThree_OneIndexedTrace_AndUndoLeavesLaterMailAlone`, (U) `Handle_OnlySuccessfulConfirmedTargetsAreAudited` | 3 attendus, 4 traités |
+| S2 (FAS:158) | `+` → `-` | (U) SRV `Apply_AReportFlaggedAfterThePreview_IsAddedToThePendingCount` | `(3, 1, 2)` attendu, `(1, 1, 0)` |
+| S3 (FAS:129) | « et » → « ou » | (U) SRV `Apply_AMessageAssignedToThePersonWhoActs_IsHandled` | `(2, 0)` attendu, `(1, 1)` |
+| S4 (FAS:96) | `!= 1` → `== 1` | (I) GRD `MarkRead_AsksTheHolderToConfirm_OnlyWhenTheMailboxIsShared` | confirmation attendue, absente |
+| S5 (FAS:176, variante) | `At == saved.At` → `!= null`, seule | (I) GRD `FolderUndo_LeavesAMessageHandledSinceByAnotherPerson_AndCountsItAside` | 200 attendu, 409 (la seconde garde, au dépôt, refuse toute l'annulation) |
+| S5, les deux gardes | la même, plus `h.At >= expectedAt` au dépôt | le même | bilan `(2, 1)` attendu, `(3, 0)` |
+| S6 (MHS:156) | `withThread: true` | (I) GRD `HandlingATagView_LeavesTheEarlierMessagesOfTheThreadOutsideTheView` | le message hors de la vue est dans le résultat |
+| S7 (`ImapService.cs:4316`) | `Success = false` | (I) GRD `ABulkDelete_IsTracedAsASuccessForEachMessage` | 2 traces sur 2 en échec |
+| S9 (FAS:259) | toujours « traité » | (I) GRD `AFolderHandling_ItsUndoIsToHandle_AndAPartialOneIsNotASuccess` | `MailMarkedToHandle` attendu, `MailMarkedHandled` |
+| S10 (FAS:266) | « et » → « ou » | le même | échec attendu, succès |
+| B1 (FAS:92) | « ou » → « et », puis `!=` → `==` | (I) GRD `FolderAction_AHolderAloneOnTheMailbox_ConfirmsEverythingButMarkRead` (3 cas) | « Vider » et « traité » : confirmation attendue, absente ; `==` : les 3 cas |
+| B2 (FAS:150) | refus retiré | (I) GRD `Apply_WithThePreviewOfAnotherActionOrFolder_IsRefusedAndChangesNothing` (2 cas) | 409 attendu, 200 (« vider » a détruit 1 message) |
+| B3 (FAS:266) | `failed != 0`, puis `Count != requested` | (I) GRD `AFolderAction_CompletedForEveryMessage_IsTracedAsASuccessOfItsAuthor` | succès attendu, échec |
+| B4 (FAS:83-84) | « ou » → « et » ; action inversée ; `Any` → `All` ; refus retiré | (U) SRV `Preview_AFolderNotFullyKnownYet_IsRefusedAndChangesNothing` (2 cas) | aucun refus levé (les 4 mutants) |
+| B5 (IFA:31-32) | `!=` → `==` ; refus retiré | (U) `ImapServiceFolderTreeCacheTests.ReadFolderFlagsAsync_WhenTheFolderChangesDuringTheRead_IsRefusedAndChangesNothing` | aucun refus levé (les 2) |
+| C FAS:159 | `+` → `-` | (U) SRV `Apply_AMessageAssignedToAnotherAfterThePreview_IsAddedToTheAssignedCount` | `(3, 1, 2)` attendu, `(1, 1, 0)` |
+| C FAS:160 | `+` → `-` | (U) SRV `Apply_MessagesSetAsideBeforeAndAfterThePreview_AreAllCountedOnce` | `(4, 1, 3)` attendu, `(2, 1, 1)` |
+| C FAP:24 | `false` → `true` | (U) `FolderActionTests.Check_AnUnknownAction_IsRefusedEvenToTheHolder` | aucun refus levé |
+| C FAS:58 | contrôle retiré | (I) `FolderAction_Empty_RejectsDelegateAndDeletesOnlyConfirmedTrash`, renforcé | aperçu : 403 attendu, 200 |
+| C EFS:358 | toujours « queued » | (U) `ABatch_QueueRefusedMidway_TracesTheFailureWithWhatWasQueued` (4 cas), renforcé | « full » attendu, « queued… » |
+| C FAS:269 | `-` → `+` | (I) `FolderAction_HandlingFailure_PreservesUndoOrAuditsOnlyNewReads` (2 cas), renforcé | ignorés : 0 et 1 attendus, 8 et 9 |
+| V FAS:176, exacte | `==` → `!=` | **déjà vu** : (I) `FolderAction_UndoRestoresImplicitAndExplicitHandling`, `FolderAction_OutsideCopy_…`, `FolderAction_Handled_RespectsBiologyAssigneeAndEarlierAuthor` | le message n'est pas remis à traiter |
+| V FAS:37 | clé vide, commune à tous | **déjà vu** : (I) `FolderAction_DelegateReadsThree_…` | l'aperçu d'une autre personne : 409 attendu, 200 |
+| V IFA:50 | contrôle du rôle retiré | vu par rien (43 tests d'intégration verts) → **ajouté** : (U) `ApplyFolderFlagsAsync_EmptyByADelegate_IsRefusedBeforeAnyWrite` | aucun refus levé |
+| V MHS:253 | `Except` → `Concat` | vu par rien (136 unitaires, 43 intégration verts) → **ajouté** : (U) `MailHandlingServiceTests.UndoHandledAsync_AMessageThatHadBeenPutBack_IsPutBackWithoutBeingCleared` | l'effacement reçoit aussi le message remis à traiter |
+
+- B4 et B5 sont unitaires : l'état (analyse qui n'aboutit pas, dossier modifié entre deux commandes IMAP) ne se provoque pas de façon
+  déterministe sur le vrai serveur. Aucun comportement de route ne change (règle 1b sans objet).
+- Non rejoués, comme prévu par la task : les autres mutants que `mutants.md` dit « sans doute vus par l'intégration ».
+- Aucun test n'a échoué sur le code actuel : pas de nouveau constat.
+- Commits :
+  - api-mail : 540d6bcc test(mail): actions groupées et de dossier — tests de l'épreuve, confirmation, refus et journal — task-643
+  - api-mail : a07f9dca test(mail): l'annulation d'un « Traité » n'efface pas un message remis à traiter — task-643
+  - api-mail : 7279ba67 refactor(mail): simplify pass (/simplify) — task-643
+- Build : 0 erreur, 0 avertissement. Suite complète verte : domain 432, infrastructure 799, api 1 600, application 5 281, integration
+  1 968 (19 ignorés + 1 déjà présents, aucun `Skip` ajouté).
+- Tests ajoutés ou renforcés joués trois fois de suite : 99 unitaires (classes entières) et 16 d'intégration, verts les trois fois.
+- Green marked : api-mail
+- Amélioration : `conventions/csharp.md`, « rouge-sur-l-assertion-visee » (une seconde garde peut masquer la première).
+- Next step : /review task-643 --code
