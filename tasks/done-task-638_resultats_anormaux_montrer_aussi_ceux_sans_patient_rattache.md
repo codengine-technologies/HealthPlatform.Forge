@@ -294,6 +294,19 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
 - Leçon : `conventions/angular.md`, `entree-par-l-adresse-jamais-jouee` complétée. Aide : sans objet, comportement décrit inchangé.
 - Validation : client-angular 3 098 tests verts, build et ESLint verts (bad0855c). api-mail, client-mobile et dtos-mss inchangés.
 
+### Synchronisation 1
+
+- **dtos-mss** : déjà à jour, rien à fusionner. tête : `30b7b55f4b2dd972d7d34b14ad7af428fb6f0d43`.
+- **api-mail** : tête avant fusion : `dcbe42e394d8bc2f93491ee8fdb43f930beb65cd` ; base avant fusion : `d0eeb907d452652e825723a0ca378f35bdb52cbc` ;
+  fusion : `d4c3c910ca52266402cffa00268c01177bc5dfdc`. Conflit : `e2e/scenarios.yml`. E2E-BIO-012 et E2E-BIO-013 gardés entiers. Contrôle par
+  lecture du catalogue : 161 scénarios, union exacte des deux côtés (160 et 160), aucune entrée modifiée.
+- **client-mobile** : tête avant fusion : `f8017aa39c6d7322ab843f073f4814dc22222325` ; base avant fusion : `dd24232e86f587461659933cce5d7c9a551ca89d` ;
+  fusion : `68c136f9a355bc361053ce9115ed3a058317e6b1`. Sans conflit.
+- **client-angular** : tête avant fusion : `31567c2a21965e0e98b2a2bc9c78b17e9bc502b0` ; base avant fusion : `b330ba428bae4457f3579204d7940daac1171d6c` ;
+  fusion : `fd5cad1794a6742a5b276f5ee60e5ca73eca3032`. Sans conflit.
+- Aucune retouche de code hors résolution. Builds verts. Suites complètes : api-mail 8 098 unitaires et 1 955 d'intégration (18 ignorés connus), client-mobile 2 704, client-angular 3 144.
+- Contrat : aucun impact pour les trois consommateurs. Aide : aucune fiche périmée.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -394,6 +407,26 @@ Accord de l'humain du 2026-12-31. api-mail en conflit avec `develop` sur `e2e/sc
 
 - Aucun nouveau. A1 et A2 : inchangés.
 
+### Passage 6 (revue de la synchronisation) — APPROVED
+
+- Relecteur indépendant (`reviewer`) : aucun bloquant, aucune suggestion. S1 corrigé.
+- `approved at` : api-mail `d4c3c910ca52266402cffa00268c01177bc5dfdc`, client-mobile `68c136f9a355bc361053ce9115ed3a058317e6b1`,
+  client-angular `fd5cad1794a6742a5b276f5ee60e5ca73eca3032`, dtos-mss `30b7b55f4b2dd972d7d34b14ad7af428fb6f0d43` (sans fusion).
+- `e2e/scenarios.yml` : E2E-BIO-012 et E2E-BIO-013 entiers. Clients : apport de chaque task identique à son diff d'origine.
+- Données e2e des deux scénarios indépendantes. Règle de doublon de 638 et réouverture de 639 : aucun chemin commun qui se contredise.
+- Contrat : api-mcp, client-mobile et client-angular sans impact. Aide : fiche mise à jour, inchangée par la fusion.
+- Serena : utilisé (4 recherches).
+
+#### Arbitrage humain
+
+- A1 et A2 : inchangés (passage 1).
+
+### Passage 7 (validation finale après la synchronisation) — APPROVED
+
+- Aucun commit depuis l'approbation (passage 6). Vert de /develop réutilisé pour api-mail, client-mobile et client-angular ; dtos-mss compile.
+- `/sonar`, `/mutation` et lint non rejoués : la fusion est le seul code nouveau.
+- e2e vert sur le code fusionné. DoD inchangée (écart client-blazor : A2). Corps des PR mis à jour.
+
 ## Sonar log
 
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage = 97,0 %. Aucune issue ne vient de cette task : les 25 ouvertes datent
@@ -481,22 +514,18 @@ Autres survivants (reste des méthodes touchées) : 38.
 
 ## E2E log
 
-Socle + 1 scénario créé + 1 apporté par la fusion avec les branches d'intégration — E2E-BIO-012, puis E2E-CONTACT-006 (task-637).
+Socle + 1 scénario créé + 1 apporté par la synchronisation — E2E-BIO-012, puis E2E-BIO-013 (task-639).
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail, dtos-mss et client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 54 s |
-| angular | api-mail, dtos-mss et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 51 s |
+| mobile | api-mail, dtos-mss et client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 40 s |
+| angular | api-mail, dtos-mss et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 36 s |
 
-- Phases : mobile — montage 68 s, suite 40 s, parité 0 s, démontage 3 s ; angular — attente du montage 68 s, suite 42 s, parité 0 s.
-- Code joué : api-mail dcbe42e3, client-mobile f8017aa3, client-angular 31567c2a, soit le code des PR. Un premier passage, avant la fusion de
-  task-637 (e9c18840, 45bc9c55, bad0855c), était vert aussi.
+- Code joué : api-mail d4c3c910, client-mobile 68c136f9, client-angular fd5cad17, soit le code des PR.
 - **E2E-BIO-012 vu rouge** : `PatientId != null` remis dans `BiologyRepository.UnreadInboxDocuments`, mêmes voies rejouées. Il échoue sur
   les deux clients, aux deux essais, sur « le résultat critique sans patient est dans les résultats anormaux » (1 ligne attendue, 0
   reçue). Le socle reste vert. Source restaurée, arbre propre.
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task.
 - Quarantaines : aucune. Divergences ouvertes : aucune (périmètre joué).
-- Parcours touchés sans spec e2e modifié : aucun.
 - Démontage : complet (ports libres, aucun conteneur e2e résiduel).
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
@@ -507,7 +536,7 @@ Socle + 1 scénario créé + 1 apporté par la fusion avec les branches d'intég
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-BIO-012 | 1 | headless | Un résultat critique sans patient rattaché figure dans les résultats anormaux | ✅ | ✅ |
-| E2E-CONTACT-006 | 1 | headless | Un contact au nom accentué se trouve par son nom et son prénom tapés sans accents | ✅ | ✅ |
+| E2E-BIO-013 | 1 | headless | Rouvrir un compte rendu marqué « résolu » par erreur | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
@@ -528,15 +557,15 @@ Socle + 1 scénario créé + 1 apporté par la fusion avec les branches d'intég
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 2 min 45 s | 20 (3 min 28 s) | 14 (37 min 21 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 4B/4T, client-blazor 2B/0T |
-| /review-code | ok | 2 min 14 s | — | — | — | — |
+| /develop | ok | 8 min 36 s | 23 (5 min 01 s) | 26 (1 h 00 min) | — | dtos-mss 1B/0T, api-mail 12B/18T, client-mobile 3B/3T, client-angular 5B/5T, client-blazor 2B/0T, synchronisation 1 |
+| /review-code | ok | 1 min 50 s | — | — | — | — |
 | /sonar | ok | 18 min 08 s | 1 (1 min 01 s) | 5 (16 min 26 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
 | /mutation | ok | 1 min 31 s | — | — | — | mutation ×1 (1 min 21 s) |
 | /lint-angular | ok | 29 s | — | — | — | — |
 | /lint-mobile | ok | 17 s | — | — | — | — |
-| /e2e | ok | 5 min 02 s | — | — | — | e2e ×5 (6 min 01 s) |
-| /review | ok | 21 min 11 s | 4 (40 s) | 14 (32 min 37 s) | — | dtos-mss 1B/0T, api-mail 1B/12T, client-mobile 1B/1T, client-angular 1B/1T |
-| /tech-writer | ok | 51 s | — | — | — | — |
-| **Total cycle** | | **53 min 23 s** | **25 (5 min 11 s)** | **33 (1 h 26 min)** | **3 (56 s)** | |
+| /e2e | ok | 2 min 00 s | — | — | — | e2e ×7 (7 min 41 s) |
+| /review | ok | 39 s | 4 (40 s) | 14 (32 min 37 s) | — | dtos-mss 1B/0T, api-mail 1B/12T, client-mobile 1B/1T, client-angular 1B/1T, après synchronisation 1 |
+| /tech-writer | skipped | 0.9 s | — | — | — | documentation déjà à jour, synchronisation sans changement produit |
+| **Total cycle** | | **34 min 26 s** | **28 (6 min 44 s)** | **45 (1 h 49 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 04 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
