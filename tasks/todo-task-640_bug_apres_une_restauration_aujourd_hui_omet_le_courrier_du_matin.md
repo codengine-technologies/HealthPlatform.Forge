@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-849a97861f0f3fd4 (P2)
+**Contre-analyse**: élargie — 2026-12-31 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -41,6 +42,30 @@ Dans l’essai simulé, la réception contenait les deux courriers et la sélect
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-849a97861f0f3fd4).
+
+## Contre-analyse (2026-12-31)
+
+- **Q1, déclencheur** : un message ancien remis en réception après l'arrivée du courrier du jour. Aucun autre logiciel n'est
+  nécessaire : un déplacement vers la réception depuis notre application passe par MOVE ou COPY (`ImapMoveHelper.cs`), qui donne
+  un nouvel UID en tête et garde la date de réception (RFC 3501 § 6.4.7, déjà constaté : `conventions/csharp.md`,
+  `repere-imap-par-uidnext`). Bases de développement : sur 6 réceptions datées, 2 portent 3 messages rangés après un message
+  d'un jour plus récent (21 messages chacune ; ces deux bases peuvent être des boîtes de test). Fréquence : **occasionnel**.
+- **Q2, écran** : le nombre « aujourd'hui » est faux sur le web (`mail-widget.component.ts:91-99`), le mobile
+  (`messaging-counters-widget.component.ts:77-85`) et Blazor : chacun affiche `uids.length`. Les résumés des non-lus du jour
+  (`mail-notification-widget.component.ts:87`, `today-unread-summary-widget.component.ts:66`) lisent la route jumelle, touchée
+  aussi. Aucun message perdu, la liste de réception est juste. Gravité **mineur**.
+- **Q3, voisins** : « non lus du jour » partage la même lecture (`ScanTodayIntoAsync`) et entre dans la task.
+  `ImapFolderService.GetFolderTodayAsync` cherche par date, donc sans ce défaut, et aucune route ne l'appelle. Le calcul hors
+  ligne ne dépend pas de l'ordre.
+- **Q4, chemin sensible** : ne pas revenir à `SEARCH SINCE` (282 s sur 6 563 messages, tableau de bord bloqué, 2026-09-22).
+  La lecture reste bornée.
+- **Q5, preuve** : test sur serveur simulé. Le test de non-régression passe par la route et un vrai serveur IMAP.
+
+Issue de la matrice : **task**. Verdict : **élargie** (non-lus du jour, déplacement depuis notre application).
+
+**Règle d'arrêt retenue** : la lecture s'arrête sur un paquet entier (64 messages, puis 128…) sans message du jour.
+**Limite assumée** : si 64 messages anciens ou plus sont remis d'un coup au-dessus du courrier du jour, celui-ci peut encore
+manquer au compteur. L'écarter imposerait de lire toute la boîte.
 
 ## Titre
 [BUG] Après une restauration, « Aujourd’hui » omet le courrier du matin
@@ -82,7 +107,7 @@ Dans l’essai, la réception contient les numéros 9 et 8. La sélection du jou
 « Aujourd’hui » doit rester à 1. La sélection du jour contient uniquement le courrier de ce matin, la réception complète contient les deux courriers.
 
 ## Critères d'acceptation
-La réception complète renvoie successivement [8, 7], [8], puis [9, 8] avant et après la dernière lecture du jour. La sélection du jour renvoie [8] aux trois étapes. Après le retour, le total du dossier vaut 2 et la sélection contient un seul élément, le 8. Les numéros 7 et 9 en sont absents.
+La réception complète renvoie successivement [8, 7], [8], puis [9, 8] avant et après la dernière lecture du jour. La sélection du jour renvoie [8] aux trois étapes. Après le retour, le total du dossier vaut 2 et la sélection contient un seul élément, le 8. Les numéros 7 et 9 en sont absents. « Non lus du jour » suit la même règle. Une grande boîte sans courrier du jour se lit toujours en un seul paquet, sans recherche par date.
 
 ## Preuve automatisée
 Test mss.mail.api.tests.BugHunterReceptionApresRestaurationTests.AujourdhuiConserveLeCourrierDuMatinApresRestaurationDeCeluiDHier dans tests/mss.mail.api.tests/BugHunterReceptionApresRestaurationTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -310,3 +335,13 @@ Sur la boîte fictive, comparer les identifiants du jour avant le retrait, aprè
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-640.md.
 
 Empreinte BugHunter 849a97861f0f3fd41c87199122a48f0e1c22b2a403066f2e7cb20be6b6de41f6
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-640 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /correctif | en cours | — | — | — | — | — |
+| /contre-analyse | ok | 1 min 01 s | — | — | — | élargie, mineur, occasionnel |
+| **Total cycle** | | **1 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
