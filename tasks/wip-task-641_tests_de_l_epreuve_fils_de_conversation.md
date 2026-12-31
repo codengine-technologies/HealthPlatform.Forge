@@ -207,6 +207,34 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 - Serena : utilisé par le relecteur (3 recherches), `git grep` pour les index de boîte.
 
 
+## Sonar log
+
+- **Fichiers de la task : 0 finding.** Couverture du code nouveau : 100 %.
+- **Quality Gate : ERROR, à cause de deux `CA1859` (INFO) hors de cette task** : `ImapServiceCoverageTests.cs:449` et `:470`, écrits par task-640
+  (`e81b534d`, déjà sur `develop`) et vus parce que la fenêtre « nouveau code » de ce serveur remonte au 2026-12-30. Non corrigés ici :
+  fichier hors du périmètre.
+- Phase 2 (dette ancienne) : non jouée. La task interdit tout changement sous `src/`.
+- Build Release et suite complète avec couverture : verts (9 rapports OpenCover importés). Aucun correctif, 0 itération.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline (2026-12-30) | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | ERROR | 2 findings de task-640, 0 de cette task |
+| New coverage | 100 % | 100 % | 0 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 11 | +2 (task-640) |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-641 --sync` — ne pas éditer à la main)*
@@ -216,6 +244,8 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 | /start | ok | 48 s | — | — | — | — |
 | /develop | ok | 1 h 07 min | 1 (1 min 14 s) | 2 (20 min 10 s) | — | api-mail 1B/2T, mutation ×2 (31 min 04 s) |
 | /review-code | ok | 3 min 43 s | — | — | — | — |
-| **Total cycle** | | **1 h 12 min** | **1 (1 min 14 s)** | **2 (20 min 10 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 21 min 31 s | 1 (1 min 41 s) | 1 (17 min 32 s) | 2 (1 min 18 s) | api-mail 1B/1T, 0 finding de la task ; gate rouge par 2 CA1859 de task-640 |
+| /mutation | skipped | 3.5 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| **Total cycle** | | **1 h 33 min** | **2 (2 min 56 s)** | **3 (37 min 43 s)** | **2 (1 min 18 s)** | |
 
 Autres commandes mesurées : lint ×1 (25 s)
