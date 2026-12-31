@@ -20462,3 +20462,5 @@
 {"ts":"2026-12-31T20:05:22+01:00","run_id":"-","type":"step","task":"task-644","step":"e2e","status":"ok","note":"socle vert, parité verte","iterations":null,"duration_ms":238292}
 {"ts":"2026-12-31T20:01:47+01:00","run_id":"-","type":"step_start","task":"task-643","step":"review-code"}
 {"ts":"2026-12-31T20:04:27+01:00","run_id":"-","type":"step","task":"task-643","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":160509}
+{"ts":"2026-12-31T20:05:33+01:00","run_id":"-","type":"step_start","task":"task-644","step":"review"}
+{"ts":"2026-12-31T20:07:19+01:00","run_id":"-","type":"step","task":"task-644","step":"review","status":"ok","note":"","iterations":null,"duration_ms":105720}
