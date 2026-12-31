@@ -3193,7 +3193,12 @@ Sans repère, attendre tout le dossier : retarder, jamais conclure à tort.
 **Preuve** : `AnOldMessagePutBackAboveAnUningestedReply_NoFalseNudge` et `AnOldInboxMessageNeverIngested_DoesNotHoldTheReturn`,
 rouges sur le plancher par dates.
 
-**Origine** : task-462 (/review --code, passage 2). **Occurrences** : 1
+**Récidive task-640, dans l'autre sens** : la lecture du courrier du jour remontait les rangs et s'arrêtait au premier message
+ancien, tenant les messages du jour pour un suffixe contigu. Un message remis en réception par notre propre route de
+déplacement la vidait. **Un message ancien ne prouve rien sur les précédents** : une lecture par rang s'arrête sur un paquet
+entier hors du critère, jamais sur un message, et son test remet un message ancien au dernier rang.
+
+**Origine** : task-462 (/review --code, passage 2). **Occurrences** : 2 (task-640)
 
 ---
 

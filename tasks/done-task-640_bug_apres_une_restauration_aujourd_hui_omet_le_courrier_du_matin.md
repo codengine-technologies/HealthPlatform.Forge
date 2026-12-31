@@ -1,6 +1,7 @@
 # task-640 — [BUG] Après une restauration, « Aujourd’hui » omet le courrier du matin
 
 **Repos**: api-mail
+**Correctif léger**: décision humaine du 2026-12-31 (`/correctif`)
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
@@ -297,11 +298,11 @@ Versions {"api-mail": "5569b90d3bbbef8f5dba5bb025b5b556c33ac2d4", "client-angula
 « Aujourd’hui » doit rester à 1. La sélection du jour contient uniquement le courrier de ce matin, la réception complète contient les deux courriers.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterReceptionApresRestaurationTests.AujourdhuiConserveLeCourrierDuMatinApresRestaurationDeCeluiDHier, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Preuve BugHunter jouée : rouge avant (`Expected: [8]`, `Actual: []`), verte après. Non versée au dépôt : le test d'intégration couvre le cas, sous un nom qui dit le comportement.
+- [x] Branches modifiées couvertes par tests unitaires. Build et suite complète verts.
+- [x] Intégration sur les deux routes (`emails/today`, `emails/unread/today`), vues rouges puis vertes. Échec : `ReadingTodaysMails_WhenTheMailServerCutsTheSession_Returns503MailServerUnavailable`, existant, vert.
+- [x] Aucun parcours médecin créé ni modifié : scénario E2E sans objet.
+- [x] Critères vérifiés et prévention consignée (`conventions/csharp.md`, `repere-imap-par-uidnext`).
 
 ## Manual Test Plan
 cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.api.tests.BugHunterReceptionApresRestaurationTests.AujourdhuiConserveLeCourrierDuMatinApresRestaurationDeCeluiDHier'
@@ -337,12 +338,36 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter 849a97861f0f3fd41c87199122a48f0e1c22b2a403066f2e7cb20be6b6de41f6
 
+## Branches
+> **Pré-flight** : bascule de `api-mail`, `client-mobile`, `dtos-mss` et `client-angular`, restés sur la branche de task-638 (done-), vers leur branche d'intégration.
+- `api-mail` (pushed) : fix/hpf-task-640-bug-apres-une-restauration-aujourd-hui
+
+## Develop log
+
+- **Conventions lues** : `conventions/csharp.md`, règles d'api-mail — entrées appliquées : `repere-imap-par-uidnext`, `premisse-de-test-integration`, `boite-de-test-partagee`, `S138`, `xUnit1051`, `mutation-restauree-sans-date`.
+- **Consommateurs** (même contrat, `contract_impact.py check` : aucun impact) :
+  - client-angular tuile Messages : « aujourd'hui » à 0 → nombre juste — inchangé
+  - client-angular résumés des non-lus du jour : messages manquants → présents — inchangé
+  - client-mobile compteurs de messagerie : « aujourd'hui » à 0 → nombre juste — inchangé
+  - client-mobile résumés des non-lus du jour : messages manquants → présents — inchangé
+  - client-blazor tuile Messages : « aujourd'hui » à 0 → nombre juste — inchangé
+  - api-mcp : n'appelle pas ces routes
+- **Aide** : sans objet (`aide.py check` : 0).
+- **Correctif** : `ImapService.ScanTodayIntoAsync`, arrêt sur un paquet entier sans message du jour (`AddTodaysUids`).
+- **Preuves rouges** (code d'avant) : `AnOldMessageMovedBackToTheInbox_DoesNotHideTheMailOfTheDay` ×2 (assertion finale, `Expected: [1]`, `Actual: []`) ; `GetFolderTodayAsync_OldMessagesPutBackAboveAndBetweenTodaysMail…`, `GetFolderNotSeenTodayAsync_AnOldMessagePutBackLast…`, `GetFolderTodayAsync_AnOldMessageAtTheEdgeOfAChunk…`.
+- **Preuves par mutation** : arrêt décidé sur les non-lus → `…AChunkOfTodaysMailAlreadyRead…` seul rouge ; boucle sans arrêt → `…ALargeFolderWithoutMailToday…` seul rouge. Code restauré, tous verts.
+- **Suite complète** : 8 093 unitaires, 1 942 d'intégration (18 ignorés, connus), jouée en lots parallèles.
+- **Non joués** (correctif léger) : Sonar, étape mutation, e2e, revue par agent.
+
+## PRs
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/471 (awaiting-human-merge)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-640 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /correctif | en cours | — | — | — | — | — |
+| /correctif | ok | 14 min 14 s | 8 (56 s) | 20 (21 min 19 s) | — | api-mail 8B/20T |
 | /contre-analyse | ok | 1 min 01 s | — | — | — | élargie, mineur, occasionnel |
-| **Total cycle** | | **1 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 15 s** | **8 (56 s)** | **20 (21 min 19 s)** | **0 (0.0 s)** | |
