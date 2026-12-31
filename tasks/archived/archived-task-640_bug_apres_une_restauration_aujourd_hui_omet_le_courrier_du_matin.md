@@ -370,4 +370,11 @@ Empreinte BugHunter 849a97861f0f3fd41c87199122a48f0e1c22b2a403066f2e7cb20be6b6de
 |---|---|---|---|---|---|---|
 | /correctif | ok | 14 min 14 s | 8 (56 s) | 20 (21 min 19 s) | — | api-mail 8B/20T |
 | /contre-analyse | ok | 1 min 01 s | — | — | — | élargie, mineur, occasionnel |
-| **Total cycle** | | **15 min 15 s** | **8 (56 s)** | **20 (21 min 19 s)** | **0 (0.0 s)** | |
+| /merge | ok | 4 min 51 s | — | — | — | — |
+| **Total cycle** | | **20 min 07 s** | **8 (56 s)** | **20 (21 min 19 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+Mergée le 2026-12-31 par l'humain (`/merge task-640 --i-tested`). Nuit e2e du 2026-12-31 : verte.
+
+- api-mail : `e81b534d075d25a7adf23b84285e27d676699497` (PR #471) — CI develop : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52954498766
