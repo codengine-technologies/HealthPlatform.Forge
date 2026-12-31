@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
 **Reprises**: 2
+**Synchronisations**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
@@ -379,6 +380,19 @@ Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git gre
 #### Arbitrage humain
 
 - A1 et A2 : inchangés (passage 1).
+
+### Passage 5 (synchronisation, conflit constaté par /merge le 2026-12-31) — CHANGES REQUESTED
+
+Accord de l'humain du 2026-12-31. api-mail en conflit avec `develop` sur `e2e/scenarios.yml` seul ; commits arrivés : `5569b90d`
+(api-mail), `3ea7b5ed` (client-mobile), `225f9032` (client-angular), tous task-639.
+
+#### À corriger par la reprise
+
+- S1 — synchroniser les branches en gardant E2E-BIO-012 (task-638) et E2E-BIO-013 (task-639).
+
+#### Arbitrage humain
+
+- Aucun nouveau. A1 et A2 : inchangés.
 
 ## Sonar log
 
