@@ -166,9 +166,9 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | — |
-| /develop | ok | 1 h 28 min | 2 (1 min 33 s) | 1 (43 min 35 s) | — | api-mail 2B/1T |
+| /develop | ok | 55 min 13 s | 3 (2 min 10 s) | 2 (1 h 25 min) | — | api-mail 3B/2T, reprise 1 |
 | /review-code | changes | 2 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 31 min** | **2 (1 min 33 s)** | **1 (43 min 35 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **58 min 35 s** | **3 (2 min 10 s)** | **2 (1 h 25 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -228,6 +228,19 @@ Abréviations : voir l'Objectif, plus GRD = `FolderOperationsEndToEndTests.Folde
 - Green marked : api-mail
 - Amélioration : `conventions/csharp.md`, « rouge-sur-l-assertion-visee » (une seconde garde peut masquer la première).
 - Next step : /review task-643 --code
+
+### Reprise 1 après /review
+
+| Constat | Correctif | Preuve rouge |
+|---|---|---|
+| B1 | `ForgetTraces()` avant le geste tracé dans les quatre tests | canal d'audit rempli avant le geste : sans l'appel, les quatre tests rougissent sur un journal vide ; avec, verts |
+| S1 | aucun code à changer, preuve ajoutée | `SearchQuery.All` pour « Vider » seulement : rouge sur l'assertion « Corbeille » |
+| S2, auteur | aucun code à changer, preuve ajoutée | remise à traiter de tous les messages après le calcul du bilan (garde du dépôt neutralisée) : rouge sur « DELEGUE », lu null |
+| S2, trace | aucun code à changer, preuve ajoutée | trace écrite avec tous les messages du plan : rouge sur l'absence du message du collègue |
+
+- Prévention : `conventions/csharp.md`, `canal-d-audit-borne-de-la-fixture` (Occurrences 2, preuve rouge décrite).
+- Validation sur `139f0df4` : build sans avertissement, tests ajoutés verts trois fois, suite complète verte (0 échec, intégration 1968).
+- Serena : utilisé pour la livraison ; la reprise n'a changé aucun symbole.
 
 ## Code Review Summary
 

@@ -2739,8 +2739,11 @@ couverture Sonar, puis reproduit sur la seule collection `UseCases`).
   terminés.
 - Un test qui lit le journal **vide le canal avant d'agir**, comme `MovingMessages_InvalidatesTheListingAndStatus…`.
 - Un test vert seul et rouge en suite complète se rejoue d'abord **sur sa collection** : c'est elle qui partage l'état.
+- Preuve rouge : remplir le canal (`while (writer.TryWrite(new())) { }`) juste avant le geste. Sans `ForgetTraces()`, le test
+  rougit sur un journal vide ; avec, il reste vert. Relire ses propres tests avec ce grep avant la revue :
+  `PersistAndReadJournalAsync` ou `TakeTraces` sans `ForgetTraces()` plus haut dans le test.
 
-**Origine** : task-448. **Occurrences** : 1
+**Origine** : task-448. **Occurrences** : 2 (task-643 : quatre tests neufs, trouvés en revue anticipée)
 
 ---
 
