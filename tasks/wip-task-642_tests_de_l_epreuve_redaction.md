@@ -281,6 +281,29 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
 - Serena : utilisé (3 recherches), complété par git grep.
 
+## Sonar log
+
+- Phase 1 (code nouveau) : **0 constat dans les fichiers de cette task**. Aucun correctif d'analyse à faire.
+- Quality Gate du projet en `ERROR` : 2 constats CA1859 dans `ImapServiceCoverageTests.cs` (lignes 449 et 470), arrivés sur `develop` avec task-640 (`e81b534d`), depuis la dernière analyse. Fichier non touché ici, laissé tel quel (règle 6).
+- new_coverage (99,3 %) mesure le code de `develop` depuis cette même analyse : la task n'ajoute aucune ligne de production.
+- Avant l'analyse : un commentaire réécrit (consigne S125, suggestion de la revue).
+- Phase 2 (dette ancienne) : non jouée, la task n'autorise que des tests.
+- Suites instrumentées : 5 projets, intégration en 4 lots, 16 rapports de couverture. 2 tests à budget de temps de `HtmlBodySanitizerAllowlistTests` rouges sous instrumentation, verts dans la suite complète rejouée sans elle (5 286 verts, 1 ignoré).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | ERROR (2 constats de task-640) | hors de cette task |
+| New coverage | 100 % | 99,3 % | -0,7 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 11 | +2 (task-640) |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-642 --sync` — ne pas éditer à la main)*
@@ -290,4 +313,5 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 1 h 10 min | 9 (3 min 47 s) | 9 (51 min 02 s) | — | api-mail 9B/9T |
 | /review-code | ok | 18 min 59 s | — | — | — | — |
-| **Total cycle** | | **1 h 30 min** | **9 (3 min 47 s)** | **9 (51 min 02 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 23 min 55 s | 1 (1 min 50 s) | 9 (55 min 00 s) | 2 (1 min 37 s) | 1 itération(s), api-mail 1B/9T |
+| **Total cycle** | | **1 h 54 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
