@@ -159,6 +159,10 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 ## Branches
 - `api-mail` (pushed) : chore/hpf-task-643-tests-de-l-epreuve-actions-groupees — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-643-tests-de-l-epreuve-actions-groupees
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-643 --sync` — ne pas éditer à la main)*
@@ -168,7 +172,11 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /start | ok | 41 s | — | — | — | — |
 | /develop | ok | 55 min 13 s | 3 (2 min 10 s) | 2 (1 h 25 min) | — | api-mail 3B/2T, reprise 1 |
 | /review-code | ok | 1 min 23 s | — | — | — | — |
-| **Total cycle** | | **57 min 18 s** | **3 (2 min 10 s)** | **2 (1 h 25 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 20 min 57 s | 1 (1 min 34 s) | 8 (46 min 20 s) | 2 (1 min 22 s) | 1 itération(s), api-mail 1B/8T |
+| /mutation | skipped | 0.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | dépôt non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
+| **Total cycle** | | **1 h 18 min** | **4 (3 min 44 s)** | **10 (2 h 12 min)** | **2 (1 min 22 s)** | |
 
 ## Develop log
 
@@ -271,3 +279,28 @@ Aucun.
 - Suggestion non bloquante, non traitée : `FolderAction_HandlingFailure_…` (`FolderOperationsEndToEndTests.FolderActions.cs:142`) et
   cinq autres lectures du journal dans ce fichier ne vident pas le canal avant d'agir. Défaut antérieur à la task.
 - À faire dans la PR : ajouter au tableau « défaut → test → preuve rouge » les trois preuves de la reprise.
+
+## Sonar log
+
+- Analyse sur api-mail `139f0df4`, SonarQube 26.12, une analyse, 0 correctif.
+- **Fichiers de la task : 0 constat.** new_coverage 97,7 % (cible 95 %), 0 hotspot.
+- **Quality Gate : ERROR, à cause de deux `CA1859` (INFO) hors de cette task** : `ImapServiceCoverageTests.cs:449` et `:470`, écrits par
+  task-640, déjà sur `develop`. Non corrigés ici : fichier non touché (règle 6), et déjà corrigés sur une autre branche (`a97fc94d`).
+- Phase 2 (dette ancienne) : non jouée. La task interdit tout changement sous `src/`.
+- Build Release et suite complète avec couverture : verts, 0 échec, intégration en quatre parts parallèles, 16 rapports importés.
+
+### KPIs qualité (baseline → final)
+
+La baseline est la dernière analyse du serveur de ce couloir (2026-12-22) : les écarts viennent du code arrivé sur `develop` depuis.
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | ERROR | 2 constats de task-640, 0 de cette task |
+| New coverage | 96,9 % | 97,7 % | +0,8 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 11 | +2 (task-640) |
+| Coverage (projet) | 97,5 % | 97,6 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
