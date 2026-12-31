@@ -1,0 +1,356 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using HealthPlatform.Dtos.Mss;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using MimeKit;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Psc;
+using mss.mail.application.Services.Repository;
+using mss.mail.integration.tests.Fixtures;
+using mss.mail.integration.tests.Harness;
+using mss.mail.integration.tests.LoadTest;
+using mss.mail.integration.tests.UseCases;
+using mss.mail.testing.shared;
+using NSubstitute;
+using UglyToad.PdfPig;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Un test par défaut confirmé de la campagne : chacun est ROUGE sur api-mail e81b534d et prouve le constat nommé dans son
+/// nom. Il passe au vert quand le constat est corrigé. Aides dans PiecesJointesTestsVerts.cs. E13 (« voulu ») n'a pas de test.
+/// </summary>
+public sealed partial class PiecesJointesTests
+{
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    /// <summary>E1 (R1) : un PDF placé dans le corps, avec ou sans mention « inline », et un message joint sans mention.</summary>
+    [Theory]
+    [InlineData("inline")]
+    [InlineData("")]
+    [InlineData("message")]
+    public async Task Constat_E1_un_fichier_place_dans_le_corps_est_liste(string forme)
+    {
+        await using var boite = await MonterAsync(8871);
+        MimeEntity piece = forme == "message" ? MessageJoint(mention: false) : Fichier("lettre de sortie.pdf", 4_000, forme);
+        var uid = await DeposerAsync(boite, piece);
+
+        Assert.Single(await ListeAsync(boite, uid));
+    }
+
+    /// <summary>E2 (R1, décision Q1) : une image du texte est listée, sauf si elle est affichée dans le texte.</summary>
+    [Fact]
+    public async Task Constat_E2_une_image_collee_dans_le_texte_est_affichee_ou_listee()
+    {
+        await using var boite = await MonterAsync(8872);
+        var image = Fichier("photo.jpg", 4_000, "inline", "image/jpeg");
+        image.ContentId = "photo1@essai.test";
+        var corps = new MultipartRelated { new TextPart("html") { Text = "<p>Voir :</p><img src=\"cid:photo1@essai.test\">" }, image };
+        var uid = await DeposerMessageAsync(boite, new Multipart("mixed") { corps });
+
+        var liste = await ListeAsync(boite, uid);
+        var html = (await boite.Client.GetFromJsonAsync<MailContentDto>($"{Racine}/content/{uid}", Web, Ct))!.BodyHtml;
+
+        Assert.True(liste.Exists(a => a.FileName == "photo.jpg") || !html.Contains("cid:", StringComparison.Ordinal), $"ni listée ni affichée : {html}");
+    }
+
+    /// <summary>E3 (R2, décision Q2) : un message joint se télécharge d'un seul bloc, en .eml.</summary>
+    [Fact]
+    public async Task Constat_E3_un_message_joint_se_telecharge()
+    {
+        await using var boite = await MonterAsync(8873);
+        var uid = await DeposerAsync(boite, MessageJoint(mention: true));
+        var nom = Assert.Single(await ListeAsync(boite, uid)).FileName;
+
+        using var reponse = await TelechargerAsync(boite, uid, nom);
+
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+        Assert.Equal("Message d'origine", (await MimeMessage.LoadAsync(await reponse.Content.ReadAsStreamAsync(Ct), Ct)).Subject);
+    }
+
+    /// <summary>E4 (R1) : une pièce sans nom reçoit un nom de remplacement, qui permet de l'ouvrir.</summary>
+    [Fact]
+    public async Task Constat_E4_une_piece_sans_nom_est_nommee_et_s_ouvre()
+    {
+        await using var boite = await MonterAsync(8874);
+        var uid = await DeposerAsync(boite, Fichier(null, 4_000, "attachment"));
+        var nom = Assert.Single(await ListeAsync(boite, uid)).FileName;
+
+        Assert.False(string.IsNullOrWhiteSpace(nom), "nom vide dans la liste");
+        using var reponse = await TelechargerAsync(boite, uid, nom);
+        Assert.Equal(4_000, (await reponse.Content.ReadAsByteArrayAsync(Ct)).Length);
+    }
+
+    /// <summary>E5 (R2) : le nom n'est décodé qu'une fois.</summary>
+    [Fact]
+    public async Task Constat_E5_une_piece_dont_le_nom_contient_un_code_se_telecharge()
+    {
+        await using var boite = await MonterAsync(8875);
+        var uid = await DeposerAsync(boite, Fichier("Compte%20rendu.pdf", 4_000, "attachment"));
+        Assert.Equal("Compte%20rendu.pdf", Assert.Single(await ListeAsync(boite, uid)).FileName);
+
+        using var reponse = await TelechargerAsync(boite, uid, "Compte%20rendu.pdf");
+
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+    }
+
+    /// <summary>E6 (R2) : une pièce vide se télécharge, vide.</summary>
+    [Fact]
+    public async Task Constat_E6_une_piece_vide_se_telecharge_vide()
+    {
+        await using var boite = await MonterAsync(8876);
+        var uid = await DeposerAsync(boite, Fichier("vide.pdf", 0, "attachment"));
+        Assert.Equal("vide.pdf", Assert.Single(await ListeAsync(boite, uid)).FileName);
+
+        using var reponse = await TelechargerAsync(boite, uid, "vide.pdf");
+
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+        Assert.Empty(await reponse.Content.ReadAsByteArrayAsync(Ct));
+    }
+
+    /// <summary>
+    /// E7 (R3, décision Q3) : le ZIP est complet, ou refusé avec un motif. Un ZIP livré avec un avertissement tient aussi la
+    /// règle : si le correctif choisit cette voie, lire l'avertissement ici.
+    /// </summary>
+    [Fact]
+    public async Task Constat_E7_le_zip_contient_toutes_les_pieces_listees_ou_est_refuse()
+    {
+        await using var boite = await MonterAsync(8877);
+        var uid = await DeposerAsync(boite, Fichier("bilan.pdf", 4_000, "attachment"), Fichier("vide.pdf", 0, "attachment"));
+        var liste = await ListeAsync(boite, uid);
+        Assert.Equal(2, liste.Count);
+
+        using var reponse = await boite.Client.GetAsync($"{Racine}/{uid}/attachments/download/zip", Ct);
+
+        if (!reponse.IsSuccessStatusCode)
+        {
+            Assert.Contains("\"detail\"", await reponse.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+            return;
+        }
+
+        await using var zip = new ZipArchive(await reponse.Content.ReadAsStreamAsync(Ct));
+        Assert.Equal(["bilan.pdf", "vide.pdf"], zip.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>E8 (R4) : le client transfère les pièces listées ; le confrère doit recevoir aussi celle du corps.</summary>
+    [Fact]
+    public async Task Constat_E8_un_transfert_part_avec_le_fichier_place_dans_le_corps()
+    {
+        await using var boite = await MonterAsync(8878);
+        var uid = await DeposerAsync(boite, Fichier("bilan.pdf", 4_000, "attachment"), Fichier("lettre de sortie.pdf", 5_000, "inline"));
+
+        var recu = await TransfererAsync(boite, uid, "constat-e8");
+
+        Assert.Equal(["bilan.pdf", "lettre de sortie.pdf"], recu.BodyParts.OfType<MimePart>().Select(p => p.FileName).Where(n => n is not null).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>E9 (R4) : le nom reste reconnaissable ; remplacer le « / » par un autre signe est accepté.</summary>
+    [Fact]
+    public async Task Constat_E9_un_nom_avec_une_barre_n_est_pas_tronque_au_transfert()
+    {
+        await using var boite = await MonterAsync(8879);
+        var uid = await DeposerAsync(boite, Fichier("Bilan 12/03/2026.pdf", 4_000, "attachment"));
+        Assert.Equal("Bilan 12/03/2026.pdf", Assert.Single(await ListeAsync(boite, uid)).FileName);
+
+        var recu = await TransfererAsync(boite, uid, "constat-e9");
+
+        Assert.Matches("^Bilan 12.03.2026\\.pdf$", Assert.Single(recu.BodyParts.OfType<MimePart>(), p => p.FileName is not null).FileName);
+    }
+
+    /// <summary>E10 (R5) : le PDF cite la pièce sans nom, sous le nom que montre la liste.</summary>
+    [Fact]
+    public async Task Constat_E10_l_export_pdf_cite_une_piece_sans_nom()
+    {
+        await using var boite = await MonterAsync(8880);
+        var uid = await DeposerAsync(boite, Fichier("bilan.pdf", 4_000, "attachment"), Fichier(null, 4_000, "attachment"));
+        var liste = await ListeAsync(boite, uid);
+        Assert.Equal(2, liste.Count);
+
+        using var document = PdfDocument.Open(await boite.Client.GetByteArrayAsync($"/api/v1/mail-export/folders/INBOX/emails/{uid}/export/pdf", Ct));
+        var texte = string.Concat(document.GetPages().Select(p => p.Text));
+
+        Assert.Contains("bilan.pdf", texte, StringComparison.Ordinal);
+        Assert.All(liste, a => Assert.True(a.FileName.Length > 0 && texte.Contains(a.FileName, StringComparison.Ordinal), $"pièce « {a.FileName} » non citée"));
+    }
+
+    /// <summary>E11 (R7, décision Q4) : la taille affichée est juste à 5 % près, ou à 1 Ko.</summary>
+    [Fact]
+    public async Task Constat_E11_la_taille_d_un_texte_accentue_est_juste()
+    {
+        await using var boite = await MonterAsync(8881);
+        var octets = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("hémoglobine élevée, à contrôler\r\n", 600)));
+        var texte = new MimePart("text", "plain")
+        {
+            Content = new MimeContent(new MemoryStream(octets)), ContentTransferEncoding = ContentEncoding.QuotedPrintable,
+            ContentDisposition = new ContentDisposition("attachment") { FileName = "resultats.txt" },
+        };
+        var uid = await DeposerAsync(boite, texte);
+
+        var affichee = Assert.Single(await ListeAsync(boite, uid)).Size;
+
+        Assert.InRange(affichee, (long)(octets.Length * 0.95), (long)(octets.Length * 1.05));
+    }
+
+    /// <summary>
+    /// E12 (R7) : dans la conversation, la pièce touchée est celle qui s'ouvre, même homonyme du PDF d'un document. Sans ordre
+    /// demandé, PostgreSQL rend les lignes dans l'ordre où elles sont rangées. Il change quand l'ouverture d'une pièce met son
+    /// contenu en base et que sa page est pleine : les 80 petites pièces remplissent la page, pour que ce soit à chaque fois.
+    /// </summary>
+    [Fact]
+    public async Task Constat_E12_dans_la_conversation_l_homonyme_du_pdf_d_un_document_ouvre_le_bon_fichier()
+    {
+        await using var boite = await MonterAsync(8882);
+        var zip = CdaSampleCorpus.WithAssociatedPdf(CdaSampleCorpus.Cardiology.ReadBytes(), "%PDF-1.4\n%epreuve\n%%EOF\n"u8.ToArray());
+        var archive = Fichier(CdaSampleCorpus.AttachmentFileName, zip.Length, "attachment", "application/zip");
+        archive.Content = new MimeContent(new MemoryStream(zip));
+        var corps = new Multipart("mixed") { new TextPart("plain") { Text = "Voir." }, Fichier(NomDuPdf(zip), 4_000, "attachment"), archive };
+        for (var i = 0; i < 80; i++) { corps.Add(Fichier($"annexe {i}.pdf", 10, "attachment")); }
+        var message = Composer(boite, corps);
+        message.MessageId = $"e12-{Guid.NewGuid():N}@essai.test";
+        var uid = await DeposerAsync(boite, message);
+        await ListeAsync(boite, uid);
+        using var analyse = await boite.EnrichAsync(uid);
+        analyse.EnsureSuccessStatusCode();
+        using var ouverte = await TelechargerAsync(boite, uid, NomDuPdf(zip));
+
+        await VerifierHomonymesAsync(boite, uid, message.MessageId, NomDuPdf(zip));
+    }
+
+    /// <summary>E12 (R7), même cause : deux pièces ordinaires de même nom, une seule ouverte avant la conversation.</summary>
+    [Fact]
+    public async Task Constat_E12_dans_la_conversation_deux_pieces_de_meme_nom_ouvrent_chacune_le_bon_fichier()
+    {
+        await using var boite = await MonterAsync(8884);
+        var corps = new Multipart("mixed") { new TextPart("plain") { Text = "Voir." }, Fichier("scan.pdf", 5_000, "attachment"), Fichier("scan.pdf", 40_000, "attachment") };
+        for (var i = 0; i < 80; i++) { corps.Add(Fichier($"annexe {i}.pdf", 10, "attachment")); }
+        var message = Composer(boite, corps);
+        message.MessageId = $"e12b-{Guid.NewGuid():N}@essai.test";
+        var uid = await DeposerAsync(boite, message);
+        await ListeAsync(boite, uid);
+        using var analyse = await boite.EnrichAsync(uid);
+        analyse.EnsureSuccessStatusCode();
+        using var ouverte = await TelechargerAsync(boite, uid, "scan.pdf");
+
+        await VerifierHomonymesAsync(boite, uid, message.MessageId, "scan.pdf");
+    }
+
+    /// <summary>E14 (R0) : un corps HTML que la bibliothèque ne sait pas lire n'empêche pas d'ouvrir le message.</summary>
+    [Fact]
+    public async Task Constat_E14_un_corps_html_illisible_n_empeche_pas_d_ouvrir_le_message()
+    {
+        await using var boite = await MonterAsync(8883);
+        var uid = await DeposerMessageAsync(boite, new TextPart("html") { Text = "<p><select><xmp></xmp><select>>" });
+        await boite.Client.GetFromJsonAsync<List<MailDto>>($"{Racine}/{uid}", Web, Ct);
+
+        using var reponse = await boite.Client.GetAsync($"{Racine}/content/{uid}", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+    }
+
+    // ───────────── aides ─────────────
+
+    private static async Task VerifierHomonymesAsync(ArchiveMailboxServer boite, uint uid, string messageId, string nom)
+    {
+        var fil = await boite.Client.GetFromJsonAsync<MailConversationDto>($"/api/v1/Mail/conversation/{Uri.EscapeDataString(messageId)}", Web, Ct);
+        var homonymes = Assert.Single(fil!.Messages).Attachments.Where(a => a.FileName == nom).ToList();
+        Assert.Equal(2, homonymes.Count);
+
+        for (var rang = 0; rang < 2; rang++)
+        {
+            using var reponse = await TelechargerAsync(boite, uid, homonymes[rang].FileName, rang);
+            var servie = (await reponse.Content.ReadAsByteArrayAsync(Ct)).Length;
+            Assert.True(Math.Abs(servie - homonymes[rang].Size) <= Math.Max(1_024, servie * 5 / 100), $"rang {rang} : affichée {homonymes[rang].Size} o, servie {servie} o");
+        }
+    }
+
+    private Task<ArchiveMailboxServer> MonterAsync(int graine) => ArchiveMailboxServer.StartAsync(fixture, graine,
+        [typeof(ISentArchiveDispatcher), typeof(IDraftService), typeof(IOutgoingMailService),
+         typeof(IMailHandlingService), typeof(IConversationService), typeof(IMailSignatureRepository)],
+        s =>
+        {
+            s.AddSingleton(Substitute.For<ISendConfirmationGate>());
+            s.AddSingleton<IHtmlBodySanitizer, HtmlBodySanitizer>();
+        });
+
+    private static MimePart Fichier(string? nom, int octets, string mention, string type = "application/pdf")
+    {
+        var contenu = new byte[octets];
+        new Random(octets).NextBytes(contenu);
+        var partie = new MimePart(ContentType.Parse(type)) { Content = new MimeContent(new MemoryStream(contenu)), ContentTransferEncoding = ContentEncoding.Base64 };
+        if (mention.Length > 0) { partie.ContentDisposition = new ContentDisposition(mention); }
+        if (nom is not null) { partie.ContentType.Name = nom; }
+        if (nom is not null && mention.Length > 0) { partie.ContentDisposition!.FileName = nom; }
+        return partie;
+    }
+
+    private static MessagePart MessageJoint(bool mention)
+    {
+        var interne = new MimeMessage { Subject = "Message d'origine", Body = new TextPart("plain") { Text = "Voir le document." } };
+        interne.From.Add(MailboxAddress.Parse("confrere@essai.test"));
+        interne.To.Add(MailboxAddress.Parse("cabinet@essai.test"));
+        var joint = new MessagePart { Message = interne };
+        joint.ContentType.Name = "Message d'origine.eml";
+        if (mention) { joint.ContentDisposition = new ContentDisposition("attachment") { FileName = "Message d'origine.eml" }; }
+        return joint;
+    }
+
+    private static Task<uint> DeposerAsync(ArchiveMailboxServer boite, params MimeEntity[] pieces)
+    {
+        var corps = new Multipart("mixed") { new TextPart("plain") { Text = "Voir les pièces." } };
+        foreach (var piece in pieces) { corps.Add(piece); }
+        return DeposerMessageAsync(boite, corps);
+    }
+
+    private static Task<uint> DeposerMessageAsync(ArchiveMailboxServer boite, MimeEntity corps) => DeposerAsync(boite, Composer(boite, corps));
+
+    private static MimeMessage Composer(ArchiveMailboxServer boite, MimeEntity corps)
+    {
+        var message = new MimeMessage { Subject = "Constat", Body = corps };
+        message.From.Add(MailboxAddress.Parse("expediteur@loadtest.local"));
+        message.To.Add(MailboxAddress.Parse(boite.Email));
+        return message;
+    }
+
+    private static async Task<uint> DeposerAsync(ArchiveMailboxServer boite, MimeMessage message)
+    {
+        await boite.ListFoldersAsync();
+        return await boite.AppendMessageAsync(message);
+    }
+
+    private static Task<HttpResponseMessage> TelechargerAsync(ArchiveMailboxServer boite, uint uid, string nom, int rang = 0) =>
+        boite.Client.GetAsync($"{Racine}/{uid}/download/attachment/{Uri.EscapeDataString(nom)}?occurrence={rang}", Ct);
+
+    // Comme les deux clients : seules les pièces listées sont transférées.
+    private async Task<MimeMessage> TransfererAsync(ArchiveMailboxServer boite, uint uid, string destinataire)
+    {
+        var liste = await ListeAsync(boite, uid);
+        var a = $"{destinataire}-{Guid.NewGuid():N}@{LoadTestPlanGenerator.DefaultDomain}";
+        using var reponse = await boite.Client.PostAsJsonAsync("/api/v1/mail/sendmail", new MailDto
+        {
+            FolderPath = "Sent", Subject = "TR: Constat",
+            From = new MailAddressDto { Address = boite.Email }, To = [new MailAddressDto { Address = a }],
+            Content = new MailContentDto { FolderPath = "Sent", Body = "Voir les pieces.", BodyHtml = "<p>Voir les pieces.</p>" },
+            Attachments = [.. liste.Select((p, i) => new AttachmentDto
+            {
+                FileName = p.FileName, ContentType = p.ContentType, Size = p.Size, SourceFolderPath = "INBOX", SourceUid = uid,
+                SourceOccurrence = liste.Take(i).Count(x => x.FileName == p.FileName),
+            })],
+        }, Ct);
+        reponse.EnsureSuccessStatusCode();
+        return Assert.Single(await fixture.GreenMail.ReadDeliveredAsync(a, 1, TimeSpan.FromSeconds(10), Ct));
+    }
+
+    private static string NomDuPdf(byte[] zip)
+    {
+        var chemin = Path.Combine(Path.GetTempPath(), $"constat-{Guid.NewGuid():N}.zip");
+        File.WriteAllBytes(chemin, zip);
+        try { return new CdaParsingService(NullLogger<CdaParsingService>.Instance, new HtmlBodySanitizer()).ParseIheXdmZip(chemin)[0].PdfFileName!; }
+        finally { File.Delete(chemin); }
+    }
+}
