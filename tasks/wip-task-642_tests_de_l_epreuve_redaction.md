@@ -304,6 +304,10 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-642 --sync` — ne pas éditer à la main)*
@@ -314,4 +318,7 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /develop | ok | 1 h 10 min | 9 (3 min 47 s) | 9 (51 min 02 s) | — | api-mail 9B/9T |
 | /review-code | ok | 18 min 59 s | — | — | — | — |
 | /sonar | ok | 23 min 55 s | 1 (1 min 50 s) | 9 (55 min 00 s) | 2 (1 min 37 s) | 1 itération(s), api-mail 1B/9T |
+| /mutation | skipped | 5.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | dépôt non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
 | **Total cycle** | | **1 h 54 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
