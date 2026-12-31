@@ -1,6 +1,7 @@
 # task-642 — Tests de l'épreuve « rédaction »
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE
