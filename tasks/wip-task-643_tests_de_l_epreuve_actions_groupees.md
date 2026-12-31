@@ -1,6 +1,7 @@
 # task-643 — Tests de l'épreuve « actions groupées et actions de dossier »
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE
