@@ -176,7 +176,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /mutation | skipped | 0.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | skipped | 0.1 s | — | — | — | dépôt non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
-| **Total cycle** | | **1 h 18 min** | **4 (3 min 44 s)** | **10 (2 h 12 min)** | **2 (1 min 22 s)** | |
+| /e2e | ok | 2 min 41 s | — | — | — | e2e ×2 (2 min 29 s) |
+| **Total cycle** | | **1 h 20 min** | **4 (3 min 44 s)** | **10 (2 h 12 min)** | **2 (1 min 22 s)** | |
 
 ## Develop log
 
@@ -304,3 +305,28 @@ La baseline est la dernière analyse du serveur de ce couloir (2026-12-22) : les
 | Coverage (projet) | 97,5 % | 97,6 % | +0,1 pt |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## E2E log
+
+Socle + 0 scénarios créés (task de tests : aucun scénario ajouté ni monté de version).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 28 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 25 s |
+
+- Phases : mobile — montage 91 s, suite 45 s, parité 0,4 s, démontage 2 s ; angular — suite 52 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml`, identique à `origin/develop`
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet. Quatre ports encore occupés à la fin du run, libres au contrôle suivant ; aucun conteneur e2e résiduel
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
