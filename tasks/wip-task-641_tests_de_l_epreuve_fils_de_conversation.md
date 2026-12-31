@@ -1,6 +1,7 @@
 # task-641 — Tests de l'épreuve « fils de conversation »
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE
