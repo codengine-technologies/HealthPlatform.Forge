@@ -157,6 +157,118 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 ## Branches
 - `api-mail` (pushed) : chore/hpf-task-642-tests-de-l-epreuve-redaction — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-642-tests-de-l-epreuve-redaction
 
+## Develop log
+
+- **api-mail** (`chore/hpf-task-642-tests-de-l-epreuve-redaction`) : `9173b1fd` (tests), `b4933ebc` (passe qualité et copie cachée nommée). 6 fichiers, tous sous `tests/`.
+- **Montage** : `UseCases/DraftingMailbox.cs`, séparé et réutilisable (task-645). Mêmes filtres MVC que `Program.cs`, sans tirage au hasard ni kit `Epreuve`. L'auteur de chaque requête se choisit par `Current`, un délégataire neuf au départ.
+- **Tests d'intégration** : `DraftingEndToEndTests` (6 méthodes, 7 cas), `SignaturesAndTemplatesEndToEndTests` (6), et `AuditImputationIntegrationTests.ADraftUpdatedByTheDelegate_…`. **Tests unitaires** : 5 méthodes dans `ConversationRulesTests`, 7 dans `ConversationHelpersTests`.
+- **Méthode de la preuve rouge** : les 76 mutants sont compilés ensemble dans une copie jetable (`git worktree`), chacun activé par une variable d'environnement. `src/` d'api-mail n'a jamais été modifié. Sans mutant actif, les mêmes tests sont verts dans cette copie. Les 37 mutants d'intégration couverts par un test ajouté ont été rejoués après la passe qualité : 37 rouges.
+- **Tests existants d'abord (règle 3)** : les 38 mutants hors fonctions pures ont été rejoués contre les tests d'intégration proches (42 tests). 11 y étaient déjà vus. La ligne 18 l'est entièrement : aucun test écrit, le test existant est cité. Les 10 autres sont couverts au passage par un test que la task demande pour un autre défaut.
+- **Écart avec la task** : la ligne 20 n'a pas de test à elle. Ses deux mutants étaient déjà vus, et le test de S5 a été renforcé (la liste d'une personne neuve est vide alors qu'une autre a une signature).
+- **Constat, pas un test** : `SmtpService.cs:421` porte le nom de la **copie cachée**, invisible du destinataire. Il se lit dans la copie rangée dans « Envoyés », où le test le vérifie.
+- **Aucun test ajouté n'échoue sur le code actuel** : rien à signaler au titre de la règle 4.
+- **Validation** : build 0 erreur, 0 avertissement. `domain` 446, `application` 5 286 (1 ignoré), `infrastructure` 799, `api` 1 600, `integration` 1 970 (19 ignorés), 0 échec. Les ignorés existaient : aucun `Skip` ajouté. Intégration jouée en 4 lots disjoints.
+- **Fragilité vue** : deux tests de durée de `HtmlBodySanitizerAllowlistTests` ont échoué une fois, machine saturée par les preuves en parallèle. Verts en suite complète jouée seule. Non touchés.
+- **Durée ajoutée** à la suite `integration` : 15 s cumulées. **Trois passages de suite** des tests ajoutés : verts.
+- **Passe qualité** : appliqués, `BenchImap.AppendManyAsync` et `BenchImap.NewMessage` au lieu d'une session IMAP et d'un message composés à la main, démarrage commun dans le montage, membre inutilisé retiré. Non appliqués : la configuration MVC et le provisionnement partagés avec d'autres suites (hors du diff), la fusion des théories (chaque nom dit un comportement).
+- Contrat : sans objet (tests seulement). Aide : sans objet. frontend-design : sans objet. Serena : non utilisé (aucun code de production modifié, donc aucun appelant à chercher), git grep.
+
+### Défaut → test → preuve rouge
+
+`S1` à `S10` : partie A. `1` à `21` : lignes de la partie B. Numéros de ligne à `e81b534d`.
+
+| Ligne | Défaut remis | Test | Preuve rouge |
+|---|---|---|---|
+| S1 | `DraftService.cs:440` copie perdue à l'envoi du brouillon | `SendDraft_WithACopyAndAThread_DeliversEverythingTheDraftHeld` | `Assert.Equal()` : liste différente de celle attendue |
+| S2 | `DraftService.cs:449` `In-Reply-To` perdu | `SendDraft_WithACopyAndAThread_DeliversEverythingTheDraftHeld` | `Assert.Equal()` : attendu `"<origine-t642@essai.test>"`, lu `"<>"` (déjà vu aussi par `AReplySentFromItsDraft_IsRecordedTheSameWay`) |
+| S3 | `DraftService.cs:445` version texte perdue | `SendDraft_WithACopyAndAThread_DeliversEverythingTheDraftHeld` | `Assert.Equal()` : attendu `"Version texte"`, lu `null` |
+| S4 | `DraftService.cs:493` copie perdue à la réouverture | `ReadDraft_WithACopy_RestoresTheRecipientsAndTheTextVersion` | `Assert.Equal()` : liste différente de celle attendue |
+| S5 | `MailSignatureRepository.cs:67` « et » → « ou » : signature d'une autre personne | `SendMail_ByAPersonWithoutSignature_NeitherListsNorCarriesTheOneOfAnotherPerson` | `Assert.Equal()` : attendu `"Bonjour"`, lu `"Bonjour Gardée"` (déjà vu aussi par `GetDefaultAsyncShouldReturnDefaultSignature`) |
+| S6 | `SignatureController.cs:111` première signature pas par défaut | `CreateSignature_TheFirstOne_BecomesTheDefault` | `Assert.True()` : attendu `True`, lu `False` |
+| S7 | `MailSignatureRepository.cs:116` modification non enregistrée | `UpdateSignature_IsReadBackUpdated` | `Assert.Equal()` : attendu `("Après", "<p>Après</p>")`, lu `("Avant", "<p>Avant</p>")` |
+| S8 | `SignatureController.cs:175` suppression non faite | `DeleteSignature_AmongTwo_RemovesThatOneAndKeepsTheOther` | `Assert.Equal()` : liste différente de celle attendue |
+| S9 | `ConversationReplyComposer.cs:93` adresse absente de la citation | `ReplyInTheThread_ToASenderWithoutName_QuotesTheAddress` | `Assert.Contains()` |
+| S10 | `MailTemplateController.cs:124` objet perdu à la création | `Template_CreatedThenUpdatedThenDeleted_IsReadBackAtEachStep` | `Assert.Equal()` : attendu `("Modèle …", "Suivi", "Votre bilan", "<p>Avant</p>")`, lu `("Modèle …", "Suivi", "", "<p>Avant</p>")` (déjà vu aussi par `ATemplateWithoutNameOrBeyondItsColumns_…`) |
+| 1 | `ConversationQuoteSplitter.cs:206` `&&` → `\|\|` | `Split_AMessageEndingOnTheStartOfAnIntroduction_KeepsItsText` | `ArgumentOutOfRangeException` à la lecture |
+| 1 | `ConversationQuoteSplitter.cs:206` `<` → `<=` | `Split_AMessageEndingOnTheStartOfAnIntroduction_KeepsItsText` | `ArgumentOutOfRangeException` à la lecture |
+| 1 | `ConversationQuoteSplitter.cs:206` `index + 1` → `- 1` | `Split_AMessageEndingOnTheStartOfAnIntroduction_KeepsItsText` | `ArgumentOutOfRangeException` à la lecture |
+| 1 | `ConversationQuoteSplitter.cs:221` `<` → `<=` | `Split_AMessageEndingOnTheStartOfAnIntroduction_KeepsItsText` | `ArgumentOutOfRangeException` à la lecture |
+| 2 | `ConversationQuoteSplitter.cs:225` `&&` → `\|\|` | `Split_AHistoryWithACopyByNameOrALeadingBlankLine_StillFolds` | `Assert.Equal()` : attendu `("Avec plaisir.", True, True)`, lu `("Avec plaisir.\n\nDe : Dr Moreau\nEnvoyé : lundi 16 no"···, False, False)` |
+| 2 | `ConversationQuoteSplitter.cs:246` `<` → `>` | `Split_AHistoryWithACopyByNameOrALeadingBlankLine_StillFolds` | `Assert.Equal()` : attendu `("Avec plaisir.", True, True)`, lu `("Avec plaisir.\n\n>\n> Le 16/11/2026 à 09:00, Dr Morea"···, False, False)` |
+| 3 | `ConversationQuoteSplitter.cs:25` `!HasFolded` inversé | `Shows_ALineOfAFoldedMessage_OnlyInTheBodyOutsideTheSignature` | `Assert.Equal()` : attendu `False`, lu `True` |
+| 3 | `ConversationQuoteSplitter.cs:25` `line > BodyEnd` | `Shows_ALineOfAFoldedMessage_OnlyInTheBodyOutsideTheSignature` | `Assert.Equal()` : attendu `True`, lu `False` |
+| 3 | `ConversationQuoteSplitter.cs:25` `line <= BodyEnd` | `Shows_ALineOfAFoldedMessage_OnlyInTheBodyOutsideTheSignature` | `Assert.Equal()` : attendu `False`, lu `True` |
+| 3 | `ConversationQuoteSplitter.cs:25` `line < s.Start` | `Shows_ALineOfAFoldedMessage_OnlyInTheBodyOutsideTheSignature` | `Assert.Equal()` : attendu `False`, lu `True` |
+| 3 | `ConversationQuoteSplitter.cs:25` `line > s.End` | `Shows_ALineOfAFoldedMessage_OnlyInTheBodyOutsideTheSignature` | `Assert.Equal()` : attendu `True`, lu `False` |
+| 3 | `ConversationQuoteSplitter.cs:25` `line <= s.End` | `Shows_ALineOfAFoldedMessage_OnlyInTheBodyOutsideTheSignature` | `Assert.Equal()` : attendu `True`, lu `False` |
+| 4 | `ConversationText.cs:175` profondeur de citation non rendue | `Text_WrittenUnderAQuote_IsNotQuoted` | `Assert.Equal()` : attendu `"> Le bilan est normal.\nJe la revois en mars."`, lu `"> Le bilan est normal.\n> Je la revois en mars."` |
+| 4 | `ConversationText.cs:175` `--` → `++` | `Text_WrittenUnderAQuote_IsNotQuoted` | `Assert.Equal()` : attendu `"> Le bilan est normal.\nJe la revois en mars."`, lu `"> Le bilan est normal.\n> > Je la revois en mars."` |
+| 5 | `ConversationText.cs:109` dernière ligne non rendue | `Text_AtTheEdgesOfTheMessage_KeepsEveryWordAndNoBlankLine` | `Assert.Equal()` : attendu `"Bonjour\nà demain"`, lu `"Bonjour"` |
+| 5 | `ConversationText.cs:151` `>` → `>=` | `Text_AtTheEdgesOfTheMessage_KeepsEveryWordAndNoBlankLine` | `Assert.Equal()` : attendu `"Bonjour"`, lu `"\nBonjour"` |
+| 5 | `ConversationText.cs:152` `>` → `>=` | `Text_AtTheEdgesOfTheMessage_KeepsEveryWordAndNoBlankLine` | `Assert.Equal()` : attendu `"Bonjour"`, lu `"Bonjour\n"` |
+| 5 | `ConversationText.cs:153` `first < 0` → `> 0` | `Text_AtTheEdgesOfTheMessage_KeepsEveryWordAndNoBlankLine` | `Assert.Equal()` : attendu `"Bonjour"`, lu `""` |
+| 5 | `ConversationText.cs:153` `last - first` → `+` | `Text_AtTheEdgesOfTheMessage_KeepsEveryWordAndNoBlankLine` | `Assert.Equal()` : attendu `"Bonjour\nà demain"`, lu `"Bonjour\nà demain\n"` |
+| 6 | `ConversationText.cs:118` ligne vide non comptée | `Text_BlankLinesBetweenParagraphs_AreReducedToOne` | `Assert.Equal()` : attendu `"Un\n\nDeux\n\nTrois"`, lu `"Un\n\nDeux\n\n\n\nTrois"` |
+| 6 | `ConversationText.cs:118` `blank + 1` → `- 1` | `Text_BlankLinesBetweenParagraphs_AreReducedToOne` | `Assert.Equal()` : attendu `"Un\n\nDeux\n\nTrois"`, lu `"Un\n\nDeux\n\n\n\nTrois"` |
+| 6 | `ConversationText.cs:119` `> 1` → `>= 1` | `Text_BlankLinesBetweenParagraphs_AreReducedToOne` | `Assert.Equal()` : attendu `"Un\n\nDeux\n\nTrois"`, lu `"Un\nDeux\nTrois"` |
+| 6 | `ConversationText.cs:121` `continue` retiré | `Text_BlankLinesBetweenParagraphs_AreReducedToOne` | `Assert.Equal()` : attendu `"Un\n\nDeux\n\nTrois"`, lu `"Un\n\nDeux\n\n\n\nTrois"` |
+| 7 | `ConversationText.cs:189` texte de la signature non lu | `Text_TwoSignatures_KeepTheirTextOnTheirOwnLines_AndTheFirstIsReported` | `Assert.Equal()` : attendu `("Bien reçu\nDr Martin\nPS : à jeun\nCabinet", SignatureRange { Start = 1, End = 2 })`, lu `("Bien reçu\nPS : à jeun", null)` |
+| 7 | `ConversationText.cs:113` `Min()` → `Max()` | `Text_TwoSignatures_KeepTheirTextOnTheirOwnLines_AndTheFirstIsReported` | `Assert.Equal()` : attendu `("Bien reçu\n-- \nDr Martin\nPS : à jeun\n-- \nCabinet", SignatureRange { Start = 1, End =…`, lu `("Bien reçu\n-- \nDr Martin\nPS : à jeun\n-- \nCabinet", Signature` |
+| 7 | `ConversationText.cs:187` saut avant la signature retiré | `Text_TwoSignatures_KeepTheirTextOnTheirOwnLines_AndTheFirstIsReported` | `Assert.Equal()` : attendu `("Bien reçu\nDr Martin\nPS : à jeun\nCabinet", SignatureRange { Start = 1, End = 2 })`, lu `("Bien reçuDr Martin\nPS : à jeun\nCabinet", SignatureRange { Start = 0, End` |
+| 7 | `ConversationText.cs:220` saut au début de la signature retiré | `Text_TwoSignatures_KeepTheirTextOnTheirOwnLines_AndTheFirstIsReported` | `Assert.Equal()` : attendu `("Bien reçu\n-- \nDr Martin\nPS : à jeun\n-- \nCabinet", SignatureRange { Start = 1, End =…`, lu `("-- \nBien reçuDr Martin\n-- \nPS : à jeunCabinet", SignatureRang` |
+| 7 | `ConversationText.cs:226` saut à la fin de la signature retiré | `Text_TwoSignatures_KeepTheirTextOnTheirOwnLines_AndTheFirstIsReported` | `Assert.Equal()` : attendu `("Bien reçu\n-- \nDr Martin\nPS : à jeun\n-- \nCabinet", SignatureRange { Start = 1, End =…`, lu `("Bien reçu\n-- \nDr MartinPS : à jeun\n-- \nCabinet", SignatureRa` |
+| 8 | `ConversationText.cs:168` `force: true` → `false` | `Text_EachBreakQuoteBlockAndHeaderCell_StartsAndEndsOnItsOwn` | `Assert.Equal()` : attendu `"Un\n\nDeux"`, lu `"Un\nDeux"` |
+| 8 | `ConversationText.cs:171` saut avant la citation retiré | `Text_EachBreakQuoteBlockAndHeaderCell_StartsAndEndsOnItsOwn` | `Assert.Equal()` : attendu `"Voir :\n> cité"`, lu `"> Voir :cité"` |
+| 8 | `ConversationText.cs:177` cellule `th` non séparée | `Text_EachBreakQuoteBlockAndHeaderCell_StartsAndEndsOnItsOwn` | `Assert.Equal()` : attendu `"Na K"`, lu `"NaK"` |
+| 8 | `ConversationText.cs:200` saut avant le bloc retiré | `Text_EachBreakQuoteBlockAndHeaderCell_StartsAndEndsOnItsOwn` | `Assert.Equal()` : attendu `"Voir :\nparagraphe"`, lu `"Voir :paragraphe"` |
+| 8 | `ConversationText.cs:209` saut après le bloc retiré | `Text_EachBreakQuoteBlockAndHeaderCell_StartsAndEndsOnItsOwn` | `Assert.Equal()` : attendu `"paragraphe\nsuite"`, lu `"paragraphesuite"` |
+| 9 | `ConversationReplyComposer.cs:160` balise ouvrante non fermée | `Compose_TheFormattedQuote_IsReadableFromItsFirstWord_AndKeepsTheQuotationMarks` | `Assert.Equal()` : attendu `"Le 16/11/2026 à 09:30, Dr Moreau a écrit :Signe "d"···`, lu `null` |
+| 9 | `ConversationReplyComposer.cs:176` guillemets effacés | `Compose_TheFormattedQuote_IsReadableFromItsFirstWord_AndKeepsTheQuotationMarks` | `Assert.Equal()` : attendu `"Elle se dit "fatiguée"."`, lu `"Elle se dit fatiguée."` |
+| 10 | `ConversationReplyComposer.cs:89` message sans texte non cité | `Compose_AMessageThatIsOnlyAnImage_IsQuoted` | `Assert.NotNull()` |
+| 11 | `ConversationQuoteSplitter.cs:241` date non exigée | `Split_LabelledLinesOfTheAuthor_AreNotAHeaderBlock` | `Assert.Equal()` : attendu `("Bonjour,\nDe : 10 mg à 5 mg\nDate : contrôle le 12 m"···, False, False)`, lu `("Bonjour,", True, True)` |
+| 11 | `ConversationQuoteSplitter.cs:271` `index + 1` → `- 1` | `Split_LabelledLinesOfTheAuthor_AreNotAHeaderBlock` | `ArgumentOutOfRangeException` à la lecture |
+| 12 | `DraftService.cs:441` copie cachée perdue à l'envoi | `BlindCopy_OfADraft_SurvivesReopeningAndSending` | `Assert.Single()` |
+| 12 | `DraftService.cs:494` copie cachée perdue à la réouverture | `BlindCopy_OfADraft_SurvivesReopeningAndSending` | `Assert.Equal()` : liste différente de celle attendue |
+| 13 | `DraftService.cs:439` destinataires perdus | `SendDraft_WithACopyAndAThread_DeliversEverythingTheDraftHeld` | « Attendu 200, reçu 400 » à l'envoi (déjà vu aussi par `ADraftWithAPdf_SentAfterItWasSaved_…`) |
+| 13 | `DraftService.cs:443` corps perdu | `SendDraft_WithACopyAndAThread_DeliversEverythingTheDraftHeld` | `Assert.Equal()` (deux assertions) : attendu `"Version texte"`, lu `""` |
+| 13 | `DraftService.cs:450` références perdues | `SendDraft_WithACopyAndAThread_DeliversEverythingTheDraftHeld` | `Assert.Equal()` : attendu `"<premier-t642@essai.test> <origine-t642@essai.test"···`, lu `""` |
+| 13 | `DraftService.cs:495` version texte perdue à la réouverture | `ReadDraft_WithACopy_RestoresTheRecipientsAndTheTextVersion` | `Assert.Equal()` : attendu `"Version texte"`, lu `""` |
+| 14 | `DraftService.cs:146` échec écrit au journal | `ADraftUpdatedByTheDelegate_IsASuccessInTheJournal_ImputedToTheDelegate` | `Assert.True()` : attendu `True`, lu `False` |
+| 15 | `SmtpService.cs:457` type de la pièce perdu | `SendMail_WithAPdf_DeliversItWithItsType` | `Assert.Equal()` : attendu `"application/pdf"`, lu `"application/octet-stream"` |
+| 16 | `SmtpService.cs:412` nom de l'expéditeur perdu | `SendMail_WithNamedPeople_DeliversTheNamesAndTheTextVersion` | `Assert.Equal()` : attendu `"DR_Camille_TITULAIRE"`, lu `""` |
+| 16 | `SmtpService.cs:418` nom en copie perdu | `SendMail_WithNamedPeople_DeliversTheNamesAndTheTextVersion` | `Assert.Equal()` : attendu `"Secrétariat, cardiologie"`, lu `""` |
+| 16 | `SmtpService.cs:421` nom en copie cachée perdu, lu dans « Envoyés » | `SendMail_WithNamedPeople_DeliversTheNamesAndTheTextVersion` | `Assert.Equal()` : attendu `"Dr Caché"`, lu `""` |
+| 16 | `SmtpService.cs:431` version texte perdue | `SendMail_WithNamedPeople_DeliversTheNamesAndTheTextVersion` | `Assert.Equal()` : attendu `"Bonjour"`, lu `null` |
+| 16 | `SmtpService.cs:446` version texte jamais posée | `SendMail_WithNamedPeople_DeliversTheNamesAndTheTextVersion` | `Assert.Equal()` : attendu `"Bonjour"`, lu `null` |
+| 17 | `MailTemplateRepository.cs:93` modification non enregistrée | `Template_CreatedThenUpdatedThenDeleted_IsReadBackAtEachStep` | `Assert.Equal()` : attendu `("Modèle …", "Contrôle", "Votre contrôle", "<p>Après</p>")`, lu `("Modèle …", "Suivi", "Votre bilan", "<p>` |
+| 17 | `MailTemplateController.cs:123` catégorie perdue à la création | `Template_CreatedThenUpdatedThenDeleted_IsReadBackAtEachStep` | `Assert.Equal()` : attendu `("Modèle …", "Suivi", "Votre bilan", "<p>Avant</p>")`, lu `("Modèle …", "", "Votre bilan", "<p>Avant</p>")` |
+| 17 | `MailTemplateController.cs:153` catégorie perdue à la modification | `Template_CreatedThenUpdatedThenDeleted_IsReadBackAtEachStep` | `Assert.Equal()` : attendu `("Modèle …", "Contrôle", "Votre contrôle", "<p>Après</p>")`, lu `("Modèle …", "", "Votre contrôle", "<p>Ap` |
+| 17 | `MailTemplateController.cs:154` objet perdu à la modification | `Template_CreatedThenUpdatedThenDeleted_IsReadBackAtEachStep` | `Assert.Equal()` : attendu `("Modèle …", "Contrôle", "Votre contrôle", "<p>Après</p>")`, lu `("Modèle …", "Contrôle", "", "<p>Après</p` |
+| 17 | `MailTemplateController.cs:184` suppression non faite | `Template_CreatedThenUpdatedThenDeleted_IsReadBackAtEachStep` | `Assert.DoesNotContain()` |
+| 18 | `MailTemplateController.cs:143` contrôle de la modification retiré | déjà vu par `ATemplateWithoutNameOrBeyondItsColumns_Is400ProblemJson_AndNothingIsStoredOrChanged` | `Assert.Equal()` : attendu `BadRequest`, lu `OK` |
+| 19 | `SignatureController.cs:197` choix non fait | `SetDefaultSignature_MakesItTheOnlyDefault_AndTheFirstOfTheList` | `Assert.Equal()` : liste différente de celle attendue |
+| 19 | `MailSignatureRepository.cs:163` choix non enregistré | `SetDefaultSignature_MakesItTheOnlyDefault_AndTheFirstOfTheList` | `Assert.Equal()` : liste différente de celle attendue |
+| 19 | `MailSignatureRepository.cs:51` tri inversé | `SetDefaultSignature_MakesItTheOnlyDefault_AndTheFirstOfTheList` | `Assert.Equal()` : liste différente de celle attendue |
+| 20 | `MailSignatureRepository.cs:52` propriétaire inversé (liste) | `SendMail_ByAPersonWithoutSignature_NeitherListsNorCarriesTheOneOfAnotherPerson` | `Assert.Empty()` (déjà vu aussi par `TrappedContentAlreadyStored_IsReadBackSanitized_ByEveryRoute`) |
+| 20 | `MailSignatureRepository.cs:67` propriétaire inversé (défaut) | `SendMail_ByAPersonWithoutSignature_NeitherListsNorCarriesTheOneOfAnotherPerson` | `Assert.Equal()` : attendu `"Bonjour"`, lu `"Bonjour Gardée"` (déjà vu aussi par `TrappedContentAlreadyStored_IsReadBackSanitized_ByEveryRoute`) |
+| 21 | `MailSignatureRepository.cs:98` création non enregistrée | `DeleteSignature_AmongTwo_RemovesThatOneAndKeepsTheOther` | `Assert.Equal()` : attendu `2`, lu `0` (déjà vu aussi par `UpdateAsyncShouldModifySignature`) |
+| 21 | `MailSignatureRepository.cs:130` autre signature visée | `DeleteSignature_AmongTwo_RemovesThatOneAndKeepsTheOther` | `Assert.Equal()` : liste différente de celle attendue (déjà vu aussi par `DeleteAsyncShouldRemoveSignature`) |
+| 21 | `MailSignatureRepository.cs:133` retrait non fait | `DeleteSignature_AmongTwo_RemovesThatOneAndKeepsTheOther` | `Assert.Equal()` : liste différente de celle attendue (déjà vu aussi par `DeleteAsyncShouldRemoveSignature`) |
+| 21 | `MailSignatureRepository.cs:134` suppression non enregistrée | `DeleteSignature_AmongTwo_RemovesThatOneAndKeepsTheOther` | `Assert.Equal()` : liste différente de celle attendue (déjà vu aussi par `DeleteAsyncShouldRemoveSignature`) |
+
+### DOD
+
+- [x] Partie A : 8 tests et montage intégrés, chacun rejoué sur ses défauts S1 à S10
+- [x] Partie B : 21 lignes, 66 mutants avec un verdict (65 tués par un test ajouté ou renforcé, 1 déjà vu)
+- [x] Montage sans hasard ni kit, moins d'une minute de plus
+- [x] Chaque test vert sur le code actuel et vu rouge
+- [ ] Tableau dans la PR (posé par `/review`)
+- [x] Diff sous `tests/` seulement
+- [x] Aucun test rouge intégré, aucun `Skip` ajouté
+- [x] Build et cinq suites entières vertes
+- [x] Trois passages de suite verts, personnes et destinataires neufs à chaque test
+- [x] Aucune donnée ni adresse réelle
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-642 --sync` — ne pas éditer à la main)*
@@ -164,4 +276,5 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
-| **Total cycle** | | **40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 10 min | 9 (3 min 47 s) | 9 (51 min 02 s) | — | api-mail 9B/9T |
+| **Total cycle** | | **1 h 11 min** | **9 (3 min 47 s)** | **9 (51 min 02 s)** | **0 (0.0 s)** | |
