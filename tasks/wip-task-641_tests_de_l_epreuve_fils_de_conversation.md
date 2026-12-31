@@ -178,7 +178,7 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 | `ConversationRepository:44` | déjà vu | `TheConversation_ReadsTheThreadInOrder…` et 6 autres |
 | `MailHandlingRepository:88, 90 (2 sur 4), 93, 110 (3), 115, 116 (2 sur 3)` | déjà vus | `HandlingAMessage_HandlesItsEarlierMessagesToHandle…`, `TheDelegateHandlesTheThread…`, `TheBulkHandling_RaisesTheThreadOnlyWhenAsked` |
 | `MailHandlingRepository:116` (`FolderPath ==`) | **test ajouté** : personne ne le voyait | `HandlingAMessage_HandlesAnEarlierMessageFiledElsewhere_UnderTheSameUid`, `Assert.Equal` : le précédent classé ailleurs est oublié |
-| `MailHandlingRepository:90` (`\|\|`, texte) | sans objet | un message sans Message-ID n'atteint jamais cette requête : `MailHandlingService.PlanAsync` l'écarte avant |
+| `MailHandlingRepository:90` (`\|\|`, texte) | équivalent (cas inatteignable) | un message sans Message-ID n'atteint jamais cette requête : `MailHandlingService.PlanAsync` l'écarte avant |
 | `MailRepository` 5454, 5478, 5481, 5482 (« et » entre les deux premiers), 5493 (`< 0`, « jamais ») | déjà vus | `BothPathsIgnoreAnUnreadMessageOfAStaleGeneration…`, `AThreadLine_SaysAnOlderMessageIsUnread…`, `BothPathsSayAnOlderMessageIsUnread…` |
 | `MailRepository` 5482 (« et » devant les References), 5484 (« null », `All`) | **test ajouté** : personne ne les voyait | `BothPathsSayAMessageLinkedByItsReferencesAloneIsUnread_WhenItIsOutsideThePage`, `Assert.Equal` (chemin connecté) |
 | `MailRepository:5484` (« ou ») | équivalent | la requête ramène plus de lignes, `BelongsToThread` les écarte ensuite |
@@ -188,8 +188,23 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 | `ThreadMessageIds:45` (« ou », `All`) | **test ajouté** : personne ne les voyait | `TheConversation_KeepsAMessageLinkedByItsReferencesAlone_AndLeavesAnotherThreadOut`, `Assert.Equal` sur l'échange |
 | `ThreadMessageIds:122 (2 sur 3), 126, 128, 130, 135` | vus par les deux tests `Roots_…` ajoutés (la même méthode privée sert aux deux) | `Assert.All` / exception |
 | `ConversationRepository:35, 45`, `MailHandlingRepository:94`, `MailRepository:5455` | équivalents (`mutants.md` § 3) | rejoués : aucun rouge, comme prévu |
-| `MailRepository:2343` (3ᵉ mutant) | équivalent | il ne diffère que pour des `References` vides, jamais enregistrées : `MailRepository:254` écrit `null` |
+| `MailRepository:2343` (3ᵉ mutant) | équivalent | il ajoute à la recherche le parent des messages qui ont des `References` ; leur racine est la première référence, déjà cherchée, et les clés en plus ne sont jamais lues. Des `References` vides ne sont jamais enregistrées (`MailRepository:254`) |
 | `MailRepository:2585` (`ThenBy`) | sans intérêt (`mutants.md` § 3) | rejoué : aucun rouge |
+
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail `40663864`
+- Relecteur : `reviewer` (indépendant, par lecture). 0 bloquant, 4 suggestions, 0 arbitrage humain.
+- Suggestions 1 et 2 (raison fausse pour `MailRepository:2343`, « sans objet » pour un cas inatteignable) : corrigées dans le tableau
+  du `## Develop log`. Suggestion 3 (rouges par exception ou par délai) : gardés, dits comme tels dans le tableau. Suggestion 4 (lecture de la boîte du
+  participant écarté sans attente) : rien à changer, l'égalité stricte des destinataires porte la preuve.
+- **Règle 1b** : aucun comportement de production ne change. Correspondance comportement → test → preuve : tableau du `## Develop log`.
+  B6 et B8 sont des tests unitaires ; S7, S8 et B5 passent par la vraie base, sans HTTP.
+- **Contrats** : api-mcp, client-mobile, client-angular : aucun impact. **Aide** : sans objet.
+- Serena : utilisé par le relecteur (3 recherches), `git grep` pour les index de boîte.
 
 
 ## Timings
@@ -200,6 +215,7 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | — |
 | /develop | ok | 1 h 07 min | 1 (1 min 14 s) | 2 (20 min 10 s) | — | api-mail 1B/2T, mutation ×2 (31 min 04 s) |
-| **Total cycle** | | **1 h 08 min** | **1 (1 min 14 s)** | **2 (20 min 10 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 43 s | — | — | — | — |
+| **Total cycle** | | **1 h 12 min** | **1 (1 min 14 s)** | **2 (20 min 10 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (25 s)
