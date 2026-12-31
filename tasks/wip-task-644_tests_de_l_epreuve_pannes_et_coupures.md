@@ -1,6 +1,7 @@
 # task-644 — Tests de l'épreuve « pannes et coupures »
 
 **Repos**: api-mail
+**Couloir**: forge-5
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE

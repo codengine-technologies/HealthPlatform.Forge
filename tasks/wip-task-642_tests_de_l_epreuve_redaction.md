@@ -1,6 +1,7 @@
 # task-642 — Tests de l'épreuve « rédaction »
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE
@@ -152,3 +153,15 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : non — bases et serveurs de messagerie jetables du banc.
 - **AIPD / impact RGPD** : inchangé — aucune donnée réelle, ni dans les tests, ni dans les journaux, ni dans la PR.
+
+## Branches
+- `api-mail` (pushed) : chore/hpf-task-642-tests-de-l-epreuve-redaction — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-642-tests-de-l-epreuve-redaction
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-642 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
