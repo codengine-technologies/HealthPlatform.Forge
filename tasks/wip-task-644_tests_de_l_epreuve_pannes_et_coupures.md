@@ -137,6 +137,10 @@ Aucun écran à tester. Depuis `Api/Mail` :
 ## Branches
 - `api-mail` (pushed) : chore/hpf-task-644-tests-de-l-epreuve-pannes-et-coupures — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-644-tests-de-l-epreuve-pannes-et-coupures
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-644 --sync` — ne pas éditer à la main)*
@@ -147,6 +151,7 @@ Aucun écran à tester. Depuis `Api/Mail` :
 | /develop | ok | 35 min 08 s | 2 (1 min 44 s) | 17 (50 min 43 s) | — | api-mail 2B/17T |
 | /review-code | ok | 3 min 22 s | — | — | — | — |
 | /sonar | ok | 47 min 29 s | 2 (3 min 13 s) | 17 (1 h 45 min) | 4 (2 min 53 s) | 2 itération(s), api-mail 2B/17T |
+| /mutation | skipped | 4.1 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | **Total cycle** | | **1 h 27 min** | **4 (4 min 57 s)** | **34 (2 h 36 min)** | **4 (2 min 53 s)** | |
 
 ## Develop log
