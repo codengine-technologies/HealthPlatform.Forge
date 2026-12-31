@@ -20332,3 +20332,5 @@
 {"ts":"2026-12-31T11:17:08+01:00","run_id":"-","type":"step","task":"task-638","step":"review","status":"ok","note":"après synchronisation 1","iterations":null,"duration_ms":39997}
 {"ts":"2026-12-31T11:17:10+01:00","run_id":"-","type":"step_start","task":"task-638","step":"tech-writer"}
 {"ts":"2026-12-31T11:17:11+01:00","run_id":"-","type":"step","task":"task-638","step":"tech-writer","status":"skipped","note":"documentation déjà à jour, synchronisation sans changement produit","iterations":null,"duration_ms":939}
+{"ts":"2026-12-31T11:53:08+01:00","run_id":"-","type":"step_start","task":"task-638","step":"merge"}
+{"ts":"2026-12-31T11:58:07+01:00","run_id":"-","type":"step","task":"task-638","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":299079}

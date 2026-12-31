@@ -1,6 +1,6 @@
 # E025 — Audit 2026-11 : sécurité et fiabilité
 
-> **Statut** : 🟡 En cours — 11 features livrées, 1 prête à valider (task-638), 1 abandonnée.
+> **Statut** : 🟡 En cours — 12 features livrées, 1 abandonnée.
 > **Modèle** : task-driven
 > **Version** : 0.15
 > **Auteur** : PO forge (audit du 2026-11-12/13)
@@ -66,7 +66,7 @@ porte.
 | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|
 | L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467, task-537 | ✅ Livrée |
-| Un résultat sans patient sûr reste visible | Voir dans « Résultats anormaux » un résultat signalé même quand son document n'est rattaché à aucun patient, avec la mention « Patient non rattaché » et le nom écrit sur le document ; ouvrir le message depuis cette ligne pour le rattacher vous-même | task-638 | 🟡 Livrée, en attente de validation |
+| Un résultat sans patient sûr reste visible | Voir dans « Résultats anormaux » un résultat signalé même quand son document n'est rattaché à aucun patient, avec la mention « Patient non rattaché » et le nom écrit sur le document ; ouvrir le message depuis cette ligne pour le rattacher vous-même | task-638 | ✅ Livrée |
 | Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | ✅ Livrée |
 | Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | ✅ Livrée |
 | Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | ✅ Livrée |
@@ -117,8 +117,8 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Un résultat signalé n'est jamais affiché « normal » | Une valeur signalée par le laboratoire est toujours mise en évidence, même comprise dans les bornes ; une valeur hors échelle n'est pas placée sur la jauge | ✅ Livré (task-467) |
 | La gravité est celle que le laboratoire a écrite | Un résultat est critique quand le laboratoire l'a marqué critique (très bas, très haut, critique), qu'il soit dans ses bornes ou en dehors. Un résultat simplement haut ou bas n'est jamais promu critique, même très loin de ses bornes. Décision de la recette humaine du 2026-12-15 ; même règle sur le web et le mobile | ✅ Livré (task-467) |
 | Seule la dernière version d'un compte rendu compte | Quand le laboratoire corrige ou retire un compte rendu, l'ancienne version disparaît de la fiche patient, des résultats anormaux, des compteurs et de la liste « à acquitter » ; un compte rendu reçu deux fois ne compte qu'une fois | ✅ Livré (task-467) |
-| Un résultat sans patient identifié n'est pas caché | Un résultat signalé dont le document n'est rattaché à aucun patient figure dans « Résultats anormaux », « Patient non rattaché ». Le nom écrit sur le document est affiché comme non vérifié ; ni INS, ni téléphone, ni adresse. L'application ne rattache rien à votre place | 🟡 Livré, en attente de validation (task-638) |
-| Un doublon non confirmé reste visible dans les résultats anormaux | Un doublon signalé automatiquement y reste, « Doublon potentiel », tant que vous ne l'avez pas confirmé. La fiche du patient et la liste « à acquitter » ne changent pas | 🟡 Livré, en attente de validation (task-638) |
+| Un résultat sans patient identifié n'est pas caché | Un résultat signalé dont le document n'est rattaché à aucun patient figure dans « Résultats anormaux », « Patient non rattaché ». Le nom écrit sur le document est affiché comme non vérifié ; ni INS, ni téléphone, ni adresse. L'application ne rattache rien à votre place | ✅ Livré (task-638) |
+| Un doublon non confirmé reste visible dans les résultats anormaux | Un doublon signalé automatiquement y reste, « Doublon potentiel », tant que vous ne l'avez pas confirmé. La fiche du patient et la liste « à acquitter » ne changent pas | ✅ Livré (task-638) |
 | Une panne n'est jamais « rien à signaler » | Quand les résultats ne peuvent pas être lus, le tableau de bord, la tuile et la puce affichent « Indisponible » et « Réessayer », jamais « aucun » ; un acquittement qui échoue le dit et garde la note | ✅ Livré (task-467) |
 | Un PDF ne va qu'au compte rendu qu'il désigne sans ambiguïté | Un mail de laboratoire à un seul résultat et un seul PDF les associe ; à plusieurs résultats, un PDF ne rejoint que le compte rendu dont il porte le nom sans ambiguïté. Sinon il reste une pièce jointe du message | ✅ Livré (task-468) |
 | Une date douteuse est absente plutôt que fausse | Les dates des comptes rendus de laboratoire sont lues dans tous les formats usuels ; une année impossible donne une date absente, jamais une date inventée | ✅ Livré (task-468) |
@@ -194,7 +194,7 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
 | L'anomalie du laboratoire n'est jamais perdue | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours rejoués sur le web et le mobile, et chaque nuit sur les suites complètes | task-467, task-537 |
-| Un résultat sans patient sûr reste visible | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours « résultat critique sans patient rattaché » rejoué sur le web et le mobile | task-638 |
+| Un résultat sans patient sûr reste visible | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours « résultat critique sans patient rattaché » rejoué sur le web et le mobile | task-638 |
 | Chaque document au bon patient | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours rejoué sur le web et le mobile | task-468 |
 | Une rédaction sans script | ✅ Livrée | Serveur de messagerie et application mobile ; parcours rejoué sur le web et le mobile | task-469 |
 | Pièces jointes et contenus distants maîtrisés | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours « images distantes » et « PDF d'un document médical » rejoués sur le web et le mobile. Trois réglages à confirmer au merge : taille maximale d'un corps, liens retirés des signatures et modèles, taille du mode document médical | task-470 |
@@ -207,7 +207,7 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Plus aucune page de diagnostic exposée | ✅ Livrée | Serveur de messagerie ; parcours rejoués sur le web et le mobile. L'application de gestion reste à mettre à niveau par une task séparée | task-530 |
 | Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
-**Couverture EPIC consolidée : 11 features livrées sur 13**, 1 en attente de validation, 1 abandonnée.
+**Couverture EPIC consolidée : 12 features livrées sur 13**, 1 abandonnée.
 
 ---
 

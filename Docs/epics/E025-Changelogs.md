@@ -10,7 +10,7 @@
 
 ### v0.15 — task-638 : résultats anormaux sans patient rattaché (api-mail, dtos-mss, client-mobile, client-angular)
 
-- **État** : `done`. PR ouvertes le 2026-12-30, en attente du merge humain (HAG). Deux reprises, APPROVED au passage 3, validation finale au
+- **État** : `archived`. PR ouvertes le 2026-12-30, mergées le 2026-12-31 après une synchronisation avec task-639. Deux reprises, APPROVED au passage 3, validation finale au
   passage 4.
 - **PR** : dtos-mss [#88](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/88), api-mail
   [#470](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/470), client-mobile
@@ -709,5 +709,5 @@
 | task-541 | archived (PR angular !12616) | client-angular | Nuit e2e du 2026-12-17 : clé de session du harnais weda2 alignée sur `ProxySessionPoolKey.Derive` (personne + session, task-471) ; E2E-SESSION-001/002/003 vus rouges puis verts |
 | task-538 | archived (PR api-mail #414, mobile #158, angular !12571) | api-mail, client-mobile, client-angular | Recherche de patients : deux lettres au moins sur les deux clients, indication sans erreur, panne qui n'arrête jamais la recherche suivante ; scénario E2E-PATIENT-006 |
 | task-530 | archived (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
-| task-638 | done (PR dtos-mss #88, api-mail #470, mobile #177, angular !13155) | api-mail, dtos-mss, client-mobile, client-angular | Résultats anormaux : documents sans patient rattaché et doublons non confirmés visibles, message ouvert depuis le bloc web ; scénario E2E-BIO-012 |
+| task-638 | archived (PR dtos-mss #88, api-mail #470, mobile #177, angular !13155) | api-mail, dtos-mss, client-mobile, client-angular | Résultats anormaux : documents sans patient rattaché et doublons non confirmés visibles, message ouvert depuis le bloc web ; scénario E2E-BIO-012 |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |

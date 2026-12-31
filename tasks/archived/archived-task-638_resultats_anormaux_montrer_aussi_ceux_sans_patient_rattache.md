@@ -566,6 +566,16 @@ Socle + 1 scénario créé + 1 apporté par la synchronisation — E2E-BIO-012, 
 | /e2e | ok | 2 min 00 s | — | — | — | e2e ×7 (7 min 41 s) |
 | /review | ok | 39 s | 4 (40 s) | 14 (32 min 37 s) | — | dtos-mss 1B/0T, api-mail 1B/12T, client-mobile 1B/1T, client-angular 1B/1T, après synchronisation 1 |
 | /tech-writer | skipped | 0.9 s | — | — | — | documentation déjà à jour, synchronisation sans changement produit |
-| **Total cycle** | | **34 min 26 s** | **28 (6 min 44 s)** | **45 (1 h 49 min)** | **3 (56 s)** | |
+| /merge | ok | 4 min 59 s | — | — | — | — |
+| **Total cycle** | | **39 min 25 s** | **28 (6 min 44 s)** | **45 (1 h 49 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 04 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
+
+## Merged
+
+Mergée le 2026-12-31 par l'humain (`/merge task-638 --i-tested`). Nuit e2e du 2026-12-31 : verte.
+
+- dtos-mss : `ec92661a4907d21e9f24ca3d9c73043ba55f9ef1` (PR #88) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/52951551047
+- api-mail : `8b694d8c14ba8d09495442c6501c10703a1bfd77` (PR #470) — CI develop : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52951573279
+- client-mobile : `3e83a07698b2807f7ba00dff07f0d183ea8edf09` (PR #177) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52951595086
+- client-angular : `8691cb8e` (PR 13155, feature/nova-mss-weda-integration)
