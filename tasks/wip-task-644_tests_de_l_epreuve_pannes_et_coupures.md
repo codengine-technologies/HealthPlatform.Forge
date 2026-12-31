@@ -152,7 +152,10 @@ Aucun écran à tester. Depuis `Api/Mail` :
 | /review-code | ok | 3 min 22 s | — | — | — | — |
 | /sonar | ok | 47 min 29 s | 2 (3 min 13 s) | 17 (1 h 45 min) | 4 (2 min 53 s) | 2 itération(s), api-mail 2B/17T |
 | /mutation | skipped | 4.1 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
-| **Total cycle** | | **1 h 27 min** | **4 (4 min 57 s)** | **34 (2 h 36 min)** | **4 (2 min 53 s)** | |
+| /lint-angular | skipped | 0.6 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 58 s | — | — | — | e2e ×2 (3 min 22 s), socle vert, parité verte |
+| **Total cycle** | | **1 h 31 min** | **4 (4 min 57 s)** | **34 (2 h 36 min)** | **4 (2 min 53 s)** | |
 
 ## Develop log
 
@@ -269,3 +272,30 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## E2E log
+
+Socle + 0 scénario créé (la task n'ajoute ni ne monte aucun scénario).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 21 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 18 s |
+
+- Phases : mobile — montage 141 s, suite 46 s, parité 0,4 s, démontage 2 s ; angular — suite 55 s, parité 0,7 s
+- Code joué : api-mail `d6402e2d`, client-mobile `3e83a076` (develop), client-angular `8691cb8e` (branche d'intégration)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
+- Quarantaines : aucune. Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
