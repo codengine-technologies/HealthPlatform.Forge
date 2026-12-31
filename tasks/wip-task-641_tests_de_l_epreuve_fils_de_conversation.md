@@ -89,17 +89,17 @@ mutants vus sur 416 (57,7 %), tests unitaires seuls.
 
 ## Definition of Done
 
-- [ ] Partie A : les 3 tests verts sont dans leur classe, chacun rejoué sur son défaut (S3, S5, S7, S8)
-- [ ] Partie B : les 10 lignes sont couvertes, dans l'ordre du tableau
-- [ ] Les mutants « à vérifier en intégration » ont chacun un verdict : vu par {test}, test ajouté, ou sans objet
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] Partie A : les 3 tests verts sont dans leur classe, chacun rejoué sur son défaut (S3, S5, S7, S8)
+- [x] Partie B : les 10 lignes sont couvertes, dans l'ordre du tableau
+- [x] Les mutants « à vérifier en intégration » ont chacun un verdict : vu par {test}, test ajouté, ou sans objet
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
 - [ ] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
       compris ceux « déjà vus par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -125,3 +125,81 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : non — bases et serveurs de messagerie jetables du banc.
 - **AIPD / impact RGPD** : inchangé — aucune donnée réelle, ni dans les tests, ni dans les journaux, ni dans la PR.
+
+## Branches
+
+- `api-mail` (pushed) : chore/hpf-task-641-tests-de-l-epreuve-fils-de-conversation — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-641-tests-de-l-epreuve-fils-de-conversation
+
+## Develop log
+
+- **Périmètre** : api-mail, 8 fichiers, tous sous `tests/`. Rien ne change dans `src/`. Commits `2e261551`, `94beb997`, `40663864`.
+- **Tests** : 17 méthodes ajoutées (23 cas), 1 test existant renforcé (B7).
+- **Constat sur le code actuel** : aucun. Tous les tests ajoutés passent sur le code d'aujourd'hui.
+- **À savoir sur B4** : par `MailHandlingRule`, un message hors de la Boîte de réception classé Envoyés, Brouillons ou Corbeille n'est
+  jamais « à traiter ». Cette seconde garde cachait la lecture du fil : le test affirme donc aussi ce que le vrai dépôt lit.
+- **Suites, sur `40663864`** : build de la solution, 0 erreur, 0 avertissement. domain 436, application 5 273 (1 ignoré), infrastructure 801, api
+  1 600, integration 1 971 verts et 19 ignorés sur 1 990 (5 lots en parallèle). 0 rouge. Les tests ignorés existaient avant ; aucun `Skip` ajouté.
+- **Trois fois de suite** : les tests ajoutés ou renforcés (23 cas et B7), 3 passages verts. Chacun a sa boîte ou ses identifiants propres.
+- **Passe `/simplify`** : relue en ligne, sans les quatre agents (petit diff, tests seulement). Un nettoyage appliqué (test de l'adresse vide).
+- **Contrats** (`contract_impact.py`) : aucun impact pour api-mcp, client-mobile, client-angular.
+- frontend-design : sans objet. Aide : sans objet (tests seulement).
+- Serena : non utilisé, repli `git grep` (tests seulement, aucune méthode de production modifiée).
+- Marqueur vert : api-mail `40663864`.
+
+### Défaut → test → preuve rouge
+
+Preuve : le mutant de `mutation.json` est remis dans `src/` d'une copie `git worktree` jetable, l'assembly est recompilée, et
+les tests proches sont rejoués avec la même sélection que sur le code sain. 109 mutants rejoués, puis 10 contre les tests
+ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient de l'exécution du test.
+
+| Défaut (site) | Test | Preuve rouge |
+|---|---|---|
+| **A** S3 — `MailHandlingService:258`, trace d'« Annuler » (supprimée ; mention « undo » perdue) | `UndoingTheThread_IsTracedOncePerMessage_InTheNameOfThePersonWhoUndoes` (ajouté) | 2 mutants : `Assert.Equal` (aucune trace) ; `Assert.All` (3 sur 3 sans « undo ») |
+| **A** S5 — `ConversationRepository:37`, brouillon affiché | `ADraftKnownByItsFolderAloneOrItsFlagAlone_IsNotABubble`, 2 cas (ajouté) | 7 mutants. Le défaut S5 (ou pour et) : `Assert.Equal`, le brouillon est dans l'échange. Trois autres : route en 404 au lieu de 200, l'échange est vide |
+| **A** S7 — `OnlineMailDataProvider:172`, parent hors de la page | `BothPathsCountTheThreadOfAReplyWithoutReferences_WhenItsParentIsOutsideThePage` (ajouté) ; déjà vu aussi par `BothPathsAgreeWhenAnUnreadReplyOfThePageCarriesNoReferences` | 2 mutants : `Assert.Equal` |
+| **A** S8 — `MailRepository:2343` (2 mutants), remis seul, après S7 | le même (ajouté) | 2 mutants : `Assert.Equal` sur le compte du chemin base |
+| **B1** `ConversationService:145` (4), destinataires choisis | `TheReply_GoesToTheChosenRecipientsOnly_NotToEveryParticipant` (ajouté) | 4 mutants : `Assert.Equal` sur les destinataires du message reçu |
+| **B2** `ConversationService:145`, adresse vide | `TheReply_IgnoresABlankChosenRecipient_AndReachesTheOthers` (ajouté) | 4 mutants, et filtre d'adresse retiré : 400 au lieu de 200, ou destinataires différents |
+| **B3** `ConversationService:150`, aucun destinataire | `TheReply_WithoutAnyRecipient_Is400_InProblemDetails_AndNothingLeaves` (ajouté) | `Assert.Equal` sur le `detail` du 400 : sans la garde, un contrôle plus loin refuse aussi, avec un autre message |
+| **B4** `MailHandlingRepository:105-106` (9) | `HandlingAMessage_LeavesAnEarlierDraftOrTrashedMessageOfItsThread`, 3 cas (ajouté) | 9 mutants : `Assert.Equal` (brouillon ? en Corbeille ?) lu par le vrai dépôt |
+| **B5** `MailRepository:2585` (`First`), `5493` (« toujours », `>= 0`) | `TheConnectedListIsReadable_WhenNoMessageOfTheThreadIsInTheDatabaseYet` (ajouté) | 3 mutants : la lecture lève (`Sequence contains no elements`, `ArgumentOutOfRangeException`), ce qui est le défaut |
+| **B6** `ConversationService:89`, nom du patient | `Get_ThePatientName_IsTheLastKnownOne_WhenTheLastAttachmentCarriesNone` (ajouté) | `Assert.Equal` : chaînes différentes |
+| **B7** `MailHandlingService:259`, « Annuler » prévient | `TheDelegateHandlesTheThread_TheJournalNamesHer_TheHolderSeesIt_AndUndoRestoresTheMessagesBefore` (renforcé) | `ReceivedCallsException` : aucun appel au relais temps réel |
+| **B8** `ConversationReplyComposer:101` | `Compose_AReplyToTheFirstMessage_ReferencesOnlyThatMessage` (ajouté) | `Assert.Equal` sur les `References` |
+| **B9** `MailThreadHandlingRule:21` (2), `23`, `26` | `OnlyAnOlderMessage_NeitherDraftNorTrashed_IsAPredecessor`, 4 cas (ajouté) | 4 mutants : `Assert.Equal` |
+| **B10** `ThreadMessageIds.Roots` (12 : 74 à 102) | `Roots_MessagesLinkedStepByStep_ShareOneRoot_WithOrWithoutChevrons`, `Roots_UnrelatedThreadsStaySeparate_AndAnUnknownIdentifierIsItsOwnRoot` (ajoutés) | 12 mutants : `Assert.All` / `Assert.Equal` pour 8, exception de la fonction pour 3 (74 ×2, 95). Le dernier (75, corps retiré) boucle sans fin : détecté par le délai, pas par une assertion |
+
+**À vérifier en intégration : un verdict par mutant**
+
+| Site | Verdict | Preuve |
+|---|---|---|
+| `ConversationRepository:42` (`All`) | déjà vu | `SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate` |
+| `ConversationRepository:42` (3 autres) | **test ajouté** : personne ne les voyait | `OpeningTheThread_MarksTheReceivedMessagesRead_WhenTheFoldersOfTheBoxAreKnown`, `Assert.All` : les reçus restent non lus |
+| `ConversationRepository:44` | déjà vu | `TheConversation_ReadsTheThreadInOrder…` et 6 autres |
+| `MailHandlingRepository:88, 90 (2 sur 4), 93, 110 (3), 115, 116 (2 sur 3)` | déjà vus | `HandlingAMessage_HandlesItsEarlierMessagesToHandle…`, `TheDelegateHandlesTheThread…`, `TheBulkHandling_RaisesTheThreadOnlyWhenAsked` |
+| `MailHandlingRepository:116` (`FolderPath ==`) | **test ajouté** : personne ne le voyait | `HandlingAMessage_HandlesAnEarlierMessageFiledElsewhere_UnderTheSameUid`, `Assert.Equal` : le précédent classé ailleurs est oublié |
+| `MailHandlingRepository:90` (`\|\|`, texte) | sans objet | un message sans Message-ID n'atteint jamais cette requête : `MailHandlingService.PlanAsync` l'écarte avant |
+| `MailRepository` 5454, 5478, 5481, 5482 (« et » entre les deux premiers), 5493 (`< 0`, « jamais ») | déjà vus | `BothPathsIgnoreAnUnreadMessageOfAStaleGeneration…`, `AThreadLine_SaysAnOlderMessageIsUnread…`, `BothPathsSayAnOlderMessageIsUnread…` |
+| `MailRepository` 5482 (« et » devant les References), 5484 (« null », `All`) | **test ajouté** : personne ne les voyait | `BothPathsSayAMessageLinkedByItsReferencesAloneIsUnread_WhenItIsOutsideThePage`, `Assert.Equal` (chemin connecté) |
+| `MailRepository:5484` (« ou ») | équivalent | la requête ramène plus de lignes, `BelongsToThread` les écarte ensuite |
+| `MailRepository:5489` (`First`) | équivalent | dans une projection SQL, les deux formes donnent la même sous-requête ; 39 tests sans ligne de dossier restent verts |
+| `ThreadMessageIds` 36 (`< 0`, négation), 43 (2), 45 (« null »), 51, 116, 122 (« "" »), 124 | déjà vus | `ExpandingAThreadYieldsAsManyItems…`, `DistinctThread_RepliesWithoutMessageIdsCountIndividually` et d'autres |
+| `ThreadMessageIds` 36 (`>= 0`), 38, 54 | déjà vus, par le délai | la collecte ne s'arrête plus : aucun test ne rend la main |
+| `ThreadMessageIds:45` (« ou », `All`) | **test ajouté** : personne ne les voyait | `TheConversation_KeepsAMessageLinkedByItsReferencesAlone_AndLeavesAnotherThreadOut`, `Assert.Equal` sur l'échange |
+| `ThreadMessageIds:122 (2 sur 3), 126, 128, 130, 135` | vus par les deux tests `Roots_…` ajoutés (la même méthode privée sert aux deux) | `Assert.All` / exception |
+| `ConversationRepository:35, 45`, `MailHandlingRepository:94`, `MailRepository:5455` | équivalents (`mutants.md` § 3) | rejoués : aucun rouge, comme prévu |
+| `MailRepository:2343` (3ᵉ mutant) | équivalent | il ne diffère que pour des `References` vides, jamais enregistrées : `MailRepository:254` écrit `null` |
+| `MailRepository:2585` (`ThenBy`) | sans intérêt (`mutants.md` § 3) | rejoué : aucun rouge |
+
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-641 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 48 s | — | — | — | — |
+| /develop | ok | 1 h 07 min | 1 (1 min 14 s) | 2 (20 min 10 s) | — | api-mail 1B/2T, mutation ×2 (31 min 04 s) |
+| **Total cycle** | | **1 h 08 min** | **1 (1 min 14 s)** | **2 (20 min 10 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (25 s)
