@@ -119,18 +119,18 @@ pour ceux classés équivalents ou sans intérêt.
 
 ## Definition of Done
 
-- [ ] Partie A : les 8 tests verts sont intégrés, chacun rejoué sur son défaut (R1, S2 à S7, S9, S10)
-- [ ] Partie B : les 5 lignes sont couvertes, dans l'ordre du tableau
-- [ ] Partie C : les 6 assertions sont ajoutées
-- [ ] Les deux sabotages de R1, FAS:176, FAS:37, IFA:50 et `MailHandlingService.cs:253` ont chacun un verdict : vu par {test}, ou test ajouté
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
+- [x] Partie A : les 8 tests verts sont intégrés, chacun rejoué sur son défaut (R1, S2 à S7, S9, S10)
+- [x] Partie B : les 5 lignes sont couvertes, dans l'ordre du tableau
+- [x] Partie C : les 6 assertions sont ajoutées
+- [x] Les deux sabotages de R1, FAS:176, FAS:37, IFA:50 et `MailHandlingService.cs:253` ont chacun un verdict : vu par {test}, ou test ajouté
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
       compris ceux « déjà vus par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -177,7 +177,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /lint-angular | skipped | 0.1 s | — | — | — | dépôt non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
 | /e2e | ok | 2 min 41 s | — | — | — | e2e ×2 (2 min 29 s) |
-| **Total cycle** | | **1 h 20 min** | **4 (3 min 44 s)** | **10 (2 h 12 min)** | **2 (1 min 22 s)** | |
+| /review | ok | 58 s | — | — | — | — |
+| **Total cycle** | | **1 h 21 min** | **4 (3 min 44 s)** | **10 (2 h 12 min)** | **2 (1 min 22 s)** | |
 
 ## Develop log
 
@@ -280,6 +281,16 @@ Aucun.
 - Suggestion non bloquante, non traitée : `FolderAction_HandlingFailure_…` (`FolderOperationsEndToEndTests.FolderActions.cs:142`) et
   cinq autres lectures du journal dans ce fichier ne vident pas le canal avant d'agir. Défaut antérieur à la task.
 - À faire dans la PR : ajouter au tableau « défaut → test → preuve rouge » les trois preuves de la reprise.
+
+### Passage 3 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation (`139f0df4`) : rien de nouveau à relire. `develop` n'a pas avancé, pas de fusion.
+- Build + tests : vert de /develop réutilisé (`139f0df4`). `## E2E log` vert, périmètre « socle + 0 scénario », conforme au catalogue.
+- Definition of Done : tous les points vérifiés. Contrats : aucun impact ×3. Aide : sans objet.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/475 (label `awaiting-human-merge`)
 
 ## Sonar log
 
