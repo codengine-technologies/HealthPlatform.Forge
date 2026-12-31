@@ -167,8 +167,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | — |
 | /develop | ok | 55 min 13 s | 3 (2 min 10 s) | 2 (1 h 25 min) | — | api-mail 3B/2T, reprise 1 |
-| /review-code | changes | 2 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **58 min 35 s** | **3 (2 min 10 s)** | **2 (1 h 25 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 23 s | — | — | — | — |
+| **Total cycle** | | **57 min 18 s** | **3 (2 min 10 s)** | **2 (1 h 25 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -240,7 +240,7 @@ Abréviations : voir l'Objectif, plus GRD = `FolderOperationsEndToEndTests.Folde
 
 - Prévention : `conventions/csharp.md`, `canal-d-audit-borne-de-la-fixture` (Occurrences 2, preuve rouge décrite).
 - Validation sur `139f0df4` : build sans avertissement, tests ajoutés verts trois fois, suite complète verte (0 échec, intégration 1968).
-- Serena : utilisé pour la livraison ; la reprise n'a changé aucun symbole.
+- Serena : non utilisé pendant la reprise, sans objet (aucun symbole de production changé).
 
 ## Code Review Summary
 
@@ -261,3 +261,13 @@ Abréviations : voir l'Objectif, plus GRD = `FolderOperationsEndToEndTests.Folde
 
 Aucun.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- **approved at** : `api-mail` 139f0df40afcde7e85ed21ffce13bf4ebe923ad2
+- Relu : le diff de la reprise d'abord (`7279ba67..139f0df4`), puis l'ensemble, par l'agent `reviewer`. Serena : utilisé (2 recherches).
+- B1, S1 et S2 corrigés, preuves rouges jugées crédibles à la lecture du code. Aucune récidive, aucun arbitrage humain.
+- Contrats : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
+- Règle 1b : aucun comportement de production ne change.
+- Suggestion non bloquante, non traitée : `FolderAction_HandlingFailure_…` (`FolderOperationsEndToEndTests.FolderActions.cs:142`) et
+  cinq autres lectures du journal dans ce fichier ne vident pas le canal avant d'agir. Défaut antérieur à la task.
+- À faire dans la PR : ajouter au tableau « défaut → test → preuve rouge » les trois preuves de la reprise.
