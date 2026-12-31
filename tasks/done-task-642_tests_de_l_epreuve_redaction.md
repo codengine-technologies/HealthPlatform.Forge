@@ -117,17 +117,17 @@ mais la campagne « fils de conversation » le juge utile ; il est dans task-641
 
 ## Definition of Done
 
-- [ ] Partie A : les 8 tests verts et leur montage sont dans `integration.tests`, chacun rejoué sur chacun de ses défauts (S1 à S10)
-- [ ] Partie B : les 21 lignes sont couvertes ; les 66 mutants listés ont chacun un verdict (tué par {test}, déjà vu par {test}, sans objet)
-- [ ] Le montage ne contient ni tirage au hasard, ni référence au kit `Epreuve`, et la suite `integration` ne dure pas plus d'une minute de plus
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
+- [x] Partie A : les 8 tests verts et leur montage sont dans `integration.tests`, chacun rejoué sur chacun de ses défauts (S1 à S10)
+- [x] Partie B : les 21 lignes sont couvertes ; les 66 mutants listés ont chacun un verdict (tué par {test}, déjà vu par {test}, sans objet)
+- [x] Le montage ne contient ni tirage au hasard, ni référence au kit `Epreuve`, et la suite `integration` ne dure pas plus d'une minute de plus
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] La PR api-mail porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y
       compris ceux « déjà vus par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] Build sans erreur, et suites existantes entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -262,7 +262,7 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - [x] Partie B : 21 lignes, 66 mutants avec un verdict (65 tués par un test ajouté ou renforcé, 1 déjà vu)
 - [x] Montage sans hasard ni kit, moins d'une minute de plus
 - [x] Chaque test vert sur le code actuel et vu rouge
-- [ ] Tableau dans la PR (posé par `/review`)
+- [x] Tableau dans la PR
 - [x] Diff sous `tests/` seulement
 - [x] Aucun test rouge intégré, aucun `Skip` ajouté
 - [x] Build et cinq suites entières vertes
@@ -281,6 +281,40 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
 - Serena : utilisé (3 recherches), complété par git grep.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de `/sonar` réutilisé (`5ef45865`, même code). DOD : tous les critères cochés.
+- Diff depuis l'approbation : une ligne de commentaire (consigne S125), relue par la forge, sans relecteur indépendant.
+- approved at : api-mail `5ef45865a0966240336b68beac0df2ebb2b40648`. `origin/develop` n'a pas avancé : rien à fusionner.
+- E2E : vert (socle, deux clients). Contrat : aucun impact. Aide : sans objet. Aucun arbitrage humain.
+
+## Sonar log
+
+- Phase 1 (code nouveau) : **0 constat dans les fichiers de cette task**. Aucun correctif d'analyse à faire.
+- Quality Gate du projet en `ERROR` : 2 constats CA1859 dans `ImapServiceCoverageTests.cs` (lignes 449 et 470), arrivés sur `develop` avec task-640 (`e81b534d`), depuis la dernière analyse. Fichier non touché ici, laissé tel quel (règle 6).
+- new_coverage (99,3 %) mesure le code de `develop` depuis cette même analyse : la task n'ajoute aucune ligne de production.
+- Avant l'analyse : un commentaire réécrit (consigne S125, suggestion de la revue).
+- Phase 2 (dette ancienne) : non jouée, la task n'autorise que des tests.
+- Suites instrumentées : 5 projets, intégration en 4 lots, 16 rapports de couverture. 2 tests à budget de temps de `HtmlBodySanitizerAllowlistTests` rouges sous instrumentation, verts dans la suite complète rejouée sans elle (5 286 verts, 1 ignoré).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | ERROR (2 constats de task-640) | hors de cette task |
+| New coverage | 100 % | 99,3 % | -0,7 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 11 | +2 (task-640) |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-642 --sync` — ne pas éditer à la main)*
@@ -290,4 +324,40 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 1 h 10 min | 9 (3 min 47 s) | 9 (51 min 02 s) | — | api-mail 9B/9T |
 | /review-code | ok | 18 min 59 s | — | — | — | — |
-| **Total cycle** | | **1 h 30 min** | **9 (3 min 47 s)** | **9 (51 min 02 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 23 min 55 s | 1 (1 min 50 s) | 9 (55 min 00 s) | 2 (1 min 37 s) | 1 itération(s), api-mail 1B/9T |
+| /mutation | skipped | 5.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | dépôt non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
+| /e2e | ok | 10 min 00 s | — | — | — | e2e ×2 (3 min 16 s) |
+| /review | ok | 1 min 20 s | — | — | — | — |
+| **Total cycle** | | **2 h 05 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
+
+## E2E log
+
+Socle + 0 scénarios créés.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 14 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 12 s |
+
+- Phases : mobile, montage 137 s, suite 46 s, parité 0,4 s, démontage 2 s ; angular, suite 53 s, parité 0,7 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé).
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun.
+- Démontage : complet, ports libres au contrôle final (l'orchestrateur en signalait encore quatre occupés juste après l'arrêt), aucun conteneur e2e résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/474 — awaiting-human-merge
+- EPIC : aucun, `/tech-writer` sans objet.
