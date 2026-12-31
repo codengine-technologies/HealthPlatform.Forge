@@ -1,0 +1,1375 @@
+{
+ "version": "5.2.0",
+ "secondes": 603,
+ "cibles": [
+  "src/Domain/Rules/ConversationParticipants.cs",
+  "src/Domain/Rules/MailThreadHandlingRule.cs",
+  "src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs",
+  "src/Infrastructure/Repositories/MailDb/ConversationRepository.cs:30-52",
+  "src/Infrastructure/Repositories/MailDb/MailHandlingRepository.cs:82-128",
+  "src/Infrastructure/Repositories/MailDb/MailRepository.cs:2330-2460",
+  "src/Infrastructure/Repositories/MailDb/MailRepository.cs:2513-2680",
+  "src/Infrastructure/Repositories/MailDb/MailRepository.cs:2828-2862",
+  "src/Infrastructure/Repositories/MailDb/MailRepository.cs:4710-4790",
+  "src/Infrastructure/Repositories/MailDb/MailRepository.cs:5372-5500",
+  "src/Application/Services/Implementation/OnlineMailDataProvider.cs:139-275",
+  "src/Application/Services/Implementation/ConversationService.cs:71-101",
+  "src/Application/Services/Implementation/ConversationService.cs:141-186",
+  "src/Application/Services/Implementation/ConversationService.cs:319-346",
+  "src/Application/Services/Implementation/MailHandlingService.cs:84-104",
+  "src/Application/Services/Implementation/MailHandlingService.cs:244-392",
+  "src/Application/Helpers/ConversationReplyComposer.cs:60-112"
+ ],
+ "fichiers": {
+  "src/Domain/Rules/ConversationParticipants.cs": {
+   "counts": {
+    "Ignored": 11,
+    "Killed": 30,
+    "NoCoverage": 1
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 44,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "continue;",
+     "replacement": ";"
+    }
+   ]
+  },
+  "src/Domain/Rules/MailThreadHandlingRule.cs": {
+   "counts": {
+    "CompileError": 4,
+    "Survived": 3,
+    "NoCoverage": 1,
+    "Killed": 1
+   },
+   "static": 0,
+   "uncompiled": 4,
+   "survivors": [
+    {
+     "line": 21,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "isDraft || inTrash",
+     "replacement": "isDraft && inTrash"
+    },
+    {
+     "line": 21,
+     "status": "Survived",
+     "mutator": "Negate expression",
+     "original": "isDraft || inTrash",
+     "replacement": "!(isDraft || inTrash)"
+    },
+    {
+     "line": 23,
+     "status": "NoCoverage",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 26,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "sentDate < handled",
+     "replacement": "sentDate > handled"
+    }
+   ]
+  },
+  "src/Application/Helpers/ConversationReplyComposer.cs": {
+   "counts": {
+    "Ignored": 56,
+    "CompileError": 27,
+    "Survived": 5,
+    "Killed": 30
+   },
+   "static": 0,
+   "uncompiled": 27,
+   "survivors": [
+    {
+     "line": 62,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(input);",
+     "replacement": ";"
+    },
+    {
+     "line": 89,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(QuotableHtml(last))",
+     "replacement": "(QuotableHtml(last)!=null)"
+    },
+    {
+     "line": 93,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "string.IsNullOrWhiteSpace(last.From.Name) ? last.From.Address : last.From.Name",
+     "replacement": "(false?last.From.Address :last.From.Name)"
+    },
+    {
+     "line": 94,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 101,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/ConversationService.cs": {
+   "counts": {
+    "Ignored": 136,
+    "Killed": 36,
+    "NoCoverage": 6,
+    "CompileError": 14,
+    "Survived": 7
+   },
+   "static": 0,
+   "uncompiled": 14,
+   "survivors": [
+    {
+     "line": 89,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "a.PatientName is not null",
+     "replacement": "a.PatientName is null"
+    },
+    {
+     "line": 145,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrWhiteSpace(r?.Address)",
+     "replacement": "string.IsNullOrWhiteSpace(r?.Address)"
+    },
+    {
+     "line": 145,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(r?.Address)",
+     "replacement": "(r?.Address!=null)"
+    },
+    {
+     "line": 145,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(r?.Address)",
+     "replacement": "(r?.Address!=\"\")"
+    },
+    {
+     "line": 145,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(r?.Address)",
+     "replacement": "(r?.Address.Trim()!=\"\")"
+    },
+    {
+     "line": 150,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "throw new ValidationException(NoRecipient);",
+     "replacement": ";"
+    },
+    {
+     "line": 164,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "request.Attachments ?? []",
+     "replacement": "[]"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "request.IncludeOriginal ? new Texts(bubbles).QuoteOf(bubbles.Count - 1) : null",
+     "replacement": "(true?new Texts(bubbles).QuoteOf(bubbles.Count - 1) :null)"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "request.IncludeOriginal ? new Texts(bubbles).QuoteOf(bubbles.Count - 1) : null",
+     "replacement": "(false?new Texts(bubbles).QuoteOf(bubbles.Count - 1) :null)"
+    },
+    {
+     "line": 177,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"L'envoi de la réponse a échoué.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 326,
+     "status": "Survived",
+     "mutator": "Linq method mutation (First() to FirstOrDefault())",
+     "original": "g.OrderByDescending(m => m.InSentFolder == IsBox(m.From.Address)).First",
+     "replacement": "g.OrderByDescending(m => m.InSentFolder == IsBox(m.From.Address)).FirstOrDefault"
+    },
+    {
+     "line": 332,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "bubbles.Count > 0 ? bubbles : throw new NotFoundException(UnknownConversation)",
+     "replacement": "(true?bubbles :throw new NotFoundException(UnknownConversation))"
+    },
+    {
+     "line": 332,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "bubbles.Count > 0",
+     "replacement": "bubbles.Count >= 0"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/MailHandlingService.cs": {
+   "counts": {
+    "Ignored": 151,
+    "CompileError": 19,
+    "Killed": 34,
+    "NoCoverage": 7,
+    "Survived": 5
+   },
+   "static": 0,
+   "uncompiled": 19,
+   "survivors": [
+    {
+     "line": 250,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "t.MessageId is not null",
+     "replacement": "t.MessageId is null"
+    },
+    {
+     "line": 253,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Except() to Concat())",
+     "original": "targets.Except",
+     "replacement": "targets.Concat"
+    },
+    {
+     "line": 255,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await handling.ClearHandledAsync([.. toClear.Select(t => t.MessageId!)], cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 256,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await handling.SetStateAsync( [.. toPutBack.Select(t => t.MessageId!)], MailHandlingStateKind.ToHandle, null, Actor(), Now(), cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 258,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "targets.ForEach(t => Trace(AuditActionType.MailMarkedToHandle, t, null, \"undo\"));",
+     "replacement": ";"
+    },
+    {
+     "line": 258,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"undo\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 259,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "await PublishAsync(targets, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 311,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"pour pouvoir l'annuler. Réduisez la sélection ou la vue, puis recommencez.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 323,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "withAnchor.Count > 0",
+     "replacement": "withAnchor.Count >= 0"
+    },
+    {
+     "line": 328,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "keys.Count == 0 ? NoViews : await handling.GetViewsAsync(keys, cancellationToken)",
+     "replacement": "(false?NoViews :await handling.GetViewsAsync(keys, cancellationToken))"
+    },
+    {
+     "line": 358,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "plan.Earlier.GetValueOrDefault(Key(s)) ?? []",
+     "replacement": "plan.Earlier.GetValueOrDefault(Key(s))"
+    },
+    {
+     "line": 364,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ return ThreadHandling.None; }",
+     "replacement": "{}"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/OnlineMailDataProvider.cs": {
+   "counts": {
+    "Ignored": 53,
+    "Killed": 31,
+    "Survived": 34,
+    "CompileError": 2,
+    "NoCoverage": 1
+   },
+   "static": 0,
+   "uncompiled": 2,
+   "survivors": [
+    {
+     "line": 152,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "return;",
+     "replacement": ";"
+    },
+    {
+     "line": 155,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(m.MessageId)",
+     "replacement": "string.IsNullOrEmpty(m.MessageId)"
+    },
+    {
+     "line": 155,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.MessageId)",
+     "replacement": "(m.MessageId!=null)"
+    },
+    {
+     "line": 155,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.MessageId)",
+     "replacement": "(m.MessageId!=\"\")"
+    },
+    {
+     "line": 160,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(m.References)",
+     "replacement": "string.IsNullOrEmpty(m.References)"
+    },
+    {
+     "line": 160,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.References)",
+     "replacement": "(m.References!=null)"
+    },
+    {
+     "line": 160,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.References)",
+     "replacement": "(m.References!=\"\")"
+    },
+    {
+     "line": 161,
+     "status": "Survived",
+     "mutator": "Linq method mutation (FirstOrDefault() to First())",
+     "original": "m.References.Split(' ').FirstOrDefault",
+     "replacement": "m.References.Split(' ').First"
+    },
+    {
+     "line": 162,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(r)",
+     "replacement": "string.IsNullOrEmpty(r)"
+    },
+    {
+     "line": 162,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(r)",
+     "replacement": "(r!=null)"
+    },
+    {
+     "line": 162,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(r)",
+     "replacement": "(r!=\"\")"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!string.IsNullOrEmpty(m.InReplyTo) && string.IsNullOrEmpty(m.References)",
+     "replacement": "!string.IsNullOrEmpty(m.InReplyTo) || string.IsNullOrEmpty(m.References)"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(m.InReplyTo)",
+     "replacement": "string.IsNullOrEmpty(m.InReplyTo)"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.InReplyTo)",
+     "replacement": "(m.InReplyTo!=null)"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.InReplyTo)",
+     "replacement": "(m.InReplyTo!=\"\")"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.References)",
+     "replacement": "(m.References!=null)"
+    },
+    {
+     "line": 167,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.References)",
+     "replacement": "(m.References!=\"\")"
+    },
+    {
+     "line": 172,
+     "status": "Survived",
+     "mutator": "Linq method mutation (Concat() to Except())",
+     "original": "messageIds.Concat(rootMessageIds!).Concat",
+     "replacement": "messageIds.Concat(rootMessageIds!).Except"
+    },
+    {
+     "line": 172,
+     "status": "Survived",
+     "mutator": "Linq method mutation (Concat() to Except())",
+     "original": "messageIds.Concat",
+     "replacement": "messageIds.Except"
+    },
+    {
+     "line": 173,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(id)",
+     "replacement": "string.IsNullOrEmpty(id)"
+    },
+    {
+     "line": 173,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(id)",
+     "replacement": "(id!=null)"
+    },
+    {
+     "line": 173,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(id)",
+     "replacement": "(id!=\"\")"
+    },
+    {
+     "line": 188,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "await mailRepository.GetThreadFolderViewsAsync(allRootIds!, folderPath) ?? []",
+     "replacement": "await mailRepository.GetThreadFolderViewsAsync(allRootIds!, folderPath)"
+    },
+    {
+     "line": 211,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "count > 1",
+     "replacement": "count < 1"
+    },
+    {
+     "line": 211,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "count > 1",
+     "replacement": "count >= 1"
+    },
+    {
+     "line": 216,
+     "status": "Survived",
+     "mutator": "Conditional (false) mutation",
+     "original": "view is not null ? string.Equals(mail.MessageId, view.LatestMessageId, StringComparison.Ordinal) : string.IsNullOrEmpty(mail.InReplyTo)",
+     "replacement": "(false?string.Equals(mail.MessageId, view.LatestMessageId, StringComparison.Ordinal)\n:string.IsNullOrEmpty(mail.InReplyTo))"
+    },
+    {
+     "line": 218,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(mail.InReplyTo)",
+     "replacement": "(mail.InReplyTo!=null)"
+    },
+    {
+     "line": 218,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(mail.InReplyTo)",
+     "replacement": "(mail.InReplyTo!=\"\")"
+    },
+    {
+     "line": 225,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 226,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 238,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "!string.IsNullOrEmpty(mail.References) ? mail.References.Split(' ').FirstOrDefault() : mail.InReplyTo",
+     "replacement": "(true?mail.References.Split(' ').FirstOrDefault()\n:mail.InReplyTo)"
+    },
+    {
+     "line": 239,
+     "status": "Survived",
+     "mutator": "Linq method mutation (FirstOrDefault() to First())",
+     "original": "mail.References.Split(' ').FirstOrDefault",
+     "replacement": "mail.References.Split(' ').First"
+    },
+    {
+     "line": 259,
+     "status": "NoCoverage",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 273,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "mail.InReplyTo == rootId",
+     "replacement": "mail.InReplyTo != rootId"
+    },
+    {
+     "line": 274,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "!string.IsNullOrEmpty(mail.References) && mail.References.Contains(rootId, StringComparison.Ordinal)",
+     "replacement": "!string.IsNullOrEmpty(mail.References) || mail.References.Contains(rootId, StringComparison.Ordinal)"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/ConversationRepository.cs": {
+   "counts": {
+    "Ignored": 66,
+    "NoCoverage": 14
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 35,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (OrderBy() to OrderByDescending())",
+     "original": "db.Mails.AsNoTracking() .Where(m => ids.Contains(m.MessageId)) .Where(m => !m.IsDraft && !db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType)) .OrderBy",
+     "replacement": "db.Mails.AsNoTracking()\n            .Where(m => ids.Contains(m.MessageId))\n            .Where(m => !m.IsDraft && !db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType))\n            .OrderByDescending"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "!m.IsDraft && !db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType)",
+     "replacement": "!m.IsDraft || !db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType)"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!m.IsDraft",
+     "replacement": "m.IsDraft"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType)",
+     "replacement": "db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType)"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Any() to All())",
+     "original": "db.MailFolders.Any",
+     "replacement": "db.MailFolders.All"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "f.Path == m.FolderPath && f.FolderType == DraftsFolderType",
+     "replacement": "f.Path == m.FolderPath || f.FolderType == DraftsFolderType"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.Path == m.FolderPath",
+     "replacement": "f.Path != m.FolderPath"
+    },
+    {
+     "line": 37,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.FolderType == DraftsFolderType",
+     "replacement": "f.FolderType != DraftsFolderType"
+    },
+    {
+     "line": 42,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Any() to All())",
+     "original": "db.MailFolders.Any",
+     "replacement": "db.MailFolders.All"
+    },
+    {
+     "line": 42,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "f.Path == m.FolderPath && f.FolderType == SentFolderType",
+     "replacement": "f.Path == m.FolderPath || f.FolderType == SentFolderType"
+    },
+    {
+     "line": 42,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.Path == m.FolderPath",
+     "replacement": "f.Path != m.FolderPath"
+    },
+    {
+     "line": 42,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.FolderType == SentFolderType",
+     "replacement": "f.FolderType != SentFolderType"
+    },
+    {
+     "line": 44,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "mails.Count == 0",
+     "replacement": "mails.Count != 0"
+    },
+    {
+     "line": 45,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return []; }",
+     "replacement": "{}"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/MailHandlingRepository.cs": {
+   "counts": {
+    "Ignored": 83,
+    "NoCoverage": 23,
+    "CompileError": 40
+   },
+   "static": 0,
+   "uncompiled": 40,
+   "survivors": [
+    {
+     "line": 88,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "m.FolderPath == folderPath",
+     "replacement": "m.FolderPath != folderPath"
+    },
+    {
+     "line": 90,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "m.MessageId != null && m.MessageId != string.Empty",
+     "replacement": "m.MessageId != null || m.MessageId != string.Empty"
+    },
+    {
+     "line": 90,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "m.MessageId != null",
+     "replacement": "m.MessageId == null"
+    },
+    {
+     "line": 90,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "m.MessageId != string.Empty",
+     "replacement": "m.MessageId == string.Empty"
+    },
+    {
+     "line": 90,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 93,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "seeds.Count == 0",
+     "replacement": "seeds.Count != 0"
+    },
+    {
+     "line": 94,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return new Dictionary<uint, MailThread>(); }",
+     "replacement": "{}"
+    },
+    {
+     "line": 105,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "m.IsDraft || db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType)",
+     "replacement": "m.IsDraft && db.MailFolders.Any(f => f.Path == m.FolderPath && f.FolderType == DraftsFolderType)"
+    },
+    {
+     "line": 105,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Any() to All())",
+     "original": "db.MailFolders.Any",
+     "replacement": "db.MailFolders.All"
+    },
+    {
+     "line": 105,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "f.Path == m.FolderPath && f.FolderType == DraftsFolderType",
+     "replacement": "f.Path == m.FolderPath || f.FolderType == DraftsFolderType"
+    },
+    {
+     "line": 105,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.Path == m.FolderPath",
+     "replacement": "f.Path != m.FolderPath"
+    },
+    {
+     "line": 105,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.FolderType == DraftsFolderType",
+     "replacement": "f.FolderType != DraftsFolderType"
+    },
+    {
+     "line": 106,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Any() to All())",
+     "original": "db.MailFolders.Any",
+     "replacement": "db.MailFolders.All"
+    },
+    {
+     "line": 106,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "f.Path == m.FolderPath && f.FolderType == TrashFolderType",
+     "replacement": "f.Path == m.FolderPath || f.FolderType == TrashFolderType"
+    },
+    {
+     "line": 106,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.Path == m.FolderPath",
+     "replacement": "f.Path != m.FolderPath"
+    },
+    {
+     "line": 106,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.FolderType == TrashFolderType",
+     "replacement": "f.FolderType != TrashFolderType"
+    },
+    {
+     "line": 110,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(r.MessageId)",
+     "replacement": "string.IsNullOrEmpty(r.MessageId)"
+    },
+    {
+     "line": 110,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(r.MessageId)",
+     "replacement": "(r.MessageId!=null)"
+    },
+    {
+     "line": 110,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(r.MessageId)",
+     "replacement": "(r.MessageId!=\"\")"
+    },
+    {
+     "line": 115,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (OrderBy() to OrderByDescending())",
+     "original": "byRoot[rootOf(seed.MessageId!)] .Where(r => r.FolderPath != folderPath || r.Uid != seed.Uid) .OrderBy",
+     "replacement": "byRoot[rootOf(seed.MessageId!)]\n                .Where(r => r.FolderPath != folderPath || r.Uid != seed.Uid)\n                .OrderByDescending"
+    },
+    {
+     "line": 116,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "r.FolderPath != folderPath || r.Uid != seed.Uid",
+     "replacement": "r.FolderPath != folderPath && r.Uid != seed.Uid"
+    },
+    {
+     "line": 116,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "r.FolderPath != folderPath",
+     "replacement": "r.FolderPath == folderPath"
+    },
+    {
+     "line": 116,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "r.Uid != seed.Uid",
+     "replacement": "r.Uid == seed.Uid"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/MailRepository.cs": {
+   "counts": {
+    "Ignored": 1731,
+    "CompileError": 165,
+    "Survived": 16,
+    "Killed": 78,
+    "NoCoverage": 17
+   },
+   "static": 0,
+   "uncompiled": 165,
+   "survivors": [
+    {
+     "line": 2331,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(m.MessageId)",
+     "replacement": "string.IsNullOrEmpty(m.MessageId)"
+    },
+    {
+     "line": 2331,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.MessageId)",
+     "replacement": "(m.MessageId!=null)"
+    },
+    {
+     "line": 2331,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.MessageId)",
+     "replacement": "(m.MessageId!=\"\")"
+    },
+    {
+     "line": 2337,
+     "status": "Survived",
+     "mutator": "Linq method mutation (FirstOrDefault() to First())",
+     "original": "m.References!.Split(' ').FirstOrDefault",
+     "replacement": "m.References!.Split(' ').First"
+    },
+    {
+     "line": 2343,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.InReplyTo)",
+     "replacement": "(m.InReplyTo!=\"\")"
+    },
+    {
+     "line": 2343,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.References)",
+     "replacement": "(m.References!=null)"
+    },
+    {
+     "line": 2343,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(m.References)",
+     "replacement": "(m.References!=\"\")"
+    },
+    {
+     "line": 2458,
+     "status": "Survived",
+     "mutator": "Linq method mutation (FirstOrDefault() to First())",
+     "original": "references.Split(' ').FirstOrDefault",
+     "replacement": "references.Split(' ').First"
+    },
+    {
+     "line": 2524,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ return result; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 2532,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "continue;",
+     "replacement": ";"
+    },
+    {
+     "line": 2536,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "uids.Count > 0",
+     "replacement": "uids.Count >= 0"
+    },
+    {
+     "line": 2571,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "continue;",
+     "replacement": ";"
+    },
+    {
+     "line": 2585,
+     "status": "Survived",
+     "mutator": "Linq method mutation (FirstOrDefault() to First())",
+     "original": "candidates .Where(m => !string.IsNullOrEmpty(m.MessageId)) .Where(m => BelongsToThread(m, rootId)) .OrderByDescending(m => m.SentDate) .ThenByDescending(m => m.MessageId, StringComparer.Ordinal) .FirstOrDefault",
+     "replacement": "candidates\n                .Where(m => !string.IsNullOrEmpty(m.MessageId))\n                .Where(m => BelongsToThread(m, rootId))\n                .OrderByDescending(m => m.SentDate)\n                .ThenByDescending(m => m.MessageId, StringComparer.Ordinal)\n                .First"
+    },
+    {
+     "line": 2585,
+     "status": "Survived",
+     "mutator": "Linq method mutation (ThenByDescending() to ThenBy())",
+     "original": "candidates .Where(m => !string.IsNullOrEmpty(m.MessageId)) .Where(m => BelongsToThread(m, rootId)) .OrderByDescending(m => m.SentDate) .ThenByDescending",
+     "replacement": "candidates\n                .Where(m => !string.IsNullOrEmpty(m.MessageId))\n                .Where(m => BelongsToThread(m, rootId))\n                .OrderByDescending(m => m.SentDate)\n                .ThenBy"
+    },
+    {
+     "line": 2668,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "existingMessageIdSet.Contains(rootId!) ? ids.Append(rootId) : ids",
+     "replacement": "(true?ids.Append(rootId) :ids)"
+    },
+    {
+     "line": 2668,
+     "status": "Survived",
+     "mutator": "Linq method mutation (Append() to Prepend())",
+     "original": "ids.Append",
+     "replacement": "ids.Prepend"
+    },
+    {
+     "line": 2857,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "threadCount > 1",
+     "replacement": "threadCount >= 1"
+    },
+    {
+     "line": 4778,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"IHE_XDM.ZIP\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 5408,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ // Un identifiant vide ne designe aucun message, et le laisser entrer // dans le lot des citations rendrait `References.Contains(\"\")` VRAI // pour chaque ligne — c'est-a-dire le balayage que cette US supprime, // rentre par la porte du cas limite. Le chemin base filtre de meme // (`LoadMailsReferencingAnyRootAsync`), et l'appelant IMAP ne produit // deja que des identifiants non vides. return []; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 5454,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "rootMessageIds.Count == 0",
+     "replacement": "rootMessageIds.Count != 0"
+    },
+    {
+     "line": 5455,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return []; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 5478,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "f.Path == folderPath",
+     "replacement": "f.Path != folderPath"
+    },
+    {
+     "line": 5481,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "m.FolderPath == folderPath",
+     "replacement": "m.FolderPath != folderPath"
+    },
+    {
+     "line": 5482,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "rootMessageIds.Contains(m.MessageId!) || rootMessageIds.Contains(m.InReplyTo!) || (m.References != null && rootMessageIds.Any(id => m.References.Contains(id)))",
+     "replacement": "rootMessageIds.Contains(m.MessageId!)\n                        || rootMessageIds.Contains(m.InReplyTo!)\n                        && (m.References != null && rootMessageIds.Any(id => m.References.Contains(id)))"
+    },
+    {
+     "line": 5482,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "rootMessageIds.Contains(m.MessageId!) || rootMessageIds.Contains(m.InReplyTo!)",
+     "replacement": "rootMessageIds.Contains(m.MessageId!)\n                        && rootMessageIds.Contains(m.InReplyTo!)"
+    },
+    {
+     "line": 5484,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "m.References != null && rootMessageIds.Any(id => m.References.Contains(id))",
+     "replacement": "m.References != null || rootMessageIds.Any(id => m.References.Contains(id))"
+    },
+    {
+     "line": 5484,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "m.References != null",
+     "replacement": "m.References == null"
+    },
+    {
+     "line": 5484,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Any() to All())",
+     "original": "rootMessageIds.Any",
+     "replacement": "rootMessageIds.All"
+    },
+    {
+     "line": 5489,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (FirstOrDefault() to First())",
+     "original": "currentGeneration.FirstOrDefault",
+     "replacement": "currentGeneration.First"
+    },
+    {
+     "line": 5493,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "rows.Count > 0 ? rows[0].Generation : null",
+     "replacement": "(true?rows[0].Generation :null)"
+    },
+    {
+     "line": 5493,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "rows.Count > 0 ? rows[0].Generation : null",
+     "replacement": "(false?rows[0].Generation :null)"
+    },
+    {
+     "line": 5493,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "rows.Count > 0",
+     "replacement": "rows.Count < 0"
+    },
+    {
+     "line": 5493,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "rows.Count > 0",
+     "replacement": "rows.Count >= 0"
+    }
+   ]
+  },
+  "src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs": {
+   "counts": {
+    "Ignored": 14,
+    "NoCoverage": 36
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 36,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "idsToProcess.Count > 0",
+     "replacement": "idsToProcess.Count < 0"
+    },
+    {
+     "line": 36,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "idsToProcess.Count > 0",
+     "replacement": "idsToProcess.Count >= 0"
+    },
+    {
+     "line": 36,
+     "status": "NoCoverage",
+     "mutator": "Negate expression",
+     "original": "idsToProcess.Count > 0",
+     "replacement": "!(idsToProcess.Count > 0)"
+    },
+    {
+     "line": 38,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "processedIds.UnionWith(idsToProcess);",
+     "replacement": ";"
+    },
+    {
+     "line": 43,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "variants.Contains(m.MessageId!) || variants.Contains(m.InReplyTo!) || (m.References != null && idsToProcess.Any(id => m.References.Contains(id)))",
+     "replacement": "variants.Contains(m.MessageId!) ||\n                           variants.Contains(m.InReplyTo!) &&\n                           (m.References != null && idsToProcess.Any(id => m.References.Contains(id)))"
+    },
+    {
+     "line": 43,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "variants.Contains(m.MessageId!) || variants.Contains(m.InReplyTo!)",
+     "replacement": "variants.Contains(m.MessageId!) &&\n                           variants.Contains(m.InReplyTo!)"
+    },
+    {
+     "line": 45,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "m.References != null && idsToProcess.Any(id => m.References.Contains(id))",
+     "replacement": "m.References != null || idsToProcess.Any(id => m.References.Contains(id))"
+    },
+    {
+     "line": 45,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "m.References != null",
+     "replacement": "m.References == null"
+    },
+    {
+     "line": 45,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Any() to All())",
+     "original": "idsToProcess.Any",
+     "replacement": "idsToProcess.All"
+    },
+    {
+     "line": 51,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "AddThreadIds(allMessageIds, mail.MessageId, mail.InReplyTo, mail.References);",
+     "replacement": ";"
+    },
+    {
+     "line": 54,
+     "status": "NoCoverage",
+     "mutator": "Linq method mutation (Except() to Concat())",
+     "original": "allMessageIds.Except",
+     "replacement": "allMessageIds.Concat"
+    },
+    {
+     "line": 74,
+     "status": "NoCoverage",
+     "mutator": "Logical mutation",
+     "original": "parents.TryGetValue(root, out var parent) && parent != root",
+     "replacement": "parents.TryGetValue(root, out var parent) || parent != root"
+    },
+    {
+     "line": 74,
+     "status": "NoCoverage",
+     "mutator": "Negate expression",
+     "original": "parents.TryGetValue(root, out var parent) && parent != root",
+     "replacement": "!(parents.TryGetValue(root, out var parent) && parent != root)"
+    },
+    {
+     "line": 74,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "parent != root",
+     "replacement": "parent == root"
+    },
+    {
+     "line": 75,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ root = parent; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 85,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "a != b",
+     "replacement": "a == b"
+    },
+    {
+     "line": 86,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ parents[b] = a; }",
+     "replacement": "{}"
+    },
+    {
+     "line": 93,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(messageId)",
+     "replacement": "(messageId!=null)"
+    },
+    {
+     "line": 93,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(messageId)",
+     "replacement": "(messageId!=\"\")"
+    },
+    {
+     "line": 93,
+     "status": "NoCoverage",
+     "mutator": "Negate expression",
+     "original": "string.IsNullOrEmpty(messageId)",
+     "replacement": "!(string.IsNullOrEmpty(messageId))"
+    },
+    {
+     "line": 95,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "continue;",
+     "replacement": ";"
+    },
+    {
+     "line": 99,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "AddThreadIds(links, null, inReplyTo, references);",
+     "replacement": ";"
+    },
+    {
+     "line": 102,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "Union(messageId, link);",
+     "replacement": ";"
+    },
+    {
+     "line": 116,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "$\"<{id}>\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 122,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(mailMessageId)",
+     "replacement": "string.IsNullOrEmpty(mailMessageId)"
+    },
+    {
+     "line": 122,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(mailMessageId)",
+     "replacement": "(mailMessageId!=null)"
+    },
+    {
+     "line": 122,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(mailMessageId)",
+     "replacement": "(mailMessageId!=\"\")"
+    },
+    {
+     "line": 124,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "allMessageIds.Add(mailMessageId);",
+     "replacement": ";"
+    },
+    {
+     "line": 126,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(inReplyTo)",
+     "replacement": "string.IsNullOrEmpty(inReplyTo)"
+    },
+    {
+     "line": 126,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(inReplyTo)",
+     "replacement": "(inReplyTo!=null)"
+    },
+    {
+     "line": 126,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(inReplyTo)",
+     "replacement": "(inReplyTo!=\"\")"
+    },
+    {
+     "line": 128,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "allMessageIds.Add(inReplyTo.Trim('<', '>'));",
+     "replacement": ";"
+    },
+    {
+     "line": 130,
+     "status": "NoCoverage",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!string.IsNullOrEmpty(references)",
+     "replacement": "string.IsNullOrEmpty(references)"
+    },
+    {
+     "line": 130,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(references)",
+     "replacement": "(references!=null)"
+    },
+    {
+     "line": 130,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrEmpty(references)",
+     "replacement": "(references!=\"\")"
+    },
+    {
+     "line": 135,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "allMessageIds.Add(r.Trim('<', '>'));",
+     "replacement": ";"
+    }
+   ]
+  }
+ }
+}

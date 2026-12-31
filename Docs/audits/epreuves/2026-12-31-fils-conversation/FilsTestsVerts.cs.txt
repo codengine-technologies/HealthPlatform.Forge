@@ -1,0 +1,60 @@
+// Épreuve « fils de conversation » (2026-12-31) : tests VERTS sur le code actuel (api-mail e81b534d), chacun vu rouge sur son
+// défaut volontaire. Pas dans api-mail : chaque bloc se colle dans la classe de tests nommée au-dessus de lui.
+// S7 et S8 : aucun test existant ne les voit. S3 et S5 : déjà vus par un test existant, ces tests-ci les gardent mieux.
+
+// ==> tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.ThreadHandling.cs
+    // S3 — « Annuler » est un acte : une trace par message rendu, au nom de la personne qui annule (règle 14).
+    // Aujourd'hui, seul un test d'architecture voit la trace supprimée ; il ne vérifie ni l'auteur ni le nombre.
+    [Fact]
+    public async Task UndoingTheThread_IsTracedOncePerMessage_InTheNameOfThePersonWhoUndoes()
+    {
+        var team = await StartTeamAsync(6950);
+        await using var holder = team.Holder;
+        await using var delegatePerson = team.Delegate;
+        var thread = await holder.ReceiveThreadAsync("ep-s3");
+        var response = await holder.Client.PutAsync($"{ThreadRoute}/{thread.C}/status/handled", null, Ct);
+        await AssertStatusAsync(HttpStatusCode.OK, response, Ct);
+        var result = (await response.Content.ReadFromJsonAsync<MailHandlingResultDto>(WebJson, Ct))!;
+        ForgetTraces();
+
+        await AssertStatusAsync(HttpStatusCode.OK, await delegatePerson.Client.PutAsJsonAsync(
+            "/api/v1/mail/emails/status/handled/undo", result.Thread, Ct), Ct);
+
+        var undone = (await PersistAndReadJournalAsync(holder, team.Mailbox))
+            .Where(t => t.ActionType == AuditActionType.MailMarkedToHandle).ToList();
+        Assert.Equal(result.Thread.Handled.Select(k => (int?)(int)k.Uid).Order(), undone.Select(t => t.MailUid).Order());
+        Assert.All(undone, t => Assert.Equal(
+            (team.DelegateRpps, "Delegate", "undo", false), (t.Actor?.Rpps, t.Actor?.Role, t.ServerRequest, t.IsSystemAct)));
+    }
+
+// ==> tests/mss.mail.integration.tests/UseCases/ConversationEndToEndTests.cs
+    // S5 — un brouillon se reconnaît à son drapeau OU à son dossier : un seul des deux suffit à l'écarter de l'échange.
+    [Theory]
+    [InlineData(6951, Drafts, MessageFlags.None)]
+    [InlineData(6952, Inbox, MessageFlags.Draft)]
+    public async Task ADraftKnownByItsFolderAloneOrItsFlagAlone_IsNotABubble(int index, string folder, MessageFlags flags)
+    {
+        await using var box = await StartAsync(index);
+        var thread = await box.SeedThreadAsync();
+        await box.ListFoldersAsync();
+        var draft = Message(box.Address, Moreau, "RE: Bilan Mme Test", "Brouillon pas encore envoyé", $"ep-s5-{index}",
+            inReplyTo: thread.Last, minutes: 40);
+        await box.EnrichAsync(folder, await box.AppendAsync(folder, draft, flags));
+
+        var conversation = await box.ConversationAsync(thread.First);
+
+        Assert.Equal([thread.First, thread.Sent, thread.Last], conversation.Messages.Select(m => m.MessageId));
+    }
+
+// ==> tests/mss.mail.integration.tests/Repository/ThreadCountConvergenceTests.cs
+    // S7 (connecté) et S8 (hors ligne) — une réponse qui ne cite que son parent (sans References), parent hors de la page : les deux chemins comptent le fil.
+    [Fact]
+    public async Task BothPathsCountTheThreadOfAReplyWithoutReferences_WhenItsParentIsOutsideThePage()
+    {
+        var seed = await SeedAsync(UnreadReplyWithoutReferences);
+
+        var (fromDb, fromImap) = await ReadBothPathsAsync(seed, (uint)seed.Mails[1].Uid);
+
+        Assert.Equal((2, true), (Assert.Single(fromDb).ThreadCount, fromDb[0].IsPartOfThread));
+        AssertSameThreadFlags(fromDb, fromImap);
+    }
