@@ -1,6 +1,7 @@
 # task-640 — [BUG] Après une restauration, « Aujourd’hui » omet le courrier du matin
 
 **Repos**: api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
