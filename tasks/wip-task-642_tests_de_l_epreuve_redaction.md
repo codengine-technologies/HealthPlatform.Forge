@@ -321,4 +321,30 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /mutation | skipped | 5.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | skipped | 0.1 s | — | — | — | dépôt non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
-| **Total cycle** | | **1 h 54 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
+| /e2e | ok | 10 min 00 s | — | — | — | e2e ×2 (3 min 16 s) |
+| **Total cycle** | | **2 h 04 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
+
+## E2E log
+
+Socle + 0 scénarios créés.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 14 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 12 s |
+
+- Phases : mobile, montage 137 s, suite 46 s, parité 0,4 s, démontage 2 s ; angular, suite 53 s, parité 0,7 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé).
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun.
+- Démontage : complet, ports libres au contrôle final (l'orchestrateur en signalait encore quatre occupés juste après l'arrêt), aucun conteneur e2e résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
