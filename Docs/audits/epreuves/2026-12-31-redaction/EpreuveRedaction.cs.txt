@@ -1,0 +1,767 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
+using HealthPlatform.Dtos.Mss;
+using HealthPlatform.Host.Sdk.Services;
+using MailKit;
+using MailKit.Security;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using MimeKit;
+using mss.mail.application;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Psc;
+using mss.mail.application.Services.Repository;
+using mss.mail.Application;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Domain.Entities.TenantDb;
+using mss.mail.Domain.Rules;
+using mss.mail.Infrastructure.Repositories.MailDb;
+using mss.mail.integration.tests.Fixtures;
+using mss.mail.integration.tests.Harness;
+using mss.mail.integration.tests.LoadTest;
+using mss.mail.integration.tests.UseCases;
+using mss.mail.testing.shared;
+using NSubstitute;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Épreuve « redaction » du 2026-12-31, règles R1, R2, R4, R5, R6 et R7 : vraies routes, vrai Redis, vraie base, vrai
+/// serveur IMAP, et le message relu chez le destinataire (GreenMail). Le corps imite celui de chaque client.
+/// </summary>
+[Collection("UseCases")]
+public sealed partial class EpreuveRedaction(UseCaseFixture fixture)
+{
+    private const int UserIndex = 18;
+    private const string Inbox = "INBOX";
+    private const string Ouvre = "<!-- signature -->";
+    private const string Ferme = "<!-- /signature -->";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // ───────────── le vocabulaire ─────────────
+
+    private enum Client { WebAvantFrappe, WebApresFrappe, Mobile, Assistant }
+
+    private enum Genre { Nouveau, Reponse, Transfert }
+
+    /// <summary>Un bloc du texte : son HTML, ce que l'œil y lit, et le défaut d'entrée qu'il porte.</summary>
+    private sealed record Bloc(string Nature, string Html, string[] Lu, string? Image = null);
+
+    private sealed record Personne(string Nom, string Rpps, MailboxRole Role, string? Defaut, string? Autre);
+
+    private static readonly string[] Phrases =
+    [
+        "Merci pour votre avis sur ce dossier", "Je propose un contrôle dans trois mois", "L'échographie est rassurante",
+        "Le traitement est bien toléré", "Pouvez-vous me rappeler demain ?", "Reprise de l'anticoagulant à J+2",
+        "Pas de contre-indication à l'œuvre", "Le scanner « sans injection » est prévu",
+    ];
+
+    private static string Ref(Cas cas) => $"(réf {cas.Hasard.Next(100_000, 999_999)})";
+
+    private static string Coder(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
+    private static Bloc Simple(Cas cas, string balise)
+    {
+        var t = $"{cas.Parmi(Phrases)} {Ref(cas)}";
+        return new Bloc("simple", $"<{balise}>{Coder(t)}</{balise}>", [t]);
+    }
+
+    private static Bloc Particulier(Cas cas, string balise, Client client)
+    {
+        string a = $"{cas.Parmi(Phrases)} {Ref(cas)}", b = $"{cas.Parmi(Phrases)} {Ref(cas)}";
+        var nature = client == Client.Assistant
+            ? cas.Parmi("inférieur", "esperluette", "emoji")
+            : cas.Parmi("inférieur", "esperluette", "emoji", "deux lignes", "tableau", "image", "liste", "collé de Word",
+                client == Client.Mobile ? "formulaire collé" : "insécable", "insécable");
+        switch (nature)
+        {
+            case "inférieur":
+                var inf = $"TSH < 0,4 et CRP > 5 {Ref(cas)}";
+                return new Bloc(nature, $"<{balise}>{Coder(inf)}</{balise}>", [inf]);
+            case "esperluette":
+                var esp = $"Cabinet Petit & fils {Ref(cas)}";
+                return new Bloc(nature, $"<{balise}>{Coder(esp)}</{balise}>", [esp]);
+            case "emoji":
+                var emo = $"Tout va bien 👍 — à bientôt… {Ref(cas)}";
+                return new Bloc(nature, $"<{balise}>{emo}</{balise}>", [emo]);
+            case "insécable":
+                return new Bloc(nature, $"<{balise}>Poids&nbsp;: 72&nbsp;kg {Coder(a)}</{balise}>", [$"Poids : 72 kg {a}"]);
+            case "deux lignes":
+                return new Bloc(nature, $"<{balise}>{Coder(a)}<br>{Coder(b)}</{balise}>", [a, b]);
+            case "liste":
+                return new Bloc(nature, $"<ul><li><p>{Coder(a)}</p></li><li><p>{Coder(b)}</p></li></ul>", [a, b]);
+            case "tableau":
+                return new Bloc(nature, $"<table><tbody><tr><td>{Coder(a)}</td><td>4,1</td></tr><tr><td>{Coder(b)}</td><td>138</td></tr></tbody></table>", [a, b]);
+            case "collé de Word":
+                return new Bloc(nature, $"<p class=\"MsoNormal\" style=\"mso-fareast-language:EN-US\"><span>{Coder(a)}<o:p></o:p></span></p>", [a]);
+            case "formulaire collé":
+                return new Bloc(nature, $"<form action=\"/x\"><p>{Coder(a)}</p></form>", [a]);
+            default:
+                var octets = Convert.ToBase64String(Encoding.ASCII.GetBytes($"GIF89a{cas.Hasard.Next()}"));
+                var src = $"data:image/gif;base64,{octets}";
+                return new Bloc("image", $"<{balise}>{Coder(a)}<img src=\"{src}\" alt=\"courbe\"></{balise}>", [a], src);
+        }
+    }
+
+    // ───────────── lire comme le destinataire ─────────────
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Blancs();
+
+    [GeneratedRegex(@"</?(p|div|br|table|tbody|tr|td|blockquote|span|ul|li|img|form)\b[^>]*>|<!--")]
+    private static partial Regex Balise();
+
+    [GeneratedRegex(@"&(lt|gt|amp|nbsp|quot);")]
+    private static partial Regex Code();
+
+    private static string Plat(string s) => Blancs().Replace(s.Replace('\u00A0', ' '), " ").Trim();
+
+    /// <summary>Le texte affiché : chaque nœud de texte séparé du suivant, les commentaires ignorés.</summary>
+    private static string Affiche(string? html)
+    {
+        var doc = new HtmlParser().ParseDocument(html ?? string.Empty);
+        var texte = new StringBuilder();
+        void Parcourir(AngleSharp.Dom.INode n)
+        {
+            if (n is AngleSharp.Dom.IText t) { texte.Append(t.Data); }
+            foreach (var e in n.ChildNodes) { Parcourir(e); }
+            if (n is AngleSharp.Dom.IElement { LocalName: "p" or "div" or "br" or "td" or "li" or "blockquote" or "table" }) { texte.Append(' '); }
+        }
+        Parcourir(doc.Body!);
+        return Plat(texte.ToString());
+    }
+
+    private static int Compter(string texte, string morceau)
+    {
+        int n = 0, i = 0;
+        while ((i = texte.IndexOf(morceau, i, StringComparison.Ordinal)) >= 0) { n++; i += morceau.Length; }
+        return n;
+    }
+
+    private static string? Manque(string affiche, IEnumerable<string> morceaux) =>
+        morceaux.Select(Plat).FirstOrDefault(m => Compter(affiche, m) != 1);
+
+    // Mobile : htmlToText de mail-compose.component.ts, à l'identique.
+    private static string TexteMobile(string html) =>
+        Blancs().Replace(Regex.Replace(Regex.Replace(html, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase), "<[^>]+>", " "), " ").Trim();
+
+    // ───────────── le message écrit ─────────────
+
+    private sealed class Ecrit
+    {
+        public required Client Client { get; init; }
+        public required Genre Genre { get; init; }
+        public required Personne Auteur { get; init; }
+        public required string Choix { get; init; }
+        public List<Bloc> Avant { get; } = [];
+        public List<Bloc> Dessous { get; } = [];
+        public string? Signature { get; init; }
+        public string CiteHtml { get; init; } = "";
+        public List<Bloc> Cite { get; init; } = [];
+        public string? SignatureCitee { get; init; }
+
+        public IEnumerable<Bloc> Blocs => Avant.Concat(Dessous).Concat(Cite);
+
+        public string Html()
+        {
+            var bloc = Signature is null ? "" : Client switch
+            {
+                Client.Mobile => $"{Ouvre}<br/>{Signature}{Ferme}",
+                Client.Assistant => $"{Ouvre}<br/>{Signature}{Ferme}",
+                _ => $"{Ouvre}<p><br/></p><div data-mss-role=\"signature\">{Signature}</div>{Ferme}",
+            };
+            var html = string.Concat(Avant.Select(b => b.Html)) + bloc + string.Concat(Dessous.Select(b => b.Html)) + CiteHtml;
+            // Web : la première frappe fait relire le corps par l'éditeur, qui ne garde aucun commentaire.
+            return Client == Client.WebApresFrappe ? Regex.Replace(html, "<!--.*?-->", "") : html;
+        }
+
+        public string Texte() => Client switch
+        {
+            Client.Mobile => TexteMobile(Html()),
+            Client.Assistant => string.Join('\n', Avant.SelectMany(b => b.Lu)) + (Signature is null ? "" : "\n\n" + Affiche(Signature)),
+            _ => Html(),
+        };
+    }
+
+    private Ecrit Rediger(Cas cas, Personne auteur)
+    {
+        var client = cas.Parmi(Client.WebAvantFrappe, Client.WebApresFrappe, Client.WebApresFrappe, Client.Mobile, Client.Mobile, Client.Assistant);
+        var genre = client == Client.Assistant ? Genre.Nouveau : cas.Parmi(Genre.Nouveau, Genre.Reponse, Genre.Transfert);
+        var balise = client == Client.Mobile ? "div" : "p";
+
+        // Le message d'origine : un confrère, parfois signé par la plateforme.
+        List<Bloc> cite = [];
+        var signeeOrigine = genre != Genre.Nouveau && cas.Hasard.Next(3) == 0;
+        var origine = "";
+        if (genre != Genre.Nouveau)
+        {
+            cite.Add(Simple(cas, "p"));
+            if (cas.Hasard.Next(4) == 0) { cite.Add(Particulier(cas, "p", Client.WebApresFrappe)); }
+            origine = string.Concat(cite.Select(b => b.Html))
+                + (signeeOrigine ? $"<br/>{Ouvre}<p>Dr Paul MOREAU — Cardiologue</p>{Ferme}" : "");
+            origine = (client, genre) switch
+            {
+                (Client.Mobile, _) => $"<br><br><blockquote style=\"border-left:2px solid #ccc;padding-left:8px;color:#555\">Le 30/12/2026 09:12:00, Dr Paul MOREAU a écrit :<br>{origine}</blockquote>",
+                (_, Genre.Reponse) => $"<!-- quote --><p>Le 30/12/2026 à 09:12, Dr Paul MOREAU a écrit :</p><blockquote>{origine}</blockquote>",
+                _ => $"<!-- quote --><p>---------- Message transféré ----------<br>De : Dr Paul MOREAU<br>Date : 30/12/2026 à 09:12<br>Objet : Bilan</p>{origine}",
+            };
+        }
+
+        // La signature : celle par défaut est posée à l'ouverture, le médecin peut en choisir une autre ou aucune.
+        var choix = auteur.Defaut is null ? "sans signature enregistrée"
+            : client == Client.Assistant ? "par défaut"
+            : cas.Parmi("par défaut", "par défaut", "autre", "aucune");
+        // Mobile : un message transféré qui porte déjà le marqueur ne reçoit pas la signature par défaut à l'écran.
+        if (choix == "par défaut" && client == Client.Mobile && signeeOrigine) { choix = "absente de l'écran"; }
+        var e = new Ecrit
+        {
+            Client = client, Genre = genre, Auteur = auteur, Choix = choix, CiteHtml = origine, Cite = cite,
+            SignatureCitee = signeeOrigine ? "Dr Paul MOREAU — Cardiologue" : null,
+            Signature = choix switch { "par défaut" => auteur.Defaut, "autre" => auteur.Autre, _ => null },
+        };
+        var particulier = cas.Hasard.Next(2) == 0;
+        for (var i = cas.Hasard.Next(1, 3); i > 0; i--) { e.Avant.Add(Simple(cas, balise)); }
+        if (particulier) { e.Avant.Add(Particulier(cas, balise, client)); }
+        if (e.Signature is not null && client != Client.Assistant && cas.Hasard.Next(6) == 0) { e.Dessous.Add(Simple(cas, balise)); }
+        cas.Raconter($"{auteur.Nom} écrit ({client}, {genre}, signature {choix}{(signeeOrigine ? ", origine signée" : "")}) : "
+            + string.Join(" | ", e.Avant.Concat(e.Dessous).Select(b => b.Nature)) + (cite.Count > 0 ? " // cite " + string.Join(" | ", cite.Select(b => b.Nature)) : ""));
+        return e;
+    }
+
+    private static SaveDraftDto EnBrouillon(Cas cas, Ecrit e, Guid id, string objet, List<MailAddressDto> a, List<MailAddressDto> cc, List<MailAddressDto> cci, List<AttachmentDto> pieces) => new()
+    {
+        DraftId = id, Subject = objet, To = a, Cc = cc, Bcc = cci, Body = e.Texte(), BodyHtml = e.Html(), Attachments = pieces,
+        RequestReadReceipt = cas.Hasard.Next(2) == 0, BlockPatientReply = cas.Hasard.Next(2) == 0,
+        InReplyTo = e.Genre == Genre.Reponse ? "<origine-epreuve@essai.test>" : null,
+        References = e.Genre == Genre.Reponse ? "<premier-epreuve@essai.test> <origine-epreuve@essai.test>" : null,
+    };
+
+    // ───────────── gestes et vérifications ─────────────
+
+    [Fact]
+    public async Task Ecrire_enregistrer_envoyer()
+    {
+        await using var boite = await DemarrerAsync();
+        Personne[] personnes = [boite.Titulaire, boite.Delegue, boite.SansSignature];
+        await new Epreuve("redaction-gestes").JouerAsync(async cas =>
+        {
+            var auteur = cas.Parmi(personnes);
+            var marque = $"{Epreuve.Graine}-{cas.Numero}-{Guid.NewGuid():N}"[..30];
+            var destinataire = $"dest-{marque}@{LoadTestPlanGenerator.DefaultDomain}";
+            if (cas.Hasard.Next(6) == 0)
+            {
+                await RepondreDansLeFilAsync(cas, boite, auteur, marque, destinataire);
+                return;
+            }
+
+            var e = Rediger(cas, auteur);
+            var objet = $"{cas.Parmi("Bilan", "RE: Suivi « post-op »", "Résultats & avis", "Compte rendu — août 🙂")} {marque}";
+            List<MailAddressDto> a = [new() { Address = destinataire, Name = cas.Parmi("", "Dr Élodie D'Arc", "LEFÈVRE, Anne") }];
+            List<MailAddressDto> cc = cas.Hasard.Next(3) == 0 ? [new() { Address = "copie-" + destinataire }] : [];
+            List<MailAddressDto> cci = cas.Hasard.Next(3) == 0 ? [new() { Address = "cachee-" + destinataire }] : [];
+            List<AttachmentDto> pieces = [];
+            for (var i = cas.Hasard.Next(3); i > 0; i--)
+            {
+                pieces.Add(new AttachmentDto
+                {
+                    FileName = cas.Parmi("scan.pdf", "scan.pdf", "Compte rendu d'hôpital.pdf", "note.txt"), ContentType = "application/octet-stream",
+                    Content = Encoding.UTF8.GetBytes($"contenu {cas.Hasard.Next()}"),
+                });
+            }
+
+            var chemin = cas.Parmi("direct", "brouillon", "brouillon", "brouillon", "carte", "remplacement");
+            var envoyeur = auteur;
+            boite.Qui = auteur;
+            HttpResponseMessage reponse;
+            if (chemin != "brouillon")
+            {
+                cas.Raconter($"envoi : {chemin}");
+                var mail = new MailDto
+                {
+                    FolderPath = "Sent", Subject = objet, From = new MailAddressDto { Address = boite.Adresse }, To = a, Cc = cc, Bcc = cci, Attachments = pieces,
+                    Content = new MailContentDto { FolderPath = "Sent", Body = e.Texte(), BodyHtml = e.Html() },
+                };
+                reponse = chemin switch
+                {
+                    "direct" => await boite.Http.PostAsJsonAsync("/api/v1/mail/sendmail", mail, Ct),
+                    "carte" => await ParLaCarteAsync(boite, objet, () => boite.Http.PostAsJsonAsync("/api/v1/mail/sendmail", mail, Ct)),
+                    _ => await boite.Http.PostAsJsonAsync($"/api/v1/mail/folders/{Inbox}/emails/{boite.UidOriginal}/cancel-and-replace", mail, Ct),
+                };
+            }
+            else
+            {
+                (reponse, envoyeur) = await ParBrouillonAsync(cas, boite, personnes, e, objet, a, cc, cci, pieces);
+            }
+
+            if (!cas.Verifier("R1", reponse.IsSuccessStatusCode, $"envoi refusé ({(int)reponse.StatusCode}), {chemin}",
+                    () => $"statut {(int)reponse.StatusCode}")) { return; }
+            var recu = await RecevoirAsync(destinataire, objet);
+            if (!cas.Verifier("R1", recu is not null, $"message jamais reçu, {chemin}", () => "rien chez le destinataire")) { return; }
+            var html = Affiche(recu!.HtmlBody);
+            VerifierContenu(cas, e, recu, html, chemin);
+            cas.Verifier("R1", recu.Subject == objet, "objet", () => $"« {recu.Subject} » pour « {objet} »");
+            cas.Verifier("R1", Adresses(recu.To) == Adresses(a) && Adresses(recu.Cc) == Adresses(cc), "destinataires",
+                () => $"À {Adresses(recu.To)} ; Cc {Adresses(recu.Cc)}");
+            foreach (var autre in cc.Concat(cci))
+            {
+                cas.Verifier("R1", await RecevoirAsync(autre.Address, objet) is not null, "copie ou copie cachée jamais reçue", () => autre.Address[..6]);
+            }
+            var attendues = string.Join(" ; ", pieces.Select(p => $"{p.FileName}={Encoding.UTF8.GetString(p.Content!)}").Order(StringComparer.Ordinal));
+            var recues = string.Join(" ; ", recu.Attachments.OfType<MimePart>().Select(p => $"{p.FileName}={Contenu(p)}").Order(StringComparer.Ordinal));
+            cas.Verifier("R1", attendues == recues, "pièces jointes", () => $"reçues « {recues} » pour « {attendues} »");
+            VerifierSignature(cas, e, envoyeur, html, personnes, chemin);
+            VerifierTexte(cas, recu, html, e.Blocs.SelectMany(b => b.Lu), personnes, e.Client.ToString());
+        });
+    }
+
+    private static void VerifierContenu(Cas cas, Ecrit e, MimeMessage recu, string html, string chemin)
+    {
+        foreach (var b in e.Blocs)
+        {
+            var manque = Manque(html, b.Lu);
+            cas.Verifier("R1", manque is null, $"texte absent ou répété, {b.Nature}, {(chemin == "brouillon" ? "par brouillon" : "sans brouillon")}",
+                () => $"« {manque} » {Compter(html, Plat(manque!))} fois dans « {html} »");
+            if (b.Image is not null)
+            {
+                cas.Verifier("R1", (recu.HtmlBody ?? "").Contains(b.Image, StringComparison.Ordinal), $"image absente, {(chemin == "brouillon" ? "par brouillon" : "sans brouillon")}", () => "image collée perdue");
+            }
+        }
+        if (e.SignatureCitee is { } citee)
+        {
+            cas.Verifier("R1", Compter(html, citee) == 1, "signature du message cité absente ou répétée", () => html);
+        }
+        var place = -1;
+        var enOrdre = e.Blocs.SelectMany(b => b.Lu).Select(Plat).Select(m => html.IndexOf(m, StringComparison.Ordinal)).Where(i => i >= 0)
+            .All(i => { var ok = i > place; place = i; return ok; });
+        cas.Verifier("R1", enOrdre, "ordre du texte", () => html);
+    }
+
+    private static void VerifierSignature(Cas cas, Ecrit e, Personne envoyeur, string html, Personne[] personnes, string chemin)
+    {
+        // R7 — jamais la signature par défaut d'une autre personne que celle qui envoie.
+        var etrangere = personnes.Where(p => p != envoyeur && p.Defaut is not null).FirstOrDefault(p => html.Contains(Affiche(p.Defaut), StringComparison.Ordinal));
+        cas.Verifier("R7", etrangere is null, "signature par défaut d'une autre personne : " + (envoyeur == e.Auteur ? "même personne" : "brouillon repris et envoyé par une autre"),
+            () => $"envoyé par {envoyeur.Nom}, signé « {Affiche(etrangere!.Defaut)} »");
+        if (envoyeur != e.Auteur) { return; }
+
+        // R2 — la signature vue, une fois, au-dessus de la citation ; aucune autre du même auteur.
+        var siennes = new[] { envoyeur.Defaut, envoyeur.Autre }.Where(s => s is not null).Select(s => Affiche(s)).ToList();
+        var vues = siennes.Sum(s => Compter(html, s));
+        var ecran = e.Client switch { Client.WebAvantFrappe => "web avant la première frappe", Client.WebApresFrappe => "web après la première frappe", Client.Mobile => "mobile", _ => "assistant" };
+        if (e.Signature is null)
+        {
+            cas.Verifier("R2", vues == 0, $"signature ajoutée alors que l'écran n'en montre aucune ({e.Choix}), {ecran}", () => html);
+            return;
+        }
+        var attendue = Affiche(e.Signature);
+        cas.Verifier("R2", vues == 1 && Compter(html, attendue) == 1, $"{(vues > 1 ? "seconde signature ajoutée" : "signature vue absente")} (choix {e.Choix}), {ecran}", () => html);
+        if (e.Cite.Count > 0)
+        {
+            var citation = html.IndexOf(Plat(e.Cite[0].Lu[0]), StringComparison.Ordinal);
+            cas.Verifier("R2", siennes.Where(s => html.Contains(s, StringComparison.Ordinal)).All(s => html.LastIndexOf(s, StringComparison.Ordinal) < citation),
+                $"signature sous le message cité (choix {e.Choix}), {ecran}", () => html);
+        }
+    }
+
+    private static void VerifierTexte(Cas cas, MimeMessage recu, string html, IEnumerable<string> morceaux, Personne[] personnes, string client)
+    {
+        if (client.StartsWith("Web", StringComparison.Ordinal)) { client = "web"; }
+        var brut = recu.TextBody ?? "";
+        cas.Verifier("R5", !Balise().IsMatch(brut), $"balises HTML lisibles dans la version texte, {client}", () => brut);
+        var sansBalises = Regex.Replace(Regex.Replace(brut, "<!--.*?-->", " "), @"</?[a-zA-Z][^>]*>", " ");
+        if (!Balise().IsMatch(brut))
+        {
+            cas.Verifier("R5", !Code().IsMatch(sansBalises), $"caractères codés (&lt;, &amp;, &nbsp;) dans la version texte, {client}", () => brut);
+        }
+        var texte = Plat(WebUtility.HtmlDecode(string.Join(' ', sansBalises.Split('\n').Select(l => l.TrimStart('>', ' ')))));
+        var manque = morceaux.Select(Plat).Where(m => html.Contains(m, StringComparison.Ordinal)).FirstOrDefault(m => !texte.Contains(m, StringComparison.Ordinal));
+        cas.Verifier("R5", manque is null, $"texte absent de la version texte, {client}", () => $"« {manque} » absent de « {texte} »");
+        foreach (var s in personnes.SelectMany(p => new[] { p.Defaut, p.Autre }).Where(s => s is not null).Select(s => Affiche(s)).Where(s => html.Contains(s, StringComparison.Ordinal)))
+        {
+            cas.Verifier("R5", Compter(texte, s) == Compter(html, s), $"signature absente de la version texte ou en nombre différent, {client}", () => $"« {s} » dans la version mise en forme, texte : « {texte} »");
+        }
+    }
+
+    // ───────────── le brouillon ─────────────
+
+    private async Task<(HttpResponseMessage, Personne)> ParBrouillonAsync(Cas cas, Boite boite, Personne[] personnes, Ecrit e, string objet,
+        List<MailAddressDto> a, List<MailAddressDto> cc, List<MailAddressDto> cci, List<AttachmentDto> pieces)
+    {
+        var id = Guid.NewGuid();
+        var dto = EnBrouillon(cas, e, id, objet, a, cc, cci, pieces);
+        cas.Raconter("enregistre le brouillon");
+        (await boite.Http.PostAsJsonAsync("/api/v1/mail/drafts", dto, Ct)).EnsureSuccessStatusCode();
+        await VerifierBrouillonAsync(cas, boite, personnes, e, dto);
+        var qui = e.Auteur;
+        for (var gestes = cas.Hasard.Next(4); gestes > 0; gestes--)
+        {
+            switch (cas.Parmi("réenregistre", "ajoute", "autre personne"))
+            {
+                case "réenregistre":
+                    var avant = await LireAsync(boite, id);
+                    cas.Raconter($"{boite.Qui.Nom} rouvre et réenregistre sans rien changer");
+                    (await boite.Http.PutAsJsonAsync($"/api/v1/mail/drafts/{id}", DepuisBrouillon(avant), Ct)).EnsureSuccessStatusCode();
+                    var apres = await LireAsync(boite, id);
+                    cas.Verifier("R4", Empreinte(avant) == Empreinte(apres), "réenregistré sans rien changer, il change", () => $"avant {Empreinte(avant)}\naprès {Empreinte(apres)}");
+                    break;
+                case "ajoute":
+                    var courant = DepuisBrouillon(await LireAsync(boite, id));
+                    var bloc = Simple(cas, e.Client == Client.Mobile ? "div" : "p");
+                    e.Avant.Insert(0, bloc);
+                    courant.BodyHtml = bloc.Html + courant.BodyHtml;
+                    courant.Body = e.Client == Client.Mobile ? TexteMobile(courant.BodyHtml) : e.Client == Client.Assistant ? bloc.Lu[0] + "\n" + courant.Body : courant.BodyHtml;
+                    cas.Raconter($"{boite.Qui.Nom} ajoute une phrase et enregistre");
+                    (await boite.Http.PutAsJsonAsync($"/api/v1/mail/drafts/{id}", courant, Ct)).EnsureSuccessStatusCode();
+                    dto = courant;
+                    break;
+                default:
+                    qui = boite.Qui = cas.Parmi(personnes);
+                    cas.Raconter($"{qui.Nom} ouvre le brouillon");
+                    break;
+            }
+            await VerifierBrouillonAsync(cas, boite, personnes, e, dto);
+        }
+
+        var url = $"/api/v1/mail/drafts/{id}/send";
+        var avecCorps = cas.Hasard.Next(2) == 0;
+        var parCarte = cas.Hasard.Next(4) == 0;
+        cas.Raconter($"{qui.Nom} envoie le brouillon{(avecCorps ? " tel qu'à l'écran" : "")}{(parCarte ? ", puis confirme avec la carte" : "")}");
+        var corps = avecCorps ? DepuisBrouillon(await LireAsync(boite, id)) : null;
+        Task<HttpResponseMessage> Envoyer() => boite.Http.PostAsync(url, JsonContent.Create(corps), Ct);
+        return (parCarte ? await ParLaCarteAsync(boite, objet, Envoyer) : await Envoyer(), qui);
+    }
+
+    private static async Task<DraftDto> LireAsync(Boite boite, Guid id) =>
+        (await boite.Http.GetFromJsonAsync<DraftDto>($"/api/v1/mail/drafts/{id}", Ct))!;
+
+    private static SaveDraftDto DepuisBrouillon(DraftDto d) => new()
+    {
+        DraftId = d.DraftId, Subject = d.Subject, To = d.To, Cc = d.Cc, Bcc = d.Bcc, Body = d.Body, BodyHtml = d.BodyHtml, Attachments = d.Attachments,
+        InReplyTo = d.InReplyTo, References = d.References, BlockPatientReply = d.BlockPatientReply, RequestReadReceipt = d.RequestReadReceipt,
+        OppositionAcknowledged = d.OppositionAcknowledged,
+    };
+
+    private static string Empreinte(DraftDto d) => string.Join(" ¤ ", d.Subject, Entete(d.To, d.Cc, d.Bcc, d.InReplyTo, d.References, d.BlockPatientReply, d.RequestReadReceipt), Pieces(d.Attachments), d.Body, d.BodyHtml);
+
+    private static string Entete(List<MailAddressDto> a, List<MailAddressDto> cc, List<MailAddressDto> cci, string? reponseA, string? suite, bool bloque, bool accuse) =>
+        $"À {Noms(a)} Cc {Noms(cc)} Cci {Noms(cci)} {reponseA} {suite} bloque={bloque} accusé={accuse}";
+
+    private static string Noms(List<MailAddressDto> l) => string.Join(',', l.Select(x => $"{x.Name}<{x.Address}>"));
+
+    private static string Pieces(List<AttachmentDto>? l) => string.Join(" ; ", (l ?? []).Select(p => $"{p.FileName}:{p.ContentType}={Convert.ToBase64String(p.Content ?? [])}"));
+
+    private static async Task VerifierBrouillonAsync(Cas cas, Boite boite, Personne[] personnes, Ecrit e, SaveDraftDto laisse)
+    {
+        var lu = await LireAsync(boite, laisse.DraftId);
+        var html = Affiche(lu.BodyHtml);
+        foreach (var b in e.Blocs)
+        {
+            var manque = Manque(html, b.Lu);
+            cas.Verifier("R4", manque is null, $"brouillon rouvert sans son texte, {b.Nature}", () => $"« {manque} » absent de « {html} »");
+            if (b.Image is not null) { cas.Verifier("R4", lu.BodyHtml.Contains(b.Image, StringComparison.Ordinal), "brouillon rouvert sans son image", () => "image perdue"); }
+        }
+        cas.Verifier("R4", lu.Subject == laisse.Subject, "objet du brouillon", () => lu.Subject);
+        cas.Verifier("R4", lu.Body == laisse.Body, "version texte du brouillon", () => lu.Body);
+        string attendu = Entete(laisse.To, laisse.Cc, laisse.Bcc, laisse.InReplyTo, laisse.References, laisse.BlockPatientReply, laisse.RequestReadReceipt),
+            obtenu = Entete(lu.To, lu.Cc, lu.Bcc, lu.InReplyTo, lu.References, lu.BlockPatientReply, lu.RequestReadReceipt);
+        cas.Verifier("R4", attendu == obtenu, "destinataires ou choix du brouillon", () => $"{obtenu} pour {attendu}");
+        cas.Verifier("R4", Pieces(laisse.Attachments) == Pieces(lu.Attachments), "pièces du brouillon", () => $"{Pieces(lu.Attachments)} pour {Pieces(laisse.Attachments)}");
+        cas.Verifier("R4", (e.Signature is null ? 0 : 1) == new[] { e.Auteur.Defaut, e.Auteur.Autre }.Count(s => s is not null && html.Contains(Affiche(s), StringComparison.Ordinal)),
+            "signature du brouillon", () => html);
+
+        // R7 — le brouillon est le même pour toute personne de la boîte.
+        var courant = boite.Qui;
+        boite.Qui = cas.Parmi(personnes.Where(p => p != courant).ToArray());
+        var parAutre = await boite.Http.GetAsync($"/api/v1/mail/drafts/{laisse.DraftId}", Ct);
+        var meme = parAutre.IsSuccessStatusCode && Empreinte((await parAutre.Content.ReadFromJsonAsync<DraftDto>(Ct))!) == Empreinte(lu);
+        boite.Qui = courant;
+        cas.Verifier("R7", meme, "brouillon différent selon la personne", () => $"statut {(int)parAutre.StatusCode}");
+    }
+
+    private static async Task<HttpResponseMessage> ParLaCarteAsync(Boite boite, string objet, Func<Task<HttpResponseMessage>> envoyer)
+    {
+        boite.EnLigne = false;
+        var r = await envoyer();
+        boite.EnLigne = true;
+        if (!r.IsSuccessStatusCode) { return r; }
+        var attente = (await boite.Http.GetFromJsonAsync<List<PendingEmailDto>>("/api/v1/mail/pending-emails", Ct))!;
+        return await boite.Http.PostAsync($"/api/v1/mail/pending-emails/{attente.Single(p => p.Subject == objet).Id}/send", null, Ct);
+    }
+
+    // ───────────── la réponse dans le fil ─────────────
+
+    private async Task RepondreDansLeFilAsync(Cas cas, Boite boite, Personne auteur, string marque, string confrere)
+    {
+        boite.Qui = auteur;
+        string recu = $"{cas.Parmi(Phrases)} {Ref(cas)}", ecrit = $"{cas.Parmi(Phrases)} {Ref(cas)}";
+        string[] lignes = cas.Hasard.Next(2) == 0 ? [ecrit] : [ecrit, $"TSH < 0,4 & CRP > 5 {Ref(cas)}"];
+        var signee = cas.Hasard.Next(2) == 0;
+        var avecOrigine = cas.Hasard.Next(3) != 0;
+        var message = new MimeMessage { MessageId = $"ep-{marque}@{LoadTestPlanGenerator.DefaultDomain}", Subject = $"Fil {marque}", Date = DateTimeOffset.UtcNow.AddHours(-2) };
+        message.From.Add(MailboxAddress.Parse(confrere));
+        message.To.Add(MailboxAddress.Parse(boite.Adresse));
+        message.Body = new BodyBuilder { TextBody = recu, HtmlBody = $"<p>{Coder(recu)}</p>" + (signee ? $"<br/>{Ouvre}<p>Dr Paul MOREAU — Cardiologue</p>{Ferme}" : "") }.ToMessageBody();
+        await boite.DeposerAsync(message);
+        cas.Raconter($"{auteur.Nom} répond dans le fil, {(avecOrigine ? "avec" : "sans")} le message d'origine{(signee ? " (signé)" : "")} : {string.Join(" / ", lignes)}");
+        var r = await boite.Http.PostAsJsonAsync($"/api/v1/mail/conversation/{Uri.EscapeDataString(message.MessageId)}/reply",
+            new ConversationReplyRequestDto { Text = string.Join('\n', lignes), IncludeOriginal = avecOrigine }, Ct);
+        if (!cas.Verifier("R1", r.IsSuccessStatusCode, $"réponse du fil refusée ({(int)r.StatusCode})", () => $"statut {(int)r.StatusCode}")) { return; }
+        var objet = $"RE: Fil {marque}";
+        var arrive = await RecevoirAsync(confrere, objet);
+        if (!cas.Verifier("R1", arrive is not null, "réponse du fil jamais reçue", () => objet)) { return; }
+        var html = Affiche(arrive!.HtmlBody);
+        var manque = Manque(html, lignes);
+        cas.Verifier("R1", manque is null, "réponse du fil : texte absent ou répété", () => $"« {manque} » dans « {html} »");
+        cas.Verifier("R3", Compter(html, recu) == (avecOrigine ? 1 : 0) && Compter(Plat(arrive.TextBody ?? ""), recu) == (avecOrigine ? 1 : 0),
+            avecOrigine ? "réponse du fil : message d'origine non cité" : "réponse du fil : message d'origine cité alors que décoché", () => html);
+        var sienne = auteur.Defaut is null ? null : Affiche(auteur.Defaut);
+        var place = sienne is null ? 0 : html.IndexOf(sienne, StringComparison.Ordinal);
+        cas.Verifier("R2", sienne is null || (Compter(html, sienne) == 1 && (!avecOrigine || place < html.IndexOf(recu, StringComparison.Ordinal))),
+            "réponse du fil : signature absente, répétée ou sous la citation", () => html);
+        Personne[] tous = [boite.Titulaire, boite.Delegue, boite.SansSignature];
+        cas.Verifier("R7", !tous.Any(p => p != auteur && p.Defaut is not null && html.Contains(Affiche(p.Defaut), StringComparison.Ordinal)), "réponse du fil : signature d'une autre personne", () => html);
+        VerifierTexte(cas, arrive, html, lignes.Concat(avecOrigine ? [recu] : []), tous, "réponse du fil");
+    }
+
+    // ───────────── modèles et signatures (R6, R7) ─────────────
+
+    [Fact]
+    public async Task Modeles_et_signatures()
+    {
+        await using var boite = await DemarrerAsync();
+        Personne neuf = new("Neuve", "990000004", MailboxRole.Delegate, null, null);
+        await new Epreuve("redaction-valeurs").JouerAsync(async cas =>
+        {
+            boite.Qui = neuf;
+            foreach (var vieille in await SignaturesAsync(boite)) { await boite.Http.DeleteAsync($"/api/v1/Signature/{vieille.Id}", Ct); }
+            if (cas.Hasard.Next(8) == 0)
+            {
+                cas.Raconter("première signature enregistrée deux fois en même temps");
+                await Task.WhenAll(CreerSignatureAsync(boite, "A", "<p>Dr A</p>", true), CreerSignatureAsync(boite, "A", "<p>Dr A</p>", true));
+                await VerifierDefautAsync(cas, boite, "deux enregistrements simultanés de la première signature");
+                return;
+            }
+
+            Dictionary<Guid, (string Nom, Bloc[] Blocs)> attendu = [];
+            for (var geste = cas.Hasard.Next(2, 7); geste > 0; geste--)
+            {
+                var client = cas.Parmi(Client.WebApresFrappe, Client.Mobile);
+                Bloc[] blocs = cas.Hasard.Next(12) == 0 ? [] : [Simple(cas, "p"), Particulier(cas, "p", client)];
+                var html = string.Concat(blocs.Select(b => b.Html));
+                var nom = $"{cas.Parmi("Cabinet", "Hôpital d'Évry", "<Remplaçant>")} {cas.Hasard.Next(1000)}";
+                var defaut = cas.Hasard.Next(2) == 0;
+                var cible = attendu.Count == 0 ? Guid.Empty : cas.Parmi(attendu.Keys.ToArray());
+                switch (attendu.Count == 0 ? "crée" : cas.Parmi("crée", "crée", "modifie", "par défaut", "supprime", "trop longue"))
+                {
+                    case "crée":
+                        cas.Raconter($"crée la signature « {nom} » (défaut {defaut}) : {string.Join(" | ", blocs.Select(b => b.Nature))}");
+                        var creee = await CreerSignatureAsync(boite, nom, html, defaut);
+                        if (!cas.Verifier("R6", creee.IsSuccessStatusCode, $"signature refusée, {(blocs.Length == 0 ? "contenu vide" : "contenu ordinaire")}", () => $"statut {(int)creee.StatusCode}")) { break; }
+                        attendu[(await creee.Content.ReadFromJsonAsync<MailSignatureDto>(Ct))!.Id] = (nom, blocs);
+                        break;
+                    case "modifie":
+                        cas.Raconter($"modifie une signature en « {nom} » (défaut {defaut}) : {string.Join(" | ", blocs.Select(b => b.Nature))}");
+                        (await boite.Http.PutAsJsonAsync($"/api/v1/Signature/{cible}", new UpdateMailSignatureDto { Name = nom, HtmlContent = html, IsDefault = defaut }, Ct)).EnsureSuccessStatusCode();
+                        attendu[cible] = (nom, blocs);
+                        break;
+                    case "par défaut":
+                        cas.Raconter("choisit une signature par défaut");
+                        (await boite.Http.PutAsync($"/api/v1/Signature/{cible}/default", null, Ct)).EnsureSuccessStatusCode();
+                        break;
+                    case "supprime":
+                        cas.Raconter("supprime une signature");
+                        (await boite.Http.DeleteAsync($"/api/v1/Signature/{cible}", Ct)).EnsureSuccessStatusCode();
+                        attendu.Remove(cible);
+                        break;
+                    default:
+                        cas.Raconter("enregistre une signature trop longue");
+                        var refus = await CreerSignatureAsync(boite, nom, $"<p>{new string('a', 512 * 1024)}</p>", false);
+                        cas.Verifier("R6", refus.StatusCode == HttpStatusCode.BadRequest && (await refus.Content.ReadAsStringAsync(Ct)).Contains("dépasse", StringComparison.Ordinal),
+                            "signature trop longue sans refus motivé", () => $"statut {(int)refus.StatusCode}");
+                        break;
+                }
+
+                var lues = await SignaturesAsync(boite);
+                cas.Verifier("R6", lues.Select(s => s.Id).Order().SequenceEqual(attendu.Keys.Order()), "liste des signatures", () => $"{lues.Count} pour {attendu.Count}");
+                foreach (var s in lues.Where(s => attendu.ContainsKey(s.Id)))
+                {
+                    cas.Verifier("R6", s.Name == attendu[s.Id].Nom, "nom de la signature", () => s.Name);
+                    VerifierRendu(cas, "signature", s.HtmlContent, attendu[s.Id].Blocs);
+                }
+                await VerifierDefautAsync(cas, boite, "gestes l'un après l'autre");
+            }
+
+            await ModeleAsync(cas, boite);
+        });
+    }
+
+    private static void VerifierRendu(Cas cas, string quoi, string html, Bloc[] blocs)
+    {
+        var lu = Affiche(html);
+        foreach (var b in blocs)
+        {
+            var manque = Manque(lu, b.Lu);
+            cas.Verifier("R6", manque is null, $"{quoi} rendue ou rendu sans son texte, {b.Nature}", () => $"« {manque} » absent de « {lu} »");
+            if (b.Image is not null) { cas.Verifier("R6", html.Contains(b.Image, StringComparison.Ordinal), $"{quoi} : image perdue", () => "image perdue"); }
+        }
+    }
+
+    private static async Task ModeleAsync(Cas cas, Boite boite)
+    {
+        boite.Qui = cas.Parmi(boite.Titulaire, boite.Delegue);
+        Bloc[] Corps() => [Simple(cas, "p"), new Bloc("variable", "<p>Bonjour {{patient.nom}},</p>", ["Bonjour {{patient.nom}},"]), Particulier(cas, "p", cas.Parmi(Client.WebApresFrappe, Client.Mobile))];
+        var blocs = Corps();
+        string nom = $"Modèle {cas.Hasard.Next(100_000)}", objet = $"Bilan < 1 mois & suivi {cas.Hasard.Next(1000)}";
+        cas.Raconter($"{boite.Qui.Nom} crée un modèle : {string.Join(" | ", blocs.Select(b => b.Nature))}");
+        var r = await boite.Http.PostAsJsonAsync("/api/v1/MailTemplate", new CreateMailTemplateDto { Name = nom, Category = "Épreuve", Subject = objet, Body = string.Concat(blocs.Select(b => b.Html)) }, Ct);
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<MailTemplateDto>(Ct))!.Id;
+        if (cas.Hasard.Next(2) == 0)
+        {
+            blocs = Corps();
+            boite.Qui = cas.Parmi(boite.Titulaire, boite.Delegue);
+            cas.Raconter($"{boite.Qui.Nom} modifie le modèle : {string.Join(" | ", blocs.Select(b => b.Nature))}");
+            (await boite.Http.PutAsJsonAsync($"/api/v1/MailTemplate/{id}", new UpdateMailTemplateDto { Name = nom, Category = "Épreuve", Subject = objet, Body = string.Concat(blocs.Select(b => b.Html)) }, Ct)).EnsureSuccessStatusCode();
+        }
+
+        var versions = new List<MailTemplateDto?>();
+        foreach (var p in new[] { boite.Titulaire, boite.Delegue, boite.SansSignature })
+        {
+            boite.Qui = p;
+            versions.Add((await boite.Http.GetFromJsonAsync<List<MailTemplateDto>>("/api/v1/MailTemplate", Ct))!.SingleOrDefault(t => t.Id == id));
+        }
+        cas.Verifier("R7", versions.All(v => v is not null && v == versions[0]), "modèle différent selon la personne", () => $"{versions.Count(v => v is null)} absents");
+        if (versions[0] is { } lu)
+        {
+            cas.Verifier("R6", lu.Name == nom && lu.Subject == objet, "nom ou objet du modèle", () => $"{lu.Name} / {lu.Subject}");
+            VerifierRendu(cas, "modèle", lu.Body, blocs);
+        }
+        await boite.Http.DeleteAsync($"/api/v1/MailTemplate/{id}", Ct);
+    }
+
+    private static async Task VerifierDefautAsync(Cas cas, Boite boite, string genre)
+    {
+        var n = (await SignaturesAsync(boite)).Count(s => s.IsDefault);
+        cas.Verifier("R6", n <= 1, $"deux signatures par défaut, {genre}", () => $"{n} par défaut");
+    }
+
+    private static async Task<List<MailSignatureDto>> SignaturesAsync(Boite b) => (await b.Http.GetFromJsonAsync<List<MailSignatureDto>>("/api/v1/Signature", Ct))!;
+
+    private static Task<HttpResponseMessage> CreerSignatureAsync(Boite b, string nom, string html, bool defaut) =>
+        b.Http.PostAsJsonAsync("/api/v1/Signature", new CreateMailSignatureDto { Name = nom, HtmlContent = html, IsDefault = defaut }, Ct);
+
+    // ───────────── montage ─────────────
+
+    private static string Adresses(IEnumerable<InternetAddress> l) => string.Join(',', l.OfType<MailboxAddress>().Select(m => $"{m.Name}<{m.Address}>"));
+
+    private static string Adresses(IEnumerable<MailAddressDto> l) => string.Join(',', l.Select(m => $"{m.Name}<{m.Address}>"));
+
+    private static string Contenu(MimePart p)
+    {
+        using var m = new MemoryStream();
+        p.Content!.DecodeTo(m, Ct);
+        return Encoding.UTF8.GetString(m.ToArray());
+    }
+
+    private async Task<MimeMessage?> RecevoirAsync(string adresse, string objet) =>
+        (await fixture.GreenMail.ReadDeliveredAsync(adresse, 1, TimeSpan.FromSeconds(4), Ct)).SingleOrDefault(m => m.Subject == objet)
+        ?? (await fixture.GreenMail.ReadDeliveredAsync(adresse, 1, TimeSpan.FromSeconds(1), Ct)).FirstOrDefault();
+
+    private async Task<Boite> DemarrerAsync()
+    {
+        var semee = await fixture.GetSeededMailboxAsync(UserIndex);
+        using (var scope = fixture.CreateScope(semee)) { await UseCaseFixture.EnrichSeededMailboxAsync(scope, semee); }
+        var boite = new Boite(fixture, semee);
+        var app = await UseCaseHttpHost.StartAsync(boite.OuvrirRequete, Transmis, s =>
+        {
+            // Comme dans Program : c'est l'application qui décide du refus après la liaison du corps.
+            s.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(o => o.SuppressModelStateInvalidFilter = true);
+            s.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o =>
+            {
+                o.Filters.Add<mss.mail.api.Filters.ModelStateDiagnosticsFilter>();
+                mss.mail.api.Filters.RequiredBodyFilter.Register(o);
+            });
+            s.AddSingleton(Substitute.For<ISendConfirmationGate>());
+            s.AddSingleton(Substitute.For<IEmailSummaryService>());
+            s.AddSingleton<IHtmlBodySanitizer, HtmlBodySanitizer>();
+            s.AddScoped<IMailTemplateRepository>(sp => new MailTemplateRepository(
+                sp.GetRequiredService<UserContextInfo>(), sp.GetRequiredService<IResilientCacheService>(), NullLogger<MailTemplateRepository>.Instance));
+        }, Ct);
+        await boite.BrancherAsync(app);
+        return boite;
+    }
+
+    private static readonly Type[] Transmis =
+    [
+        typeof(UserContextInfo), typeof(ServiceImplementation), typeof(IResilientCacheService), typeof(IFeatureFlagService),
+        typeof(IConnectionModeService), typeof(IPendingActionService), typeof(MailDataProviderFactory), typeof(IMdnService),
+        typeof(IEmailFlagService), typeof(IImapFolderService), typeof(IDraftCacheRepository), typeof(IMailCancellationService),
+        typeof(ISentArchiveDispatcher), typeof(IAuditService), typeof(IMailRepository), typeof(IDraftService), typeof(IOutgoingMailService),
+        typeof(IMailHandlingService), typeof(IConversationService), typeof(IMailSignatureRepository),
+    ];
+
+    private sealed class Boite(UseCaseFixture fixture, SeededMailbox semee) : IAsyncDisposable
+    {
+        private readonly Guid _id = Guid.NewGuid();
+        private WebApplication _app = null!;
+
+        public Personne Titulaire { get; } = new("Titulaire", semee.User.Rpps, MailboxRole.Holder, "<p>Dr Camille TITULAIRE<br>Médecin généraliste</p>", "<p>Dr Camille TITULAIRE, garde de nuit</p>");
+        public Personne Delegue { get; } = new("Délégué", "990000002", MailboxRole.Delegate, "<p>Cyril DELEGUE &amp; associés</p>", "<p>Secrétariat de Cyril</p>");
+        public Personne SansSignature { get; } = new("Sans signature", "990000003", MailboxRole.Delegate, null, null);
+        public Personne Qui { get; set; } = null!;
+        public bool EnLigne { get; set; } = true;
+        public string Adresse => semee.User.Email;
+        public HttpClient Http { get; private set; } = null!;
+        public uint UidOriginal { get; private set; }
+
+        public FixtureRequestScope OuvrirRequete()
+        {
+            var scope = fixture.CreateScopeFor(semee.User, Qui.Rpps);
+            var c = scope.ServiceProvider.GetRequiredService<UserContextInfo>();
+            c.IsOnlineMode = EnLigne;
+            c.AuthenticationSubject = $"kc-epreuve-{Qui.Rpps}";
+            c.SessionPscIdentity = new PscIdentity($"psc-epreuve-{Qui.Rpps}", Qui.Rpps);
+            c.PersonFirstName = "Prénom";
+            c.PersonLastName = "Nom";
+            c.MailboxRole = Qui.Role;
+            c.MailboxId = _id;
+            return new FixtureRequestScope(scope);
+        }
+
+        public async Task BrancherAsync(WebApplication app)
+        {
+            _app = app;
+            Http = app.GetTestClient();
+            UidOriginal = semee.Uids[0].Id;
+            foreach (var p in new[] { Titulaire, Delegue })
+            {
+                Qui = p;
+                if ((await SignaturesAsync(this)).Count > 0) { continue; }
+                (await CreerSignatureAsync(this, "Défaut", p.Defaut!, true)).EnsureSuccessStatusCode();
+                (await CreerSignatureAsync(this, "Autre", p.Autre!, false)).EnsureSuccessStatusCode();
+            }
+        }
+
+        public async Task DeposerAsync(MimeMessage message)
+        {
+            using var imap = BenchImap.NewTrustingClient();
+            await imap.ConnectAsync(fixture.Dovecot.Host, fixture.Dovecot.ImapsPort, SecureSocketOptions.SslOnConnect, Ct);
+            await imap.AuthenticateAsync(semee.User.Email, semee.User.Password, Ct);
+            await imap.Inbox.OpenAsync(FolderAccess.ReadWrite, Ct);
+            var uid = await imap.Inbox.AppendAsync(message, MessageFlags.None, Ct);
+            await imap.DisconnectAsync(true, Ct);
+            (await Http.PostAsJsonAsync($"/api/v1/mail/folders/{Inbox}/emails/enrich/sync", new List<uint> { uid!.Value.Id }, Ct)).EnsureSuccessStatusCode();
+        }
+
+        public ValueTask DisposeAsync() => _app.DisposeAsync();
+    }
+}

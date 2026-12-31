@@ -1,0 +1,102 @@
+using System.Net.Http.Json;
+using HealthPlatform.Dtos.Mss;
+using mss.mail.integration.tests.LoadTest;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Un test par défaut confirmé de la campagne : chacun est ROUGE sur api-mail e81b534d et prouve le constat nommé dans
+/// son nom. Même montage que l'épreuve (EpreuveRedaction.cs) et mêmes aides que RedactionTestsVerts.cs. Les constats au
+/// verdict « question » (E6, E7, E8, E10) n'ont pas de test : l'humain n'a pas tranché ce qui est attendu.
+/// </summary>
+public sealed partial class EpreuveRedaction
+{
+    private async Task<MimeKit.MimeMessage> EnvoyerDirectAsync(Boite b, string objet, string texte, string html)
+    {
+        var a = Dest();
+        var mail = Message(b, a, objet, html);
+        mail.Content!.Body = texte;
+        (await b.Http.PostAsJsonAsync("/api/v1/mail/sendmail", mail, Ct)).EnsureSuccessStatusCode();
+        return Assert.IsType<MimeKit.MimeMessage>(await RecevoirAsync(a, objet));
+    }
+
+    /// <summary>E1 (R2) : l'éditeur web a retiré les commentaires, il reste data-mss-role="signature".</summary>
+    [Fact]
+    public async Task Constat_E1_une_reponse_tapee_sur_le_web_ne_porte_qu_une_signature()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.Titulaire;
+        var html = $"<p>Merci.</p><p><br></p><div data-mss-role=\"signature\">{b.Titulaire.Defaut}</div><p>Le 30/12/2026 à 09:12, Dr Paul MOREAU a écrit :</p><blockquote><p>Avis demandé.</p></blockquote>";
+        var lu = Affiche((await EnvoyerDirectAsync(b, "Constat E1", html, html)).HtmlBody);
+        Assert.Equal(1, Compter(lu, Affiche(b.Titulaire.Defaut)));
+    }
+
+    /// <summary>
+    /// E2 (R2) : le choix « Aucune signature » n'arrive pas au serveur. Le correctif devra le transmettre, et ce test le
+    /// porter : un message sans signature ni choix reste une question ouverte.
+    /// </summary>
+    [Fact]
+    public async Task Constat_E2_aucune_signature_choisie_le_message_part_sans_signature()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.Titulaire;
+        var recu = await EnvoyerDirectAsync(b, "Constat E2", "Bonjour", "<div>Bonjour</div>");
+        Assert.Equal("Bonjour", Affiche(recu.HtmlBody));
+    }
+
+    /// <summary>E3 (R7) : décision humaine du 2026-12-31, part la signature de la personne qui envoie.</summary>
+    [Fact]
+    public async Task Constat_E3_un_brouillon_repris_part_avec_la_signature_de_la_personne_qui_envoie()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.Delegue;
+        var a = Dest();
+        var id = Guid.NewGuid();
+        (await b.Http.PostAsJsonAsync("/api/v1/mail/drafts", new SaveDraftDto
+        {
+            DraftId = id, Subject = "Constat E3", To = [new() { Address = a }], Body = "Bonjour",
+            BodyHtml = $"<div>Bonjour</div>{Ouvre}<br/>{b.Delegue.Defaut}{Ferme}",
+        }, Ct)).EnsureSuccessStatusCode();
+        b.Qui = b.Titulaire;
+        (await b.Http.PostAsync($"/api/v1/mail/drafts/{id}/send", JsonContent.Create<SaveDraftDto?>(null), Ct)).EnsureSuccessStatusCode();
+        var lu = Affiche((await RecevoirAsync(a, "Constat E3"))!.HtmlBody);
+        Assert.Equal((0, 1), (Compter(lu, Affiche(b.Delegue.Defaut)), Compter(lu, Affiche(b.Titulaire.Defaut))));
+    }
+
+    /// <summary>E4 (R5) : le web envoie le même HTML pour les deux versions.</summary>
+    [Fact]
+    public async Task Constat_E4_la_version_texte_d_un_message_du_web_ne_contient_pas_de_balises()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.SansSignature;
+        const string html = "<p>Bonjour</p><p>Merci</p>";
+        Assert.DoesNotMatch(Balise(), (await EnvoyerDirectAsync(b, "Constat E4", html, html)).TextBody);
+    }
+
+    /// <summary>E5 (R5) : le corps est celui que fabrique htmlToText du mobile. Un correctif côté client changera cette entrée.</summary>
+    [Fact]
+    public async Task Constat_E5_la_version_texte_d_un_message_du_mobile_garde_ses_caracteres()
+    {
+        await using var b = await DemarrerAsync();
+        b.Qui = b.SansSignature;
+        const string html = "<div>TSH &lt; 0,4</div>";
+        Assert.Contains("TSH < 0,4", (await EnvoyerDirectAsync(b, "Constat E5", TexteMobile(html), html)).TextBody, StringComparison.Ordinal);
+    }
+
+    /// <summary>E9 (R6) : deux premières créations simultanées, répétées pour que la course se produise.</summary>
+    [Fact]
+    public async Task Constat_E9_deux_premieres_signatures_simultanees_n_en_font_qu_une_par_defaut()
+    {
+        await using var b = await DemarrerAsync();
+        var parDefaut = new List<int>();
+        for (var i = 0; i < 20; i++)
+        {
+            b.Qui = Nouvelle();
+            Assert.Empty(await SignaturesAsync(b)); // la personne est déjà connue de la base : sinon sa création met les deux demandes en file
+            await Task.WhenAll(CreerSignatureAsync(b, "Une", "<p>Une</p>", true), CreerSignatureAsync(b, "Deux", "<p>Deux</p>", true));
+            parDefaut.Add((await SignaturesAsync(b)).Count(s => s.IsDefault));
+        }
+        Assert.All(parDefaut, n => Assert.Equal(1, n));
+    }
+}
