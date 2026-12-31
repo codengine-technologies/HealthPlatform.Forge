@@ -20471,3 +20471,11 @@
 {"ts":"2026-12-31T20:05:22+01:00","run_id":"-","type":"step","task":"task-644","step":"e2e","status":"ok","note":"socle vert, parité verte","iterations":null,"duration_ms":238292}
 {"ts":"2026-12-31T20:01:47+01:00","run_id":"-","type":"step_start","task":"task-643","step":"review-code"}
 {"ts":"2026-12-31T20:04:27+01:00","run_id":"-","type":"step","task":"task-643","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":160509}
+{"ts":"2026-12-31T20:06:37+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-641","step":"lint-angular"}
+{"ts":"2026-12-31T20:06:37+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-641","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":166}
+{"ts":"2026-12-31T20:06:42+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-641","step":"lint-mobile"}
+{"ts":"2026-12-31T20:06:43+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-641","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":180}
+{"ts":"2026-12-31T20:06:43+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-641","step":"e2e"}
+{"ts":"2026-12-31T20:09:30+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-641","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":163199,"exit_code":0}
+{"ts":"2026-12-31T20:09:45+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-641","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-641/mobile-report.json --report angular=/tmp/forge-e2e/task-641/angular-report.json --out /tmp/forge-e2e/task-641/e2e-log.md","duration_ms":677,"exit_code":0}
+{"ts":"2026-12-31T20:09:54+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-641","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":190525}

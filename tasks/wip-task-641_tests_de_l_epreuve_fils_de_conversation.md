@@ -235,6 +235,32 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 
 **Mutation : sautée** — aucun fichier de production d'api-mail modifié.
 
+## E2E log
+
+Socle + 0 scénarios créés (task de tests : aucun scénario ajouté ni monté de version).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 43 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 40 s |
+
+- Phases : mobile — montage 103 s, suite 44 s, parité 1 s, démontage 2 s ; angular — suite 55 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ `40663864`, identique à `origin/develop`
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet. Quatre ports encore occupés à la fin du run, libres au contrôle suivant ; aucun conteneur e2e résiduel
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-641 --sync` — ne pas éditer à la main)*
@@ -246,6 +272,9 @@ ajoutés ensuite. Le montage est resté vert à chaque fois : chaque rouge vient
 | /review-code | ok | 3 min 43 s | — | — | — | — |
 | /sonar | ok | 21 min 31 s | 1 (1 min 41 s) | 1 (17 min 32 s) | 2 (1 min 18 s) | api-mail 1B/1T, 0 finding de la task ; gate rouge par 2 CA1859 de task-640 |
 | /mutation | skipped | 3.5 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
-| **Total cycle** | | **1 h 33 min** | **2 (2 min 56 s)** | **3 (37 min 43 s)** | **2 (1 min 18 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 43 s) |
+| **Total cycle** | | **1 h 37 min** | **2 (2 min 56 s)** | **3 (37 min 43 s)** | **2 (1 min 18 s)** | |
 
 Autres commandes mesurées : lint ×1 (25 s)
