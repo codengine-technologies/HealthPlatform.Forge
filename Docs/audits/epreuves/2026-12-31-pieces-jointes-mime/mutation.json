@@ -1,0 +1,648 @@
+{
+ "version": "5.2.0",
+ "secondes": 752,
+ "cibles": [
+  "src/Application/Helpers/MedicalSourceParts.cs:135-155",
+  "src/Application/Helpers/EmailAddressHelper.cs:100-147",
+  "src/Application/Services/Implementation/ImapService.cs:3670-3880",
+  "src/Application/Services/Implementation/MailExportService.cs:120-130",
+  "src/Application/Services/Implementation/MailExportService.cs:330-410",
+  "src/Application/Services/Implementation/OutgoingMailService.cs:155-240",
+  "src/Application/Helpers/ServedAttachment.cs",
+  "src/Application/Helpers/AttachmentZipNameDisambiguator.cs",
+  "src/Application/ServiceImplementation.cs:180-215",
+  "src/Api/Controllers/V1/MailController.cs:160-180",
+  "src/Api/Controllers/V1/MailController.cs:821-1100"
+ ],
+ "fichiers": {
+  "src/Application/Helpers/AttachmentZipNameDisambiguator.cs": {
+   "counts": {
+    "Ignored": 4,
+    "Survived": 2,
+    "Timeout": 4,
+    "Killed": 13,
+    "CompileError": 5
+   },
+   "static": 0,
+   "uncompiled": 5,
+   "survivors": [
+    {
+     "line": 27,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(fileNames);",
+     "replacement": ";"
+    },
+    {
+     "line": 56,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ return FallbackName; }",
+     "replacement": "{}"
+    }
+   ]
+  },
+  "src/Application/Helpers/EmailAddressHelper.cs": {
+   "counts": {
+    "Ignored": 49,
+    "CompileError": 11,
+    "Survived": 8,
+    "Killed": 16
+   },
+   "static": 0,
+   "uncompiled": 11,
+   "survivors": [
+    {
+     "line": 101,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "mailbox is not null && !string.IsNullOrEmpty(mailbox.LocalPart) && !string.IsNullOrEmpty(mailbox.Domain) ? mailbox : null",
+     "replacement": "(true?mailbox\n:null)"
+    },
+    {
+     "line": 101,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "mailbox is not null && !string.IsNullOrEmpty(mailbox.LocalPart) && !string.IsNullOrEmpty(mailbox.Domain)",
+     "replacement": "mailbox is not null && !string.IsNullOrEmpty(mailbox.LocalPart) || !string.IsNullOrEmpty(mailbox.Domain)"
+    },
+    {
+     "line": 101,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "mailbox is not null && !string.IsNullOrEmpty(mailbox.LocalPart)",
+     "replacement": "mailbox is not null || !string.IsNullOrEmpty(mailbox.LocalPart)"
+    },
+    {
+     "line": 111,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "part.FileName ?? string.Empty",
+     "replacement": "string.Empty"
+    },
+    {
+     "line": 111,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.Empty",
+     "replacement": "\"Stryker was here!\""
+    },
+    {
+     "line": 135,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(part);",
+     "replacement": ";"
+    },
+    {
+     "line": 138,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "octets <= 0",
+     "replacement": "octets < 0"
+    },
+    {
+     "line": 139,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ return 0; }",
+     "replacement": "{}"
+    }
+   ]
+  },
+  "src/Application/Helpers/MedicalSourceParts.cs": {
+   "counts": {
+    "Ignored": 59,
+    "Survived": 2,
+    "Killed": 4,
+    "NoCoverage": 1
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 142,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "ArgumentNullException.ThrowIfNull(summary);",
+     "replacement": ";"
+    },
+    {
+     "line": 144,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "summary.Attachments ?? []",
+     "replacement": "summary.Attachments"
+    },
+    {
+     "line": 147,
+     "status": "NoCoverage",
+     "mutator": "Block removal mutation",
+     "original": "{ return attachments; }",
+     "replacement": "{}"
+    }
+   ]
+  },
+  "src/Application/Helpers/ServedAttachment.cs": {
+   "counts": {
+    "Ignored": 1,
+    "Killed": 11
+   },
+   "static": 8,
+   "uncompiled": 0,
+   "survivors": []
+  },
+  "src/Application/ServiceImplementation.cs": {
+   "counts": {
+    "Ignored": 47,
+    "NoCoverage": 3,
+    "Killed": 6
+   },
+   "static": 0,
+   "uncompiled": 0,
+   "survivors": [
+    {
+     "line": 190,
+     "status": "NoCoverage",
+     "mutator": "Conditional (true) mutation",
+     "original": "occurrence == 0 ? await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, cancellationToken) : await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, occurrence, cancellationToken)",
+     "replacement": "(true?await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, cancellationToken)\n:await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, occurrence, cancellationToken))"
+    },
+    {
+     "line": 190,
+     "status": "NoCoverage",
+     "mutator": "Conditional (false) mutation",
+     "original": "occurrence == 0 ? await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, cancellationToken) : await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, occurrence, cancellationToken)",
+     "replacement": "(false?await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, cancellationToken)\n:await imapService.GetAttachmentStreamAsync(folder, emailId, attachmentFileName, occurrence, cancellationToken))"
+    },
+    {
+     "line": 190,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "occurrence == 0",
+     "replacement": "occurrence != 0"
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/ImapService.cs": {
+   "counts": {
+    "Ignored": 1660,
+    "CompileError": 55,
+    "Survived": 23,
+    "Killed": 27,
+    "NoCoverage": 1
+   },
+   "static": 0,
+   "uncompiled": 55,
+   "survivors": [
+    {
+     "line": 3679,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"GetAttachmentStream\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 3688,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "AttachmentDownloadScope.AddDbLookup(Stopwatch.GetElapsedTime(dbLookupStart));",
+     "replacement": ";"
+    },
+    {
+     "line": 3690,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "> 0",
+     "replacement": ">= 0"
+    },
+    {
+     "line": 3698,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 3709,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"GetAttachmentStream:{folderPath}:{uid}:{attachmentFileName}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 3714,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "AttachmentDownloadScope.AddSessionAcquire(Stopwatch.GetElapsedTime(sessionStart));",
+     "replacement": ";"
+    },
+    {
+     "line": 3729,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "imapFolder.IsOpen && imapFolder.Access == FolderAccess.ReadOnly",
+     "replacement": "imapFolder.IsOpen || imapFolder.Access == FolderAccess.ReadOnly"
+    },
+    {
+     "line": 3730,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "await imapFolder.OpenAsync(FolderAccess.ReadOnly, cancellationToken);",
+     "replacement": ";"
+    },
+    {
+     "line": 3736,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "AttachmentDownloadScope.AddSessionAcquire(Stopwatch.GetElapsedTime(sessionStart));",
+     "replacement": ";"
+    },
+    {
+     "line": 3749,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "AttachmentDownloadScope.AddImapFetch(Stopwatch.GetElapsedTime(fetchStart));",
+     "replacement": ";"
+    },
+    {
+     "line": 3755,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "AttachmentDownloadScope.AddImapFetch(Stopwatch.GetElapsedTime(fetchStart));",
+     "replacement": ";"
+    },
+    {
+     "line": 3762,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "mimePart.FileName ?? attachmentFileName",
+     "replacement": "attachmentFileName"
+    },
+    {
+     "line": 3766,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "estimatedSize <= MaxDbCacheableAttachmentBytes",
+     "replacement": "estimatedSize < MaxDbCacheableAttachmentBytes"
+    },
+    {
+     "line": 3788,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Error streaming attachment\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 3802,
+     "status": "Survived",
+     "mutator": "Collection initializer mutation",
+     "original": "new List<UniqueId> { uniqueId }",
+     "replacement": "new List<UniqueId> {}"
+    },
+    {
+     "line": 3803,
+     "status": "Survived",
+     "mutator": "Bitwise mutation",
+     "original": "MessageSummaryItems.UniqueId | MessageSummaryItems.BodyStructure",
+     "replacement": "MessageSummaryItems.UniqueId & MessageSummaryItems.BodyStructure"
+    },
+    {
+     "line": 3812,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (left to right)",
+     "original": "summary.Attachments.Where(p => p.FileName == attachmentFileName).ElementAtOrDefault(occurrence) ?? summary.BodyParts.Where(p => p.FileName == attachmentFileName).ElementAtOrDefault(occurrence)",
+     "replacement": "summary.BodyParts.Where(p => p.FileName == attachmentFileName).ElementAtOrDefault(occurrence)                ?? summary.Attachments.Where(p => p.FileName == attachmentFileName).ElementAtOrDefault(occurrence)"
+    },
+    {
+     "line": 3812,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove right)",
+     "original": "summary.Attachments.Where(p => p.FileName == attachmentFileName).ElementAtOrDefault(occurrence) ?? summary.BodyParts.Where(p => p.FileName == attachmentFileName).ElementAtOrDefault(occurrence)",
+     "replacement": "summary.Attachments.Where(p => p.FileName == attachmentFileName).ElementAtOrDefault(occurrence)"
+    },
+    {
+     "line": 3813,
+     "status": "NoCoverage",
+     "mutator": "Equality mutation",
+     "original": "p.FileName == attachmentFileName",
+     "replacement": "p.FileName != attachmentFileName"
+    },
+    {
+     "line": 3819,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "occurrence == 0 ? mailRepository.GetAttachmentAsync(folderPath, uid, attachmentFileName) : mailRepository.GetAttachmentAsync(folderPath, uid, attachmentFileName, occurrence)",
+     "replacement": "(true?mailRepository.GetAttachmentAsync(folderPath, uid, attachmentFileName)\n:mailRepository.GetAttachmentAsync(folderPath, uid, attachmentFileName, occurrence))"
+    },
+    {
+     "line": 3824,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "target.Occurrence == 0 ? mailRepository.UpdateAttachmentAsync(target.FolderPath, target.Uid, attachment) : mailRepository.UpdateAttachmentAsync(target.FolderPath, target.Uid, attachment, target.Occurrence)",
+     "replacement": "(true?mailRepository.UpdateAttachmentAsync(target.FolderPath, target.Uid, attachment)\n:mailRepository.UpdateAttachmentAsync(target.FolderPath, target.Uid, attachment, target.Occurrence))"
+    },
+    {
+     "line": 3856,
+     "status": "Survived",
+     "mutator": "Object initializer mutation",
+     "original": "new AttachmentDto { FileName = fileName, ContentType = contentType, Content = contentBytes, Size = contentBytes.Length }",
+     "replacement": "new AttachmentDto\n{}"
+    },
+    {
+     "line": 3871,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 3880,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"DeleteEmail:{folderPath}:{uid}\"",
+     "replacement": "$\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/MailExportService.cs": {
+   "counts": {
+    "Ignored": 345,
+    "Killed": 21,
+    "CompileError": 65,
+    "Survived": 5
+   },
+   "static": 0,
+   "uncompiled": 65,
+   "survivors": [
+    {
+     "line": 334,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"Folder path is required\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 338,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"BuildEml:{folderPath}:{uid}\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 342,
+     "status": "Survived",
+     "mutator": "Block removal mutation",
+     "original": "{ logger.LogError(\"[BuildEmlAsync] Failed to connect: {Error}\", connectResult.Errors.FirstOrDefault()); return connectResult.PropagateFailure<MimeMessage>(MetricsConstants.ConnectionFailed); }",
+     "replacement": "{}"
+    },
+    {
+     "line": 363,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"[BuildEmlAsync] Failed to open the folder\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 397,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"[BuildEmlAsync] Failed to fetch the original message\"",
+     "replacement": "\"\""
+    }
+   ]
+  },
+  "src/Application/Services/Implementation/OutgoingMailService.cs": {
+   "counts": {
+    "Ignored": 66,
+    "CompileError": 5,
+    "Killed": 32,
+    "Survived": 6,
+    "NoCoverage": 1,
+    "Timeout": 2
+   },
+   "static": 0,
+   "uncompiled": 5,
+   "survivors": [
+    {
+     "line": 163,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "> 0",
+     "replacement": ">= 0"
+    },
+    {
+     "line": 165,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "return;",
+     "replacement": ";"
+    },
+    {
+     "line": 173,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "continue;",
+     "replacement": ";"
+    },
+    {
+     "line": 176,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "part is null || string.IsNullOrWhiteSpace(part.SourceFolderPath) || part.SourceUid is null",
+     "replacement": "part is null || string.IsNullOrWhiteSpace(part.SourceFolderPath) && part.SourceUid is null"
+    },
+    {
+     "line": 176,
+     "status": "Survived",
+     "mutator": "Logical mutation",
+     "original": "part is null || string.IsNullOrWhiteSpace(part.SourceFolderPath)",
+     "replacement": "part is null && string.IsNullOrWhiteSpace(part.SourceFolderPath)"
+    },
+    {
+     "line": 207,
+     "status": "Survived",
+     "mutator": "Conditional (true) mutation",
+     "original": "string.IsNullOrWhiteSpace(part.ContentType) ? read.Value.ContentType : part.ContentType",
+     "replacement": "(true?read.Value.ContentType :part.ContentType)"
+    },
+    {
+     "line": 207,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "string.IsNullOrWhiteSpace(part.ContentType)",
+     "replacement": "(part.ContentType!=null)"
+    }
+   ]
+  },
+  "src/Api/Controllers/V1/MailController.cs": {
+   "counts": {
+    "Ignored": 802,
+    "Killed": 29,
+    "CompileError": 13,
+    "Survived": 15,
+    "NoCoverage": 6
+   },
+   "static": 0,
+   "uncompiled": 13,
+   "survivors": [
+    {
+     "line": 830,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "occurrence < 0",
+     "replacement": "occurrence <= 0"
+    },
+    {
+     "line": 833,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"The attachment {nameof(occurrence)} must be zero or positive.\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 836,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"DownloadAttachment\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 843,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 864,
+     "status": "Survived",
+     "mutator": "Null coalescing mutation (remove left)",
+     "original": "occurrence ?? 0",
+     "replacement": "0"
+    },
+    {
+     "line": 889,
+     "status": "Survived",
+     "mutator": "Equality mutation",
+     "original": "downloadScope is not null",
+     "replacement": "downloadScope is null"
+    },
+    {
+     "line": 894,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "downloadScope.DetachAmbient();",
+     "replacement": ";"
+    },
+    {
+     "line": 895,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "true",
+     "replacement": "false"
+    },
+    {
+     "line": 898,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "Response.OnCompleted(() => { downloadScope.AddStream(Stopwatch.GetElapsedTime(streamStart)); downloadScope.Dispose(); return Task.CompletedTask; });",
+     "replacement": ";"
+    },
+    {
+     "line": 900,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "downloadScope.AddStream(Stopwatch.GetElapsedTime(streamStart));",
+     "replacement": ";"
+    },
+    {
+     "line": 901,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "downloadScope.Dispose();",
+     "replacement": ";"
+    },
+    {
+     "line": 915,
+     "status": "Survived",
+     "mutator": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "original": "!scopeHandedOver",
+     "replacement": "scopeHandedOver"
+    },
+    {
+     "line": 917,
+     "status": "Survived",
+     "mutator": "Statement mutation",
+     "original": "downloadScope?.Dispose();",
+     "replacement": ";"
+    },
+    {
+     "line": 937,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"DownloadAttachmentById\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 945,
+     "status": "NoCoverage",
+     "mutator": "String mutation",
+     "original": "\"The attachment does not exist on this message.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 948,
+     "status": "NoCoverage",
+     "mutator": "Statement mutation",
+     "original": "TraceAttachmentRelease( AuditActionType.AttachmentDownload, decodedFolderName, emailid, attachment.FileName, attachmentCount: 1, await TryGetMailContextAsync(decodedFolderName, emailid));",
+     "replacement": ";"
+    },
+    {
+     "line": 956,
+     "status": "NoCoverage",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    },
+    {
+     "line": 986,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"DownloadAttachmentsZip\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 1013,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "\"No attachments to download for this email.\"",
+     "replacement": "\"\""
+    },
+    {
+     "line": 1042,
+     "status": "Survived",
+     "mutator": "String mutation",
+     "original": "$\"pieces-jointes-{emailid}.zip\"",
+     "replacement": "$\"\""
+    },
+    {
+     "line": 1045,
+     "status": "Survived",
+     "mutator": "Boolean mutation",
+     "original": "false",
+     "replacement": "true"
+    }
+   ]
+  },
+  "src/Api/DependencyInjection.cs": {
+   "counts": {
+    "Ignored": 87,
+    "CompileError": 1
+   },
+   "static": 0,
+   "uncompiled": 1,
+   "survivors": []
+  }
+ }
+}
