@@ -77,17 +77,17 @@ donc à écrire ici, un par constat, sur un cas réduit (« 12@labo » dans « 1
 
 ## Definition of Done
 
-- [ ] Build sans erreur, suites entières vertes
-- [ ] E1 : test d'intégration de bout en bout, la réponse à l'échange « 112 » n'a que ses propres destinataires, lus dans le message
+- [x] Build sans erreur, suites entières vertes
+- [x] E1 : test d'intégration de bout en bout, la réponse à l'échange « 112 » n'a que ses propres destinataires, lus dans le message
       réellement envoyé ; vu rouge sur le code actuel (règle 1b)
-- [ ] E2 : test d'intégration, l'échange ouvert depuis l'un ou l'autre message ne contient que les siens ; vu rouge
-- [ ] E3 : test d'intégration, les deux échanges ont chacun leur ligne et leur nombre juste, en mode connecté **et** hors ligne ; vu rouge
-- [ ] E4 : test d'intégration, le message non lu de l'autre échange le reste après l'ouverture, relu en base et sur le serveur ; vu rouge
-- [ ] Un échange réel de trois messages reste entier : identifiants avec et sans chevrons, en-tête sur plusieurs lignes
-- [ ] Les graines 40000022, 40000028, 40000005, 30000009 et 20000030, rejouées avec le générateur publié, ne donnent plus d'écart
+- [x] E2 : test d'intégration, l'échange ouvert depuis l'un ou l'autre message ne contient que les siens ; vu rouge
+- [x] E3 : test d'intégration, les deux échanges ont chacun leur ligne et leur nombre juste, en mode connecté **et** hors ligne ; vu rouge
+- [x] E4 : test d'intégration, le message non lu de l'autre échange le reste après l'ouverture, relu en base et sur le serveur ; vu rouge
+- [x] Un échange réel de trois messages reste entier : identifiants avec et sans chevrons, en-tête sur plusieurs lignes
+- [x] Les graines 40000022, 40000028, 40000005, 30000009 et 20000030, rejouées avec le générateur publié, ne donnent plus d'écart
       de cette cause ; résultat noté au `## Develop log`
-- [ ] Le nombre de requêtes d'une page de liste n'augmente pas
-- [ ] Aucune donnée de santé ni adresse réelle dans les tests, les journaux ou la PR
+- [x] Le nombre de requêtes d'une page de liste n'augmente pas
+- [x] Aucune donnée de santé ni adresse réelle dans les tests, les journaux ou la PR
 
 Pas de scénario e2e : aucun parcours ne change, et le cas demande des identifiants fabriqués. La preuve est l'intégration.
 
@@ -186,6 +186,12 @@ Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention
 - S3 — `ConversationEndToEndTests.cs:1031` : le type `ThreadOfThree` sert aussi à des fils de deux messages.
 - S4 — `MailRepository.cs:2340`, `OnlineMailDataProvider.cs:168` : un `References` sans aucun identifiant (`<>`) isole le message. Antérieur à la
   task, et l'ingestion ne produit pas cette valeur.
+
+### Passage 2 (validation finale) — APPROVED
+
+- api-mail `5e23115c` : build + tests, vert de /develop réutilisé. Aucun commit depuis l'approbation, `develop` déjà inclus.
+- Contrats : aucun impact pour les trois consommateurs. Aide : sans objet. E2E : vert, socle + 0 scénario, catalogue inchangé.
+- DoD : tous les critères tenus, avec l'écart de lettre sur E1 noté au passage 1.
 
 ## Sonar log
 
@@ -286,6 +292,10 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version).
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476 — `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-646 --sync` — ne pas éditer à la main)*
@@ -300,4 +310,5 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version).
 | /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 52 s) |
-| **Total cycle** | | **1 h 21 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
+| /review | ok | 51 s | — | — | — | — |
+| **Total cycle** | | **1 h 22 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
