@@ -1,6 +1,7 @@
 # task-647 — Tout fichier reçu est listé, même placé dans le corps du message
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
@@ -153,6 +154,31 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 - Vert marqué : api-mail, client-mobile, client-angular (`Tools/green/green.py`)
 - Étape suivante : /review task-647 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`. Serena : utilisé (5 recherches). Contrats : aucun impact (api-mcp, client-mobile, client-angular).
+Aide : fiche mise à jour (pieces-jointes, erreurs-et-securite, message-lire).
+
+Règle 1b : chaque comportement a son test d'intégration sur la vraie pile, vu rouge (`FilesInMessageBodyEndToEndTests`), sauf les formes
+B1 et S3 ci-dessous. Parcours couvert par E2E-ATTACH-004, vu rouge sur les deux clients.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : le texte affiché, quand il porte un nom, est listé comme un fichier dès qu'un autre texte du message n'en porte pas
+  (`MessageBodyFiles.MessageTexts`). Toujours exclure la partie affichée ; tests unitaires et d'intégration vus rouges.
+- **S3** : aucun test d'intégration pour un PDF placé dans le corps à côté d'un `.hpm` (décision 2), avant et après analyse.
+- **Contrôle médical** : prouver par mutation le test de la liste d'un message médical.
+- **S5** : le nom de la pièce téléchargée est écrit dans les journaux (`MailController`), contraire à la DoD.
+- **S6, S7** : fiches d'aide trop absolues sur les images du texte ; exception du transfert absente de `message-lire.md`.
+
+#### Arbitrage humain
+- **S4** : une image sans nom dans le texte est désormais listée, et fait refuser un transfert qui partait avant (sans elle). Recommandation :
+  merger task-652 juste après.
+- **Décision 2** : un PDF placé dans le corps à côté d'un `.hpm` ajoute une ligne à la liste. Recommandation : accepter.
+- **S1** : un avis de non-distribution peut montrer le message d'origine comme une pièce sans nom. Recommandation : accepter, task-652 l'ouvrira.
+- **S2** (défaut antérieur) : un texte placé après un fichier n'est pas affiché. Recommandation : nouvelle task.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -161,4 +187,5 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 1 h 50 min | 4 (2 min 31 s) | 6 (1 h 00 min) | — | api-mail 2B/4T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 51 min** | **4 (2 min 31 s)** | **6 (1 h 00 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 35 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 55 min** | **4 (2 min 31 s)** | **6 (1 h 00 min)** | **0 (0.0 s)** | |
