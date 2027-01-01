@@ -237,6 +237,12 @@ Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 da
   est vert cette fois : il dépend de l'ordonnancement, donc api-mail n'est pas marqué. client-angular vert. client-mobile : un délai
   dépassé sur `ContactsPage` (hors task), puis 2 738 verts au second passage. Les deux clients sont marqués.
 
+### Après l'approbation du passage 3
+
+- **S5, S6** — Les signatures gardées avec le brouillon partent quand l'auteur change, et suivent un second POST. Deux tests rouges sur le
+  code d'avant : `Write_KeepsThePastSignaturesOfItsAuthor…` et `ADraftTakenOver_AfterItsAuthorChangedHerSignature…(savedAgainByPost: True)`.
+- **S8** — Seuil du test de N3 ramené à 1 s (39 ms mesurés, 6 s sans la borne). **S10** — Fiche `signatures.md` complétée.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
