@@ -359,6 +359,7 @@ Label : `awaiting-human-merge`. Build et suite complète d'api-mail rejoués au 
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (3 min 35 s), socle + E2E-ATTACH-004 |
 | /review | ok | 22 min 17 s | 1 (46 s) | 8 (57 min 04 s) | — | api-mail 1B/8T |
-| **Total cycle** | | **1 h 28 min** | **6 (4 min 16 s)** | **30 (3 h 05 min)** | **2 (1 min 44 s)** | |
+| /tech-writer | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **1 h 29 min** | **6 (4 min 16 s)** | **30 (3 h 05 min)** | **2 (1 min 44 s)** | |
 
 Autres commandes mesurées : lint ×2 (57 s)

@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2027-01-01 (v1.132)
+> **Dernière mise à jour** : 2027-01-02 (v1.133)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,19 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.133 — Un fichier placé dans le corps du message est listé, s'ouvre et se transfère — task-647
+
+- PR (`awaiting-human-merge`) : [api-mail #477](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/477), [client-mobile #178](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/178), [client-angular 13198](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13198). Aucun contrat modifié, aucun paquet, aucune migration. Les deux clients ne changent que par leur test e2e.
+- **Origine** : épreuve « pièces jointes » du 2026-12-31, constats E1, E2 et E8 ; décision humaine R1.
+- **Défaut** : la liste ne lisait que les pièces marquées jointes. Un PDF, une photo ou un message placés dans le corps étaient invisibles, et perdus au transfert.
+- **Correctif** : `MedicalSourceParts.VisibleAttachments` ajoute les fichiers du corps (`MessageBodyFiles`), sans doublon ; `ImapService.FindAttachmentPartAsync` cherche dans la même liste. Exclus : le texte du message, une image citée et affichée, les parties techniques non marquées jointes.
+- **Journaux** : le nom de la pièce ne part plus dans les journaux techniques (contrôleur, verrou IMAP, adresse de la requête). Le journal d'audit le garde.
+- **Preuves** : `FilesInMessageBodyEndToEndTests`, 12 cas sur la vraie pile, rouges avant le correctif ou par mutation (hors contrôle). E2E-ATTACH-004 vu rouge puis vert sur les deux clients.
+- **Tests** : api-mail, 8 215 unitaires et 2 022 d'intégration réussis (20 ignorés) ; client-mobile, 2 704. E2E : socle + E2E-ATTACH-004, parité verte.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 96,8 %, 0 issue nouvelle. Mutation 63,7 %. Revue approuvée après 2 reprises (texte affiché listé quand il porte un nom ; nom de fichier resté dans deux journaux).
+- **Conventions** : `nom-de-fichier-hors-journaux` (`conventions/csharp.md`), trou du filet (`conventions/e2e.md`).
+- **Reste ouvert** : fichiers sans nom et messages joints listés mais pas encore ouvrables, transfert refusé avec une image sans nom (task-652) ; texte placé après un fichier non affiché ; messages déjà reçus hors périmètre.
 
 ### v1.132 — Deux échanges sans lien ne sont plus réunis dans la même conversation — task-646
 
@@ -2260,6 +2273,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 |------|------------------|-----------------|
 | task-635 | La notification « biologie anormale » est envoyée, un seul avis par message et par personne, sans patient ni valeur ; réglages affichés tels qu'ils s'appliquent. [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003). | Aucune règle clôturée |
 | task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
+| task-647 | Tout fichier placé dans le corps du message est listé, se télécharge et se transfère ; nom de pièce retiré des journaux techniques. [api-mail #477](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/477), [client-mobile #178](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/178), [client-angular 13198](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13198). | Aucune règle clôturée |
 | task-646 | Deux échanges sans lien ne sont plus réunis : un fil se reconnaît par un identifiant entier, à l'ouverture, à la réponse et dans les deux listes. [api-mail #476](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476). | Aucune règle clôturée |
 | task-614 | Tests permanents du rattachement : adresse de la fiche, compteur « à intégrer » du message d'origine, clé d'INS. Aucun code de production. [api-mail #451](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451). | Aucune règle clôturée |
 | task-613 | Fiche ouverte par un message : nom entier, comptes rendus suivants rangés, identité fixée par le premier document accordé. [api-mail #450](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450). | Aucune règle clôturée |
