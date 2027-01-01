@@ -122,6 +122,49 @@ Pas de scénario e2e : aucun parcours ne change, et le cas demande des identifia
 
 - `api-mail` (pushed) : fix/hpf-task-646-fils-ne-plus-reunir-deux-echanges-sans — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-646-fils-ne-plus-reunir-deux-echanges-sans
 
+## Develop log
+
+- **Commits api-mail** : `8f766c9b` (correctif et tests), `5e23115c` (passe qualité). Aucun contrat, aucune migration, aucun écran.
+- **Correctif** : une seule règle, `MailThreadLinks` (domaine), compare des identifiants **entiers**. Elle est lue par l'ouverture et la
+  réponse (`ThreadMessageIds.CollectAsync`, `MailRepository.GetThreadAsync`), la liste hors ligne (`MailRepository`) et la liste connectée
+  (`OnlineMailDataProvider`). Les deux copies privées de `RootOf` sont retirées. La recherche par morceau reste un premier tri en SQL.
+- **Requêtes par page** : inchangé. `ThreadCountsScopedLoadTests` affirme désormais exactement 3 requêtes sur les messages.
+- **Suites** : build 0 erreur. domain 473, application 5 288 (1 ignoré), infrastructure 801, api 1 600, intégration 1 996 verts et 19 ignorés
+  sur 2 015 (5 lots en parallèle ; 2 018 listés : 3 tests explicites de contrat Annuaire hors total). 0 rouge, aucun `Skip` ajouté.
+- **Passe `/simplify`** : relue en ligne sous les quatre angles, sans les quatre agents (consigne du coordinateur). Un nettoyage :
+  `ThreadMessageIds.BareIds` remplace cinq copies de la même normalisation. Suites complètes jouées après ce nettoyage.
+- **Contrats** (`contract_impact.py check`, code 0) : aucun impact pour api-mcp, client-mobile, client-angular.
+- Aide : sans objet (comportement fiabilisé, aucun écran ni libellé changé).
+- frontend-design : sans objet.
+- Serena : utilisé (3 recherches). Appelants de `CollectAsync`, `Variants` et `IsDescendantOf` relus : aucun inattendu.
+- **Prévention** (règle d'or) : `conventions/csharp.md`, entrée `identifiant-compare-entier`.
+- Marqueur vert : api-mail `5e23115c`.
+
+### Comportement → test → preuve rouge
+
+Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention. « Rouge » : vu sur le code d'avant le correctif.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| **E1** réponse à ses seuls correspondants, lue dans le message envoyé | `TheReply_ToAThreadWhoseIdentifierContainsAnother_GoesToItsOwnCorrespondentOnly` (2 cas) | échange « 12 » ouvert : les deux correspondants figurent dans les destinataires. **Le cas « 112 » était déjà vert** : la contamination va dans un seul sens |
+| **E2** chaque échange ne montre que ses messages | `OpeningAThreadWhoseIdentifierContainsAnother_ShowsItsOwnMessagesOnly` | les messages des deux échanges sont réunis |
+| **E3** une ligne et un nombre juste par échange | `TheList_GivesEachLookalikeThreadItsOwnLineAndItsOwnCount` (connecté, hors ligne) | rouge dans les deux modes |
+| **E3** les deux listes restent d'accord | `BothPathsKeepTwoThreadsApart_WhenOneIdentifierContainsTheOther` (dépôt réel) | rouge |
+| **E4** le message non lu de l'autre échange le reste, en base et sur le serveur | `OpeningAThread_LeavesTheUnreadMessageOfALookalikeThreadUnread_InTheDatabaseAndOnTheServer` | lus `[T,T,T,T]` au lieu de `[T,T,F,F]` sur le serveur. Mutation (contrôle exact de `CollectAsync` neutralisé) : les trois assertions rouges |
+| Réponse sans Message-ID comptée dans l'échange qu'elle cite | `AReplyWithoutMessageId_CountsInTheThreadItCites_NotInTheOneWhoseIdentifierIsContained` | rouge ; mutation (filtre en mémoire retiré) : 3 au lieu de 2 |
+| Un échange réel de trois messages reste entier (chevrons, espaces, retours à la ligne) | `ARealThreadStaysWhole_WhateverTheWritingOfItsIdentifiers` (3 cas, dépôt réel) | rouge |
+| La règle elle-même | `MailThreadLinksTests` (unitaires, domaine) | règle nouvelle |
+
+### Graines de l'épreuve rejouées (générateur publié, copie jetable)
+
+| Graine | `origin/develop` | `8f766c9b` |
+|---|---|---|
+| 20000030 | écart (R1, R2, R4, R7) | 0 écart, 64 vérifications |
+| 30000009 | écart (R1, R4, R7) | 0 écart, 64 vérifications |
+| 40000005 | écart (R1, R3, R4, R7) | 0 écart, 75 vérifications |
+| 40000022 | écart (R1, R2, R3, R4, R7) | 0 écart, 75 vérifications |
+| 40000028 | écart (R1, R2, R4, R7) | 0 écart, 50 vérifications |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-646 --sync` — ne pas éditer à la main)*
@@ -129,4 +172,5 @@ Pas de scénario e2e : aucun parcours ne change, et le cas demande des identifia
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 39 min 34 s | 8 (4 min 14 s) | 27 (1 h 03 min) | — | api-mail 8B/27T |
+| **Total cycle** | | **40 min 09 s** | **8 (4 min 14 s)** | **27 (1 h 03 min)** | **0 (0.0 s)** | |
