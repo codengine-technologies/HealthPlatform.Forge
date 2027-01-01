@@ -3835,8 +3835,10 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 
 - **Piège** : task-647 (revue). Le téléchargement d'une pièce écrivait son nom en `Information` (`MailController`) et en `Debug`
   (`ImapService`, fournisseurs). Un nom de fichier porte souvent celui du patient : « CR DUPONT.pdf ».
-- **Consigne** : journaliser le dossier, l'UID et la taille, jamais le nom du fichier, à aucun niveau.
-- **Preuve** : `MailControllerTests.DownloadAttachment_NeverLogsTheFileName`.
+  Retiré de ces lignes, il passait encore par l'opération du verrou IMAP (avertissement dès 5 s) et par l'adresse de la requête.
+- **Consigne** : journaliser le dossier, l'UID et la taille, jamais le nom du fichier, à aucun niveau. Une absence dans les journaux se prouve
+  sur la vraie pile, middleware compris (`AllLogCapture`) : un contrôleur seul ne voit ni le verrou ni l'adresse.
+- **Preuve** : `FilesInMessageBodyEndToEndTests.ADownload_NeverWritesTheFileNameInTheLogs`.
 - **Origine** : task-647 (/review --code)
 - **Occurrences** : 1
 
