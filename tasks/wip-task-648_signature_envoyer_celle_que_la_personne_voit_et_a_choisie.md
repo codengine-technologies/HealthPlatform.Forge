@@ -194,6 +194,29 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 
 Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 dans la PR api-mail ; les voies e2e complètes du périmètre à `/e2e`.
 
+### Reprise 1 après /review
+
+- **B1** — Version texte : le texte tapé est coupé aux mêmes caractères que dans le HTML (`SignedBody.WithTypedTextOut`). Test
+  `ADraftTakenOver_FromTheMobile_KeepsTheTypedText_AndOneSignature_InBothVersions` (HTML **et** texte du message reçu), rouge par mutation.
+- **B2** — Plusieurs retouches : chaque ligne du bloc est une ligne de signature, presque identique comprise, ou du texte, qui sort. Même
+  règle sur le serveur, le web et le mobile. Rouge par mutation (serveur, 2 cas) ; rouges sur l'ancien code : web 6, mobile 5.
+- **B3** — Blocs refermés en nombre : signatures distinctes, 10 au plus. Motifs refermés ajoutés à `AHostileBody_IsReadInLinearTime`.
+- **B4** — Le brouillon ouvert signé sans choix connu : effacer la signature transmet « Aucune signature ». Tests du composant et de
+  l'utilitaire, rouges sur l'ancien code (web 2, mobile 2).
+- **S1** — « le patient m'a écrit : » n'est plus un en-tête de citation : un espace précède « a écrit ». Rouge web et mobile.
+- **S3** — Web : un bloc repéré par ses seuls commentaires reçoit son conteneur, comme sur le mobile. Rouge sur l'ancien code.
+- **S4** — Les 3 tests déjà verts du premier rouge (31 sur 34) : `WithoutAnyChoice_EverySendDoor_SignsOnce_InBothVersions` pour
+  `ConversationReply` et `ConversationReplySetAside`, et `ADraftMarkedWithoutSignature_IsSigned_WhenTheSenderChoosesHerSignature`. Ces trois
+  comportements étaient déjà justes : ils sont gardés contre une régression.
+- **Tests changés** : « Dr Retouché » (aucune ligne reconnue) restait dans le bloc, ce qui était le défaut B2. Le cas est devenu une vraie
+  retouche (« Dr Mo »).
+- **Validation** : client-mobile 2 736 tests et client-angular verts, marqués. api-mail : build 0 erreur, suite complète rejouée en
+  5 lots. Trois rouges pendant les lots, machine chargée : deux tests de temps (verts rejoués seuls, suite application 5 391 verte ; la
+  marge de `AHostileBody_IsReadInLinearTime` est élargie, son coût est linéaire : 1,1 s pour 1 Mo) et `EnsureAccountAsync_UnderConcurrency…`
+  (budget de 3 s dépassé, vert rejoué). `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge aussi sur `develop`, a été
+  **vert** dans la suite et rouge rejoué seul : il dépend de l'ordonnancement. api-mail n'est **pas** marqué vert.
+
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -231,6 +254,6 @@ Règle 1b : chaque comportement a son test d'intégration vu rouge, sauf les man
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| /develop | ok | 2 h 02 min | 12 (6 min 46 s) | 10 (41 min 07 s) | — | dtos-mss 2B/0T, api-mail 6B/5T, client-mobile 2B/3T, client-angular 2B/2T |
+| /develop | ok | 34 min 58 s | 17 (9 min 26 s) | 14 (56 min 38 s) | — | dtos-mss 2B/0T, api-mail 8B/7T, client-mobile 3B/4T, client-angular 4B/3T |
 | /review-code | changes | 8 min 14 s | — | — | — | reprise 1 |
-| **Total cycle** | | **2 h 10 min** | **12 (6 min 46 s)** | **10 (41 min 07 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **43 min 48 s** | **17 (9 min 26 s)** | **14 (56 min 38 s)** | **0 (0.0 s)** | |
