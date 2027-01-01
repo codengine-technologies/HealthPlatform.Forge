@@ -1,6 +1,7 @@
 # task-647 — Tout fichier reçu est listé, même placé dans le corps du message
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
