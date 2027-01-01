@@ -330,7 +330,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /lint-mobile | skipped | 0.1 s | — | — | — | dépôt non touché |
 | /e2e | ok | 10 min 00 s | — | — | — | e2e ×2 (3 min 16 s) |
 | /review | ok | 1 min 20 s | — | — | — | — |
-| **Total cycle** | | **2 h 05 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
+| /merge | ok | 7 min 24 s | — | — | — | — |
+| **Total cycle** | | **2 h 13 min** | **10 (5 min 37 s)** | **18 (1 h 46 min)** | **2 (1 min 37 s)** | |
 
 ## E2E log
 
@@ -361,3 +362,9 @@ Socle + 0 scénarios créés.
 
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/474 — awaiting-human-merge
 - EPIC : aucun, `/tech-writer` sans objet.
+
+## Merged
+
+Mergée le 2027-01-01 par l'humain (`/merge task-642 --i-tested`). Nuit e2e du 2027-01-01 : verte.
+
+- api-mail : `4c898ea307d937cabd8b4f4fe584eaeb62e548f5` (PR #474) — CI develop : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53190418541

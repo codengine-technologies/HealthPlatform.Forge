@@ -58,9 +58,8 @@ l'application de la décision. Afficher les images dans le texte les en retirera
 
 ## Messages déjà reçus
 
-La liste des pièces est enregistrée à la réception. Vérifier d'abord ce que montre un message reçu **avant** le correctif. Attendu :
-rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou une relecture de toute la boîte, ne pas la lancer :
-écrire `questions/task-647.md` avec le coût.
+**Hors périmètre, décision humaine du 2027-01-01** : les messages déjà enregistrés sont dans des bases de test. Le correctif vaut
+pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni complément à l'ouverture, ni test sur ce cas.
 
 ## Tests rouges à intégrer (3 tests, 5 cas)
 
@@ -81,7 +80,6 @@ rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou u
 - [ ] Le PDF et la photo placés dans le corps se **téléchargent** octet pour octet, lus dans la vraie réponse
 - [ ] Deux fichiers de même nom, l'un joint, l'autre dans le corps : chacun rend son contenu
 - [ ] Le texte du message n'est jamais listé ; un message médical (CDA, `.hpm`, XDM) garde la même liste qu'avant
-- [ ] Message reçu avant le correctif : comportement prouvé par un test, ou `questions/` écrit
 - [ ] Scénario **E2E-ATTACH-004** ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
       deux clients, vu rouge : un message porte un PDF placé dans le corps ; la pièce est listée et s'ouvre
 - [ ] Fiches d'aide `pieces-jointes.md`, `erreurs-et-securite.md` et `message-lire.md` relues et mises à jour ;
@@ -92,7 +90,7 @@ rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou u
 ## Manual Test Plan
 
 1. Lancer l'application comme d'habitude, sur une boîte de test, sur le web puis sur le mobile.
-2. Depuis Apple Mail, ou avec l'équipe de test, envoyer un message fictif avec un PDF et une photo placés dans le texte.
+2. Depuis Apple Mail, ou avec l'équipe de test, envoyer un **nouveau** message fictif avec un PDF et une photo placés dans le texte.
 3. Ouvrir le message : le PDF et la photo sont dans les pièces jointes. Les ouvrir.
 4. Transférer ce message à une autre boîte de test : le PDF et la photo arrivent.
 5. Ouvrir un message médical de test : ses documents apparaissent une seule fois.
