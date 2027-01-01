@@ -4846,3 +4846,17 @@ MailKit, qui lève `ServiceNotConnectedException` : le test lit un 503 « serveu
 statut propre à la panne simulée (502 pour un refus), jamais seulement « l'envoi a échoué ».
 
 **Preuve** : `ADelegatesRefusedSend_IsReadInTheJournal_…`, 503 au lieu de 502 tant que la surcharge à enveloppe n'était pas redéfinie.
+
+---
+
+## commentaire-de-tete-perdu — AngleSharp sort du `<body>` un commentaire placé au début d'un fragment
+
+**Occurrences : 1** (task-648, `/develop`)
+
+`<!-- signature --><div>…` analysé tel quel perd son premier commentaire : il est rangé avant `<html>`, donc absent de
+`Body.InnerHtml`. La signature n'était plus reconnue, et le serveur en ajoutait une seconde.
+
+**Consigne** : analyser un fragment qui peut commencer par un commentaire avec `<!DOCTYPE html><body>` devant. `DOMParser` du
+navigateur a le même comportement. Un test part d'un fragment dont le commentaire est le **premier** caractère.
+
+**Preuve** : `ANewMessageKeptAsADraft…`, deux signatures sans le préfixe.

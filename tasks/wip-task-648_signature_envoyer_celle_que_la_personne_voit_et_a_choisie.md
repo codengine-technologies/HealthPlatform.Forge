@@ -150,6 +150,49 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 - `client-mobile` (pushed) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-648-signature-envoyer-celle-que-la-personne
 - `client-angular` (pushed, TFS) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- **Dépôts** : dtos-mss `0013506` (paquet **687.0.0** : `NoSignature`, `SignatureId` sur `SaveDraftDto`, `DraftDto`, `MailDto`,
+  `ConversationReplyRequestDto`), api-mail, client-mobile, client-angular. `client-blazor` reste sur le paquet 533 : hors `**Repos**`,
+  les champs ajoutés sont optionnels.
+- **Choix de conception** :
+  - Un brouillon rouvert sans signature ni choix montre désormais la signature par défaut, que le serveur ajouterait à l'envoi (Q1).
+  - Le brouillon d'une autre personne est lu avec la signature de la personne connectée. Rien n'est réécrit à la lecture.
+  - Le texte tapé **dans** le bloc de signature en sort (règle 10) : au début, à la fin, ou entre deux lignes. Une retouche d'un seul
+    tenant au milieu de la signature suit la même règle : elle passe dans le message, rien ne se perd.
+- **contract_impact** : `api-mcp : aucun impact` ; `client-mobile : aucun impact` ; `client-angular : aucun impact`.
+- `Aide : fiche mise à jour` (`signatures.md`, `brouillons.md`), `aide.py check` à 0.
+- `frontend-design : sans objet` (ni gabarit, ni style, ni libellé).
+- `Serena : utilisé (1 recherches)`.
+- **Passe qualité** : relecture en ligne des trois diffs, contrôles mécaniques (minuteries, clés d'UID, arbre des dossiers, fins de ligne,
+  C#) sans constat.
+
+### Preuves rouges
+
+- **Serveur** : `SentSignatureEndToEndTests` 31 rouges sur 34 sur le code d'origine. Texte tapé dans le bloc et commentaire de tête :
+  rouges par mutation. Texte entre deux lignes : `SignedBodyTests` 4 rouges avant le correctif.
+- **Web** 22 rouges et **mobile** 17 rouges avant l'implémentation.
+- **e2e**, banc monté sur `origin/develop` (serveur et clients), puis sur le correctif :
+  - E2E-SIGNATURE-002 : web rouge sur « le message reçu ne porte aucune signature ». Mobile rouge sur « le texte tapé reste » (le choix
+    effaçait le texte), et rouge sur « le message reçu ne porte aucune signature » quand le client ne transmet plus le choix.
+  - E2E-SIGNATURE-003 : web et mobile rouges sur « le titulaire voit sa signature ».
+  - Verts sur le correctif, rejoués avec E2E-SIGNATURE-001, E2E-MAIL-002, E2E-DRAFT-003, E2E-SHARED-001 et 002.
+- **Trouvé par E2E-SIGNATURE-003** : le texte tapé entre deux lignes de la signature disparaissait à la reprise du brouillon. Corrigé.
+
+### Validation
+
+- **api-mail** `549777e6` : build 0 erreur. Suite complète : 10 256 tests, **1 rouge préexistant, hors task** :
+  `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge aussi sur `origin/develop` (3 essais sur 3), déjà relevé par
+  task-457, 459, 468 et 499. Un test chronométré (`Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime`) a rougi sous la charge des
+  lots parallèles, vert quatre fois ensuite, dont une fois dans sa suite entière. **Vert non marqué** à cause du rouge préexistant :
+  `/review` rejouera la suite.
+- **client-mobile** `9e1d9e3` : build et 2 728 tests verts, vert marqué.
+- **client-angular** `26bba475` : build et suite complète verts, vert marqué.
+
+### Auto-contrôle DOD
+
+Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 dans la PR api-mail ; les voies e2e complètes du périmètre à `/e2e`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
@@ -157,4 +200,5 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| **Total cycle** | | **35 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 2 h 02 min | 12 (6 min 46 s) | 10 (41 min 07 s) | — | dtos-mss 2B/0T, api-mail 6B/5T, client-mobile 2B/3T, client-angular 2B/2T |
+| **Total cycle** | | **2 h 02 min** | **12 (6 min 46 s)** | **10 (41 min 07 s)** | **0 (0.0 s)** | |
