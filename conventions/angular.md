@@ -1700,3 +1700,15 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   intérieur.
 - **Origine** : task-639
 - **Occurrences** : 1
+
+### bloc-pose-par-l-application — Un bloc que l'application pose dans le corps n'appartient pas qu'à elle
+- **Règle** : convention projet
+- **Repos** : client-angular, client-mobile
+- **Consigne** : la personne peut taper **dans** le bloc de signature (le curseur s'y pose). Avant de remplacer ou de retirer un
+  tel bloc, en sortir le texte tapé (`withTypedTextReleased`), **au début, à la fin et entre deux lignes** : une signature de
+  l'Annuaire a cinq lignes, et un clic au centre tombe au milieu. Tester avec un bloc de plusieurs lignes. Trois pièges de même cause :
+  tiptap recopie l'attribut de rôle sur chaque paragraphe du bloc, donc le texte sorti le perd explicitement ;
+  le même repère existe dans le message **cité**, qu'on exclut toujours ; un choix de la personne (« Aucune signature ») se
+  **transmet** au serveur, retirer le bloc ne dit rien. Un test passe par l'éditeur réel, pas seulement par du HTML écrit à la main.
+- **Origine** : task-648
+- **Occurrences** : 1
