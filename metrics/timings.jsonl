@@ -20666,3 +20666,5 @@
 {"ts":"2027-01-01T23:06:39+01:00","run_id":"-","type":"step","task":"task-647","step":"develop","status":"ok","note":"reprise 1, suite complète rejouée pendant la revue","iterations":null,"duration_ms":530144}
 {"ts":"2027-01-01T23:06:42+01:00","run_id":"-","type":"step_start","task":"task-647","step":"review-code"}
 {"ts":"2027-01-01T23:11:12+01:00","run_id":"-","type":"step","task":"task-647","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":269826}
+{"ts":"2027-01-01T23:14:37+01:00","run_id":"-","type":"step_start","task":"task-648","step":"review-code"}
+{"ts":"2027-01-01T23:22:52+01:00","run_id":"-","type":"step","task":"task-648","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":494901}

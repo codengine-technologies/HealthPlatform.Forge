@@ -1,6 +1,7 @@
 # task-648 — La signature envoyée est celle que la personne voit et a choisie
 
 **Repos**: dtos-mss, api-mail, client-angular, client-mobile
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
@@ -193,6 +194,36 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 
 Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 dans la PR api-mail ; les voies e2e complètes du périmètre à `/e2e`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+`approved at` : aucun. Relu : dtos-mss `0013506`, api-mail `549777e6`, client-mobile `9e1d9e3`, client-angular `26bba475`.
+Relecteur : agent `reviewer`. `Serena : utilisé (3 recherches)`, `git grep` côté client-angular.
+contract_impact : `api-mcp`, `client-mobile`, `client-angular` : aucun impact. `Aide : fiche mise à jour (signatures, brouillons)`.
+Règle 1b : chaque comportement a son test d'intégration vu rouge, sauf les manques B1 et B2.
+
+#### À corriger par la reprise
+
+- **B1** — Texte tapé entre deux lignes de la signature (mobile) : la version **texte simple** garde la signature de la première personne
+  en plus de la seconde. Lire `TextBody` dans le test d'intégration.
+- **B2** — Deux retouches dans le bloc de signature : le bloc entier est pris pour la signature, le texte tapé est perdu à la reprise ou
+  au changement de signature. Serveur, web et mobile.
+- **B3** — Temps non linéaire de `SignedBody.Replace` sur de nombreux blocs de signature refermés (15 s pour 76 ko).
+- **B4** — Brouillon signé sans `signatureId` (assistant, brouillon ancien) : signature effacée à l'écran, le message part signé. Web, mobile.
+- **S1** — « Le 12 mars, le patient m'a écrit : » pris pour un en-tête de citation.
+- **S3** — Web : un bloc de signature qui n'a que ses commentaires ne libère pas le texte tapé.
+- **S4** — Nommer les 3 tests déjà verts au premier rouge.
+
+#### Arbitrage humain
+
+- **A1** — Un brouillon marqué « Aucune signature » dont **l'assistant réécrit le texte en y posant une signature** redevient signé.
+  Recommandation de la forge : garder ce comportement, la signature est visible à l'écran avant l'envoi.
+
+#### À rappeler dans la PR
+
+- **S2** — Les brouillons enregistrés avant la livraison (7 jours au plus) n'ont pas d'auteur connu : ils gardent leur signature d'origine.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
@@ -201,4 +232,5 @@ Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 da
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 2 h 02 min | 12 (6 min 46 s) | 10 (41 min 07 s) | — | dtos-mss 2B/0T, api-mail 6B/5T, client-mobile 2B/3T, client-angular 2B/2T |
-| **Total cycle** | | **2 h 02 min** | **12 (6 min 46 s)** | **10 (41 min 07 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 8 min 14 s | — | — | — | reprise 1 |
+| **Total cycle** | | **2 h 10 min** | **12 (6 min 46 s)** | **10 (41 min 07 s)** | **0 (0.0 s)** | |
