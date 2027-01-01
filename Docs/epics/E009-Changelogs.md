@@ -812,7 +812,7 @@
 
 ### v1.132 — Deux échanges sans lien ne sont plus réunis dans la même conversation — task-646
 
-- PR (`awaiting-human-merge`) : [api-mail #476](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476) (`5e23115c`). Aucun contrat modifié, aucun paquet, aucune migration, aucun écran.
+- PR (mergée le 2027-01-02, `643dc4df`) : [api-mail #476](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476) (`5e23115c`). Aucun contrat modifié, aucun paquet, aucune migration, aucun écran.
 - **Origine** : épreuve « fils de conversation » du 2026-12-31, constats E1 à E4.
 - **Défaut** : l'appartenance à un fil se décidait par `References.Contains(id)`. « 12@labo » est contenu dans « 112@labo » : les deux fils se mélangeaient à l'ouverture, dans les comptes des listes, dans le marquage lu et dans les destinataires de la réponse.
 - **Correctif** : `MailThreadLinks` (domaine) compare des identifiants entiers, avec ou sans chevrons, sur une ou plusieurs lignes. `ThreadMessageIds.CollectAsync`, `MailRepository` et `OnlineMailDataProvider` la lisent ; les deux copies privées de `RootOf` sont retirées. La recherche par morceau reste un premier tri SQL, jugé ensuite en mémoire. Nombre de requêtes par page inchangé.

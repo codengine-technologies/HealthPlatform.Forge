@@ -4876,6 +4876,22 @@ navigateur a le même comportement. Un test part d'un fragment dont le commentai
 
 ---
 
+## corps-deux-versions — une règle sur le corps vaut pour le HTML **et** pour le texte simple
+
+**Occurrences : 1** (task-648, revue anticipée B1 à B3)
+
+Le texte tapé dans le bloc de signature sortait du HTML, mais la version texte gardait les deux signatures : le test ne lisait que
+`HtmlBody`. Et le test d'hostilité n'avait que des balises **ouvertes**, alors que mille blocs **refermés** coûtaient 15 s.
+
+**Consignes** :
+- Un test d'intégration sur le corps d'un message lit `HtmlBody` **et** `TextBody` du message reçu.
+- Un découpage qui ne sait pas séparer deux textes ne jette pas le reste : ce qui n'est pas reconnu appartient à la personne.
+- Un test de temps linéaire joue aussi les motifs **bien formés** et répétés, et le code borne le nombre de motifs traités.
+
+**Preuve** : `ADraftTakenOver_FromTheMobile_KeepsTheTypedText_AndOneSignature_InBothVersions`, `AHostileBody_IsReadInLinearTime`.
+
+---
+
 ## identifiant-compare-entier — un identifiant cherché par morceau n'est qu'un premier tri
 
 **Occurrences : 1** (task-646 — un fil se reconnaissait par `References.Contains(id)` : « 12@labo » est dans « 112@labo ». Deux échanges sans

@@ -320,3 +320,11 @@ Socle + 0 scénario créé (la task n'ajoute ni ne monte aucun scénario).
 ## PRs
 
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/472 — `awaiting-human-merge`
+
+## Merged
+
+Mergée le 2027-01-02 par l’humain (`/merge 644 646 --i-tested`). Nuit e2e du 2027-01-01 : verte.
+
+- api-mail : `fbb6cc81580e7b2355d5b882f22f715eb0b2d5d2` (PR #472) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53212943238
+- Code assemblé (develop + 644 + 646) contrôlé avant le merge : 8 188 tests unitaires verts ; intégration, un seul rouge sur 2 029,
+  `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge aussi sur `develop` sans les deux PR (4 fois sur 4, lancé seul).
