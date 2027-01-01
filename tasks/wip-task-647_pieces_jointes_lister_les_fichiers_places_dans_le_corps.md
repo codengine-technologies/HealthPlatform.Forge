@@ -242,6 +242,53 @@ Inchangé (passage 1).
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 63,7 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `19f2eb76` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 66 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1044 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs` | 13 | 8 | 0 | 61,9 % | 0 |
+| `src/Api/Telemetry/SensitiveRequestDataSanitizer.cs` | 22 | 2 | 0 | 91,7 % | 1 |
+| `src/Application/Helpers/MedicalSourceParts.cs` | 10 | 9 | 1 | 50,0 % | 3 |
+| `src/Application/Helpers/MessageBodyFiles.cs` | 24 | 7 | 0 | 77,4 % | 7 |
+| `src/Application/Services/Implementation/ImapService.cs` | 32 | 25 | 0 | 56,1 % | 2 |
+| `src/Application/Services/Implementation/OfflineMailDataProvider.cs` | 6 | 1 | 0 | 85,7 % | 0 |
+| `src/Application/Services/Implementation/OnlineMailDataProvider.cs` | 1 | 0 | 0 | 100,0 % | 0 |
+| `src/Application/Session/ImapLockScope.cs` | 6 | 12 | 0 | 33,3 % | 0 |
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Helpers/MessageBodyFiles.cs` (3), `src/Application/Services/Implementation/ImapService.cs` (5), `src/Application/Session/ImapLockScope.cs` (5).
+
+Mutants statiques, hors score (verdict instable) : `src/Application/Helpers/MessageBodyFiles.cs` (7).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Api/Telemetry/SensitiveRequestDataSanitizer.cs:131` | Survived | Equality mutation | `start >= 0` → `start > 0` |
+| `src/Application/Helpers/MedicalSourceParts.cs:44` | Survived | Null coalescing mutation (remove right) | `summary.BodyParts ?? []` → `summary.BodyParts` |
+| `src/Application/Helpers/MedicalSourceParts.cs:149` | Survived | Null coalescing mutation (remove right) | `summary.Attachments ?? []` → `summary.Attachments` |
+| `src/Application/Helpers/MedicalSourceParts.cs:153` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Application/Helpers/MessageBodyFiles.cs:31` | Survived | Statement mutation | `ArgumentNullException.ThrowIfNull(summa…` → `;` |
+| `src/Application/Helpers/MessageBodyFiles.cs:33` | Survived | Null coalescing mutation (remove right) | `summary.BodyParts ?? []` → `summary.BodyParts` |
+| `src/Application/Helpers/MessageBodyFiles.cs:44` | Survived | Null coalescing mutation (left to right) | `summary.HtmlBody ?? MedicalSourceParts.…` → `MedicalSourceParts.TextBodyOf(summary)?…` |
+| `src/Application/Helpers/MessageBodyFiles.cs:49` | Survived | Boolean mutation | `false` → `true` |
+| `src/Application/Helpers/MessageBodyFiles.cs:63` | Survived | Logical mutation | `isVersion && multipart.ContentType.IsMi…` → `isVersion \|\| multipart.ContentType.Is…` |
+| `src/Application/Helpers/MessageBodyFiles.cs:63` | Survived | String mutation | `"multipart"` → `""` |
+| `src/Application/Helpers/MessageBodyFiles.cs:63` | Survived | String mutation | `"related"` → `""` |
+| `src/Application/Services/Implementation/ImapService.cs:3603` | Survived | String mutation | `$"GetAttachment:{folderPath}:{uid}"` → `$""` |
+| `src/Application/Services/Implementation/ImapService.cs:3709` | Survived | String mutation | `$"GetAttachmentStream:{folderPath}:{uid…` → `$""` |
+
+Autres survivants (reste des méthodes touchées) : 52.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -252,4 +299,5 @@ Inchangé (passage 1).
 | /develop | ok | 13 min 22 s | 4 (2 min 31 s) | 13 (1 h 09 min) | — | api-mail 2B/11T, client-mobile 1B/1T, client-angular 1B/1T, reprise 2 |
 | /review-code | ok | 2 min 45 s | — | — | — | — |
 | /sonar | ok | 25 min 57 s | 1 (57 s) | 9 (58 min 11 s) | 2 (1 min 44 s) | 1 itération(s), api-mail 1B/9T |
-| **Total cycle** | | **42 min 39 s** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
+| /mutation | ok | 17 min 42 s | — | — | — | mutation ×1 (17 min 24 s) |
+| **Total cycle** | | **1 h 00 min** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
