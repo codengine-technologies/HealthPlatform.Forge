@@ -160,10 +160,18 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
   et le test d'intégration `TheDisplayedText_IsNeverListed_EvenNamed` vus rouges avant (« message.txt » listé), verts après.
 - **S3** (dc082953) : `APdfPlacedInTheBody_BesideAnHprim_IsListedOnce_…`, avant et après analyse, octets relus. Mutation (retour aux seuls `.hpm`) : rouge.
 - **Contrôle médical** : mutation (dédoublonnage retiré) : `AMedicalMessage_KeepsTheSameList_…` rouge, l'archive listée deux fois.
-- **S5** (941a5da8) : plus aucun nom de pièce dans les journaux du téléchargement. `DownloadAttachment_NeverLogsTheFileName` vu rouge avant.
+- **S5** (941a5da8) : nom retiré des lignes du contrôleur et des services (incomplet, voir reprise 2). `DownloadAttachment_NeverLogsTheFileName` vu rouge avant.
 - **S6, S7** (dc082953) : fiches nuancées ; exception du transfert écrite dans `message-lire.md`.
 - Relecture du correctif : `MessageTexts` n'a qu'un appelant ; un `.hpm` reste listé par sa propre condition ; aucun autre code ne lit ces messages de journal.
 - Serena : utilisé à la revue ; aucune nouvelle recherche.
+
+### Reprise 2 après /review
+
+- **B2** (1719d7c2) : l'opération du verrou IMAP ne porte plus le nom de la pièce ; `SensitiveRequestDataSanitizer` masque le segment qui suit
+  `download/attachment`. Le journal d'audit garde ce nom, qu'il écrit lui-même : c'est ce que la personne a ouvert.
+  `ADownload_NeverWritesTheFileNameInTheLogs` (vraie pile, vrai middleware de requête) vu rouge avant, puis par mutation sur **chaque** chemin seul.
+- **S8** : ligne de la reprise 1 corrigée.
+- Joués : api 1 605 et application 5 312 tests verts, intégration ciblée verte (72). Suite complète rejouée par `/sonar`, qui marque le vert.
 
 ## Code Review Summary
 
@@ -202,6 +210,38 @@ Relecteur : agent `reviewer`. Serena : utilisé (2 recherches). B1, S3, S6, S7 e
 #### Arbitrage humain
 Inchangé (passage 1).
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+Relecteur : agent `reviewer`. Serena : utilisé (1 recherche). Contrats : aucun impact. B2 et S8 corrigés, chaque chemin prouvé par mutation ; aucun autre
+chemin trouvé. Une suggestion (commentaire périmé de `LockWaitHolderTests`), traitée au commit suivant.
+
+`approved at` : api-mail 1719d7c2, client-mobile ba7914b, client-angular 51fd593a.
+
+#### Arbitrage humain
+Inchangé (passage 1).
+
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage 96,8 % sur 53 lignes, aucun constat ; une analyse, aucun correctif
+- Phase 2 (dette existante) : non jouée (facultative)
+- Build : vert. Tests en 4 lots avec couverture : 10 163 verts, dont 1 997 d'intégration, et **1 rouge au chronomètre**,
+  `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` (budget de temps dépassé sous couverture, sans lien avec la
+  task). Rejouée seule sans couverture sur le même code : la suite `application` entière est verte. Défaut connu, déjà vu sur d'autres tasks.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | ERROR (2 constats d'une task précédente) | OK | → |
+| New coverage | 99,3 % | 96,8 % | période glissante d'un jour, autre code |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 11 | 11 | 0 |
+| Coverage (projet) | 97,5 % | 97,6 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -209,6 +249,7 @@ Inchangé (passage 1).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
-| /develop | ok | 8 min 50 s | 4 (2 min 31 s) | 11 (1 h 04 min) | — | api-mail 2B/9T, client-mobile 1B/1T, client-angular 1B/1T, reprise 1, suite complète rejouée pendant la revue |
-| /review-code | changes | 4 min 29 s | — | — | — | reprise 2 |
-| **Total cycle** | | **13 min 54 s** | **4 (2 min 31 s)** | **11 (1 h 04 min)** | **0 (0.0 s)** | |
+| /develop | ok | 13 min 22 s | 4 (2 min 31 s) | 13 (1 h 09 min) | — | api-mail 2B/11T, client-mobile 1B/1T, client-angular 1B/1T, reprise 2 |
+| /review-code | ok | 2 min 45 s | — | — | — | — |
+| /sonar | ok | 25 min 57 s | 1 (57 s) | 9 (58 min 11 s) | 2 (1 min 44 s) | 1 itération(s), api-mail 1B/9T |
+| **Total cycle** | | **42 min 39 s** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
