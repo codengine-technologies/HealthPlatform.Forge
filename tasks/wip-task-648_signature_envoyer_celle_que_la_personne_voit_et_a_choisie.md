@@ -1,6 +1,7 @@
 # task-648 — La signature envoyée est celle que la personne voit et a choisie
 
 **Repos**: dtos-mss, api-mail, client-angular, client-mobile
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
