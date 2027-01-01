@@ -4846,3 +4846,19 @@ MailKit, qui lève `ServiceNotConnectedException` : le test lit un 503 « serveu
 statut propre à la panne simulée (502 pour un refus), jamais seulement « l'envoi a échoué ».
 
 **Preuve** : `ADelegatesRefusedSend_IsReadInTheJournal_…`, 503 au lieu de 502 tant que la surcharge à enveloppe n'était pas redéfinie.
+
+---
+
+## identifiant-compare-entier — un identifiant cherché par morceau n'est qu'un premier tri
+
+**Occurrences : 1** (task-646 — un fil se reconnaissait par `References.Contains(id)` : « 12@labo » est dans « 112@labo ». Deux échanges sans
+lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant de l'autre.)
+
+**Consignes** :
+- Une appartenance (fil, dossier, document, patient) se décide sur un identifiant **entier**. Un `Contains` ou un `LIKE` sur une liste
+  d'identifiants rangée dans un texte ne fait que réduire les candidats en base ; la règle exacte juge ensuite les lignes en mémoire.
+- Pour les fils, la règle est `MailThreadLinks` (domaine), lue par l'ouverture, la réponse et les deux listes. Ne pas en écrire une autre.
+- Un test sème deux identifiants dont **l'un contient l'autre**. Des identifiants tirés au hasard ne voient jamais ce défaut.
+- L'identifiant s'écrit avec ou sans chevrons, et la liste peut contenir des retours à la ligne : tester aussi qu'un vrai fil reste entier.
+
+**Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.

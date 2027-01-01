@@ -9,7 +9,8 @@
 
 > Décisions humaines du 2026-12-31, constats **E3, E5, E6 et E7** de l'épreuve « réglages » :
 > 1. une ligne illisible redonne les **valeurs par défaut annoncées**, et ne retient plus les avis de biologie anormale ;
-> 2. **une seule ligne** de réglages par personne et par boîte.
+> 2. **une seule ligne** de réglages par personne et par boîte ;
+> 3. parmi des lignes en double déjà en base, on garde **la plus récemment modifiée** (tranché par l'owner le 2027-01-01).
 >
 > **Source** : `Docs/audits/epreuves/2026-12-31-reglages-flags/` (commit `00d45ac4`), `rapport.md`, sur api-mail `e81b534d`. Aucun écran ni contrat ne change.
 
@@ -56,14 +57,17 @@ URS = `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs`.
 6. L'identité de boîte suit les mêmes règles : lue par défaut, remplaçable, et l'accusé de lecture part.
 7. La base refuse une seconde ligne pour la même personne dans la même boîte. Deux premiers enregistrements simultanés réussissent
    tous les deux, et la dernière écriture gagne. Même chose pour l'identité de la boîte, rangée dans la même table.
+8. Doubles déjà en base : la ligne modifiée le plus récemment (`UpdatedAt`) est gardée, les autres sont supprimées. À date égale, un
+   ordre fixe décide, le même à chaque passage. Même règle pour l'identité de la boîte.
 
-## ⚠️ Lignes en double déjà présentes — accord de l'humain avant le merge
+## Lignes en double déjà présentes — tranché par l'owner le 2027-01-01
 
-Rendre la ligne unique oblige à **supprimer les doubles existants**. Ce sont des réglages que voit le médecin (règle 7c.5). La
-décision « une seule ligne » l'implique, mais ne dit pas **laquelle garder**.
+Rendre la ligne unique oblige à **supprimer les doubles existants**. Ce sont des réglages que voit le médecin (règle 7c.5) :
+cette suppression est **décidée par l'owner le 2027-01-01**, pour les seuls doubles, selon la règle 8. Plus d'accord à demander avant
+le merge.
 
-**Proposition** : garder la ligne modifiée le plus récemment et, à date égale, un ordre fixe. `/develop` la réalise ainsi, et la PR
-met ce choix **en tête** pour l'accord de l'humain. La migration écrit au journal le nombre de lignes retirées, sans leur contenu.
+La migration ne fusionne pas le contenu des lignes : les choix présents seulement dans une ligne plus ancienne sont perdus. Elle écrit
+au journal le nombre de lignes retirées, sans leur contenu.
 
 ## Tests rouges à intégrer (4 tests, 7 cas)
 
@@ -90,11 +94,13 @@ met ce choix **en tête** pour l'accord de l'humain. La migration écrit au jour
 - [ ] Test d'intégration : ligne illisible, un résultat anormal arrive, l'avis **part** dans le vrai flux ; vu rouge
 - [ ] Test d'intégration : identité illisible, l'accusé de lecture part ; vu rouge
 - [ ] Test d'intégration : ligne illisible, enregistrer réussit, et la relecture rend le nouveau choix, cache compris
-- [ ] Test de migration sur une base avec doubles : une ligne reste, la plus récente ; une base sans double ne change pas
+- [ ] Test de migration sur une base avec doubles, réglages **et** identité : une seule ligne reste, la plus récemment modifiée, avec son
+      contenu intact, même si elle n'a pas été créée en dernier ; à dates égales, le résultat est le même à chaque passage
+- [ ] Une base sans double ne change pas, et les lignes des autres personnes non plus
 - [ ] La base refuse une seconde ligne ; deux premiers enregistrements simultanés, réglages **et** identité, rendent deux succès
 - [ ] Deux personnes de la même boîte gardent chacune leurs réglages
 - [ ] Migration relue, fichiers associés présents, aucun écart de modèle en attente (règle 7c)
-- [ ] La PR demande en tête l'accord sur la ligne gardée
+- [ ] La PR cite la décision du 2027-01-01 et dit ce que la migration supprime
 - [ ] Fiche d'aide `reglages` relue ; `python Tools/aide/aide.py check --task task-650` vert
 
 Pas de scénario e2e : ces états ne se fabriquent pas depuis un écran.
@@ -105,7 +111,8 @@ Pas de scénario e2e : ces états ne se fabriquent pas depuis un écran.
 2. Avec l'équipe de test, rendre illisible la ligne de réglages de cette boîte de test.
 3. Ouvrir « Paramètres » : la page s'affiche avec les valeurs par défaut. Changer un réglage : il est gardé.
 4. Recommencer l'étape 2, puis déposer un résultat anormal fictif : l'avis arrive.
-5. Lire dans la PR la règle de la ligne gardée, et donner ou refuser l'accord.
+5. Avec l'équipe de test, sur une base de test d'avant la migration, créer deux lignes de dates différentes, puis mettre à jour :
+   l'application montre les réglages de la plus récente.
 
 ## Conformité santé / Ségur / ANS
 

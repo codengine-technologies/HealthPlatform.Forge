@@ -55,7 +55,7 @@ task-389.
 5. Un document médical n'apparaît pas deux fois. Le traitement des CDA, `.hpm` et `IHE_XDM.ZIP` ne change pas.
 
 **Conséquence à montrer à l'humain dans la PR** : les logos de signature de confrères apparaîtront aussi dans les pièces jointes. C'est
-l'application de la décision. Afficher les images dans le texte les en retirerait : une autre task, si l'humain la souhaite.
+l'application de la décision. Afficher les images dans le texte les en retirerait : c'est task-658, qui suit celle-ci.
 
 ## Messages déjà reçus
 
@@ -71,7 +71,7 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 
 - L'**ouverture** d'un message joint, d'une pièce sans nom ou vide, et le ZIP incomplet : task-652. Ici, le message joint est
   seulement listé.
-- L'affichage des images à leur place dans le texte.
+- L'affichage des images à leur place dans le texte : task-658.
 - E5 (« %20 ») et E12 (homonymes dans la conversation) : non retenus. E9 à E11, E13 et E14 : au registre.
 
 ## Definition of Done

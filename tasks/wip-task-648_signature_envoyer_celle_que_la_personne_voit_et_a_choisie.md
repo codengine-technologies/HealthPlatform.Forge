@@ -1,6 +1,7 @@
 # task-648 — La signature envoyée est celle que la personne voit et a choisie
 
 **Repos**: dtos-mss, api-mail, client-angular, client-mobile
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -11,6 +12,8 @@
 > 1. « Aucune signature » empêche **toute** signature : le choix doit arriver au serveur ;
 > 2. une signature placée sous le message cité est un défaut ;
 > 3. part la signature de **la personne qui envoie**.
+>
+> Décisions humaines du 2027-01-01, sur Q1, Q2 et Q3 : voir « Questions tranchées ». Q2 ajoute le constat **E10** à la task.
 >
 > **Source** : `Docs/audits/epreuves/2026-12-31-redaction/` (commit `a9ebf5b6`), `rapport.md`, sur api-mail `e81b534d`.
 > **Porteur de contrat** : `dtos-mss`. Le choix de signature est un champ nouveau : jamais en même temps qu'une autre task de contrat.
@@ -62,22 +65,23 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 6. La règle 5 vaut aussi pour un brouillon envoyé sans être rouvert.
 7. Les règles valent pour **toutes les portes d'envoi** : envoi direct, brouillon, annule et remplace, envoi en attente, réponse dans
    la conversation.
-8. Seul le bloc de signature est remplacé. Le texte écrit et le message cité ne changent pas.
+8. La signature ajoutée par le serveur figure aussi dans la version en texte simple, au-dessus du message cité, sans balise (Q2).
+9. Un brouillon marqué « Aucune signature » reste sans signature quelle que soit la personne qui l'envoie : la règle 2 l'emporte
+   sur la règle 5 (Q3).
+10. Seul le bloc de signature est remplacé. Le texte écrit et le message cité ne changent pas.
 
-## Questions ouvertes — à ne pas transformer en exigences
+## Questions tranchées — décisions humaines du 2027-01-01
 
-L'humain n'a pas tranché. Tant qu'il ne l'a pas fait, **garder le comportement actuel** et l'écrire dans la PR :
-
-- **Q1** — Un message arrive sans signature **ni** choix (autre logiciel, écran pas encore chargé) : signature par défaut, ou rien ?
-  Aujourd'hui : signature par défaut.
-- **Q2** — La version en texte simple doit-elle porter la signature ajoutée par le serveur (constat E10) ? Aujourd'hui : non.
-- **Q3** — La première personne avait choisi « Aucune signature », une autre envoie : garder ce choix, ou mettre la signature de la
-  personne qui envoie ? Aucun test ne doit préjuger de la réponse.
+- **Q1** — Un message arrive sans signature **ni** choix (autre logiciel, écran pas encore chargé) : le serveur ajoute la **signature par
+  défaut** de la personne qui envoie, comme aujourd'hui.
+- **Q2** — La signature ajoutée par le serveur figure dans les **deux versions** du message, mise en forme et texte simple (constat E10).
+- **Q3** — La première personne avait choisi « Aucune signature », une autre envoie : le choix « **Aucune** » est **gardé**. L'écran le
+  montre, et la personne qui envoie peut remettre sa signature.
 
 ## Tests rouges à intégrer (3 tests)
 
 `RedactionTestsRouges.cs.txt` : `Constat_E1_…`, `Constat_E2_…`, `Constat_E3_…`. Ils se compilent avec `EpreuveRedaction.cs.txt`.
-- E2 n'envoie aujourd'hui aucun choix : il doit **porter le choix transmis**, sinon il répondrait à Q1.
+- E2 n'envoie aujourd'hui aucun choix : il doit **porter le choix transmis**, sinon il tomberait dans le cas Q1.
 - Le test de `SmtpServiceCoverageTests` qui affirme l'ajout automatique est à adapter, pas à supprimer.
 - `Constat_E4`, `E5` et `E9` restent hors de cette task.
 
@@ -94,7 +98,7 @@ L'humain n'a pas tranché. Tant qu'il ne l'a pas fait, **garder le comportement 
 
 ## Hors périmètre
 
-- E4 à E10 de la même campagne, et l'effacement du texte collé depuis un formulaire.
+- E4 à E9 de la même campagne, et l'effacement du texte collé depuis un formulaire.
 - Des signatures communes à une boîte : elles restent personnelles.
 
 ## Definition of Done
@@ -105,14 +109,17 @@ L'humain n'a pas tranché. Tant qu'il ne l'a pas fait, **garder le comportement 
 - [ ] Le choix est gardé dans un brouillon enregistré puis rouvert : test d'intégration
 - [ ] Une autre signature que celle par défaut est choisie : elle seule part, au-dessus de la citation
 - [ ] Brouillon repris : titulaire vers délégataire, délégataire vers titulaire, et personne sans signature
-- [ ] Sans choix transmis : comportement d'aujourd'hui prouvé inchangé (Q1)
+- [ ] Sans choix transmis : la signature par défaut part, une seule fois, au-dessus de la citation (Q1)
+- [ ] La signature ajoutée par le serveur est dans la version en texte simple du message **reçu**, une seule fois : test
+      d'intégration vu rouge (Q2, E10)
+- [ ] Brouillon « Aucune signature » envoyé par une autre personne : aucune signature, rouvert ou non : test d'intégration (Q3)
 - [ ] Web et mobile, tests unitaires vus rouges : le choix part avec le message et le brouillon ; un brouillon d'une autre personne
       s'ouvre avec la signature de la personne connectée
 - [ ] Scénario **E2E-SIGNATURE-002** : « Aucune signature » choisi, le message reçu n'en porte pas. Scénario **E2E-SIGNATURE-003** : un
       brouillon préparé par une délégataire et envoyé par le titulaire porte la seule signature du titulaire. `mobile: requis`,
       `angular: requis`, vus rouges
 - [ ] Fiches d'aide `signatures.md` et `brouillons.md` à jour ; `python Tools/aide/aide.py check --task task-648` vert
-- [ ] La PR api-mail rappelle Q1, Q2 et Q3
+- [ ] La PR api-mail rappelle les décisions Q1, Q2 et Q3
 
 ## Manual Test Plan
 
@@ -136,3 +143,18 @@ L'humain n'a pas tranché. Tant qu'il ne l'a pas fait, **garder le comportement 
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+- `dtos-mss` (pushed) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/fix/hpf-task-648-signature-envoyer-celle-que-la-personne
+- `api-mail` (pushed) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-648-signature-envoyer-celle-que-la-personne
+- `client-mobile` (pushed) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-648-signature-envoyer-celle-que-la-personne
+- `client-angular` (pushed, TFS) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 35 s | — | — | — | — |
+| **Total cycle** | | **35 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
