@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2027-01-01 (deux échanges sans lien restent séparés — task-646)
+> **Dernière mise à jour** : 2027-01-02 (un fichier placé dans le texte du message est listé — task-647)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -60,7 +60,7 @@
 - [Annexes](#annexes)
   - [A. Sources documentaires](#a-sources-documentaires)
   - [B. Table de correspondance REM Ségur ↔ Ref#2](#b-table-de-correspondance-rem-ségur--ref2)
-- [État de couverture (2027-01-01)](#état-de-couverture-2027-01-01)
+- [État de couverture (2027-01-02)](#état-de-couverture-2027-01-02)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -1003,7 +1003,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 ---
 
-## État de couverture (2027-01-01)
+## État de couverture (2027-01-02)
 
 > Photographie de l'état actuel de l'EPIC, feature par feature. Le détail ingénierie de chaque task contributive (numéros de PR, NuGet, tests, audit grep) est dans [`E009-Changelogs.md`](./E009-Changelogs.md), annexe C.
 
@@ -1024,6 +1024,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F013 | 🟢 Implémenté | 100% — chat multi-emails avec contexte, résumés, tags, recherche sémantique, plugin 5 actions ; recherche exhaustive et fiable : pannes signalées, chaque filtre appliqué — task-338 | task-192, task-338 |
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
+
+**Pièces jointes reçues (E009-F001)** — Un fichier placé par l'expéditeur dans le texte du message apparaît dans les pièces jointes, comme les autres (task-647).
 
 **Conversations (E009-F001)** — Chaque échange garde sa ligne, ses messages et ses destinataires, même quand deux correspondants numérotent leurs messages de façon proche (task-646).
 
@@ -1068,6 +1070,11 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.133 — Aucun fichier reçu ne passe inaperçu** (task-647) : certains logiciels placent un compte rendu ou une photo dans le texte du message. Rien ne le signalait au praticien.
+  - **Le fichier est dans la liste.** Il apparaît dans les pièces jointes, s'ouvre et part avec un transfert, sur le web et sur le mobile.
+  - **Une image déjà visible dans le texte n'est pas répétée.** Une image que le texte n'affiche pas, comme certains logos de signature, apparaît dans la liste.
+  - **Limite actuelle** : un fichier sans nom ou un message joint est signalé, mais ne s'ouvre pas encore. Un message qui en contient un ne peut pas être transféré tel quel.
+  - **Ce qui ne change pas** : les messages déjà reçus gardent leur liste d'origine.
 - **v1.132 — Deux échanges sans lien ne se mélangent plus** (task-646) : dans de rares cas, deux correspondances sur deux patients différents pouvaient être réunies en une seule.
   - **La réponse part aux bons correspondants.** Répondre à un échange n'écrit plus au correspondant d'un autre patient.
   - **Chaque échange a sa ligne.** La liste montre les deux échanges, avec leur nombre de messages juste, connecté ou hors ligne.
