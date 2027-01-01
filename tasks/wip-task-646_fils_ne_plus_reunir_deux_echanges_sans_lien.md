@@ -1,6 +1,7 @@
 # task-646 — Deux échanges sans lien ne sont plus réunis dans la même conversation
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
