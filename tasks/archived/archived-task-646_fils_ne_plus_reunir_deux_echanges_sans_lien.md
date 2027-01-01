@@ -313,3 +313,11 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version).
 | /review | ok | 51 s | — | — | — | — |
 | /tech-writer | ok | 42 s | — | — | — | — |
 | **Total cycle** | | **1 h 23 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
+
+## Merged
+
+Mergée le 2027-01-02 par l’humain (`/merge 644 646 --i-tested`). Nuit e2e du 2027-01-01 : verte.
+
+- api-mail : `643dc4dfa185b58c2282d1854649a989f1653a1f` (PR #476) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53212973043
+- Code assemblé (develop + 644 + 646) contrôlé avant le merge : 8 188 tests unitaires verts ; intégration, un seul rouge sur 2 029,
+  `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge aussi sur `develop` sans les deux PR (4 fois sur 4, lancé seul).

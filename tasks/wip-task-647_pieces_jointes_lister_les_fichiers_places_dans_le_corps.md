@@ -242,6 +242,89 @@ Inchangé (passage 1).
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 63,7 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `19f2eb76` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 66 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1044 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs` | 13 | 8 | 0 | 61,9 % | 0 |
+| `src/Api/Telemetry/SensitiveRequestDataSanitizer.cs` | 22 | 2 | 0 | 91,7 % | 1 |
+| `src/Application/Helpers/MedicalSourceParts.cs` | 10 | 9 | 1 | 50,0 % | 3 |
+| `src/Application/Helpers/MessageBodyFiles.cs` | 24 | 7 | 0 | 77,4 % | 7 |
+| `src/Application/Services/Implementation/ImapService.cs` | 32 | 25 | 0 | 56,1 % | 2 |
+| `src/Application/Services/Implementation/OfflineMailDataProvider.cs` | 6 | 1 | 0 | 85,7 % | 0 |
+| `src/Application/Services/Implementation/OnlineMailDataProvider.cs` | 1 | 0 | 0 | 100,0 % | 0 |
+| `src/Application/Session/ImapLockScope.cs` | 6 | 12 | 0 | 33,3 % | 0 |
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Helpers/MessageBodyFiles.cs` (3), `src/Application/Services/Implementation/ImapService.cs` (5), `src/Application/Session/ImapLockScope.cs` (5).
+
+Mutants statiques, hors score (verdict instable) : `src/Application/Helpers/MessageBodyFiles.cs` (7).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Api/Telemetry/SensitiveRequestDataSanitizer.cs:131` | Survived | Equality mutation | `start >= 0` → `start > 0` |
+| `src/Application/Helpers/MedicalSourceParts.cs:44` | Survived | Null coalescing mutation (remove right) | `summary.BodyParts ?? []` → `summary.BodyParts` |
+| `src/Application/Helpers/MedicalSourceParts.cs:149` | Survived | Null coalescing mutation (remove right) | `summary.Attachments ?? []` → `summary.Attachments` |
+| `src/Application/Helpers/MedicalSourceParts.cs:153` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Application/Helpers/MessageBodyFiles.cs:31` | Survived | Statement mutation | `ArgumentNullException.ThrowIfNull(summa…` → `;` |
+| `src/Application/Helpers/MessageBodyFiles.cs:33` | Survived | Null coalescing mutation (remove right) | `summary.BodyParts ?? []` → `summary.BodyParts` |
+| `src/Application/Helpers/MessageBodyFiles.cs:44` | Survived | Null coalescing mutation (left to right) | `summary.HtmlBody ?? MedicalSourceParts.…` → `MedicalSourceParts.TextBodyOf(summary)?…` |
+| `src/Application/Helpers/MessageBodyFiles.cs:49` | Survived | Boolean mutation | `false` → `true` |
+| `src/Application/Helpers/MessageBodyFiles.cs:63` | Survived | Logical mutation | `isVersion && multipart.ContentType.IsMi…` → `isVersion \|\| multipart.ContentType.Is…` |
+| `src/Application/Helpers/MessageBodyFiles.cs:63` | Survived | String mutation | `"multipart"` → `""` |
+| `src/Application/Helpers/MessageBodyFiles.cs:63` | Survived | String mutation | `"related"` → `""` |
+| `src/Application/Services/Implementation/ImapService.cs:3603` | Survived | String mutation | `$"GetAttachment:{folderPath}:{uid}"` → `$""` |
+| `src/Application/Services/Implementation/ImapService.cs:3709` | Survived | String mutation | `$"GetAttachmentStream:{folderPath}:{uid…` → `$""` |
+
+Autres survivants (reste des méthodes touchées) : 52.
+
+## Lint log
+
+- client-angular : `nx affected -t lint` (base `origin/feature/nova-mss-weda-integration`, `scope:mss`) : 0 erreur. Fichiers e2e touchés : 0 erreur,
+  24 avertissements (JSDoc, longueur de fichier), presque tous antérieurs. Aucun correctif.
+
+## Lint mobile log
+
+- `ng lint` : 0 erreur. Aucun correctif. Les deux fichiers e2e touchés n'étaient déjà pas au format Prettier sur `develop` : non reformatés.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-ATTACH-004.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-mobile et api-mail touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 34 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 0 flaky, 0 rouge, 0 quarantaine | 3 min 31 s |
+
+- Phases : mobile — montage 142 s, suite 63 s, parité 0,4 s, démontage 2 s ; angular — suite 68 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (api-mail 19f2eb76)
+- Quarantaines : aucune ; divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-ATTACH-004 | 1 | headless | Un PDF placé dans le corps du message est listé et s'ouvre | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -252,4 +335,10 @@ Inchangé (passage 1).
 | /develop | ok | 13 min 22 s | 4 (2 min 31 s) | 13 (1 h 09 min) | — | api-mail 2B/11T, client-mobile 1B/1T, client-angular 1B/1T, reprise 2 |
 | /review-code | ok | 2 min 45 s | — | — | — | — |
 | /sonar | ok | 25 min 57 s | 1 (57 s) | 9 (58 min 11 s) | 2 (1 min 44 s) | 1 itération(s), api-mail 1B/9T |
-| **Total cycle** | | **42 min 39 s** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
+| /mutation | ok | 17 min 42 s | — | — | — | mutation ×1 (17 min 24 s) |
+| /lint-angular | ok | 1 min 30 s | — | — | — | — |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (3 min 35 s), socle + E2E-ATTACH-004 |
+| **Total cycle** | | **1 h 06 min** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
+
+Autres commandes mesurées : lint ×2 (57 s)
