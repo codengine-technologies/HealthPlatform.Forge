@@ -217,6 +217,26 @@ Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 da
   **vert** dans la suite et rouge rejoué seul : il dépend de l'ordonnancement. api-mail n'est **pas** marqué vert.
 
 
+### Reprise 2 après /review
+
+- **N1** — À l'écriture, le bloc de signature ne change plus : l'auteur envoie ce qu'il voit. Ses signatures, passées comprises et sans
+  leurs images, sont gardées avec le brouillon (`DraftEntry.AuthorSignatures`, jamais rendues à un client), et le texte tapé sort du bloc
+  quand une **autre** personne reprend le brouillon. Tests d'intégration sur le message reçu, HTML et texte :
+  `ADraftWhoseSignatureIsNoLongerTheSavedOne_LeavesAsItsAuthorSeesIt` (3 cas) et
+  `ADraftTakenOver_AfterItsAuthorChangedHerSignature_CarriesTheSenderSignatureOnly`, **4 rouges** sur le code d'avant.
+  `ADraftTakenOver_WhoseSignatureWasRewritten_KeepsThatText_AndTheSenderSignatureOnce` garde le cas indécidable : une signature réécrite en
+  entier ne se distingue pas d'un texte tapé à sa place. Elle reste visible au-dessus de la nouvelle signature, rien n'est perdu
+  (règle 10). Même choix sur les écrans quand la personne change de signature.
+- **N2** — Web et mobile : seul le bloc de signature extérieur compte. Test au rôle recopié sur chaque paragraphe, rouge sur les deux.
+- **N3** — Une ligne de plus de 200 caractères n'est jamais rapprochée. Serveur, web, mobile ; rouge sans la borne (6 s pour 50 lignes).
+- **N4** — Web : `REPLY_HEADER` exige l'espace avant « a écrit ». Test rouge : la phrase du médecin et sa suite étaient retirées.
+- **Preuves ajoutées** — B3 : sans la borne des signatures distinctes, les motifs refermés dépassent 280 s. S1 serveur : sans `IsElided`,
+  `Sign_APhraseOfTheDoctor_IsNotAQuoteHeader` est rouge (2 cas).
+- **Validation** : api-mail `ab88faa2`, suite complète verte. Un test de temps sans lien (`HtmlBodySanitizerAllowlistTests`) est tombé
+  pendant les lots parallèles ; suite application rejouée seule : 5 393 verts. Le test concurrent du registre, rouge aussi sur `develop`,
+  est vert cette fois : il dépend de l'ordonnancement, donc api-mail n'est pas marqué. client-angular vert. client-mobile : un délai
+  dépassé sur `ContactsPage` (hors task), puis 2 738 verts au second passage. Les deux clients sont marqués.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -276,6 +296,6 @@ B1, B2, B3, B4, S1, S3 et S4 sont corrigés. Aucune récidive : N1 et N2 sont n�
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| /develop | ok | 34 min 58 s | 17 (9 min 26 s) | 14 (56 min 38 s) | — | dtos-mss 2B/0T, api-mail 8B/7T, client-mobile 3B/4T, client-angular 4B/3T |
+| /develop | ok | 34 min 29 s | 19 (11 min 06 s) | 19 (1 h 13 min) | — | dtos-mss 2B/0T, api-mail 8B/9T, client-mobile 4B/6T, client-angular 5B/4T |
 | /review-code | changes | 7 min 06 s | — | — | — | reprise 2 |
-| **Total cycle** | | **42 min 39 s** | **17 (9 min 26 s)** | **14 (56 min 38 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **42 min 10 s** | **19 (11 min 06 s)** | **19 (1 h 13 min)** | **0 (0.0 s)** | |
