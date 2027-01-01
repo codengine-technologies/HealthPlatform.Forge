@@ -4886,6 +4886,8 @@ Le texte tapé dans le bloc de signature sortait du HTML, mais la version texte 
 **Consignes** :
 - Un test d'intégration sur le corps d'un message lit `HtmlBody` **et** `TextBody` du message reçu.
 - Un découpage qui ne sait pas séparer deux textes ne jette pas le reste : ce qui n'est pas reconnu appartient à la personne.
+- Réparer un texte **que la personne voit** au moment où elle l'envoie change ce qu'elle envoie. Ranger ce qu'il faut pour réparer, et
+  réparer quand une autre personne le reprend (reprise 2 : le bloc démonté perdait son repère, une seconde signature s'ajoutait).
 - Un test de temps linéaire joue aussi les motifs **bien formés** et répétés, et le code borne le nombre de motifs traités.
 
 **Preuve** : `ADraftTakenOver_FromTheMobile_KeepsTheTypedText_AndOneSignature_InBothVersions`, `AHostileBody_IsReadInLinearTime`.
