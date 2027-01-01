@@ -3831,6 +3831,17 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 
 ---
 
+### nom-de-fichier-hors-journaux — Le nom d'une pièce jointe n'entre jamais dans un journal
+
+- **Piège** : task-647 (revue). Le téléchargement d'une pièce écrivait son nom en `Information` (`MailController`) et en `Debug`
+  (`ImapService`, fournisseurs). Un nom de fichier porte souvent celui du patient : « CR DUPONT.pdf ».
+- **Consigne** : journaliser le dossier, l'UID et la taille, jamais le nom du fichier, à aucun niveau.
+- **Preuve** : `MailControllerTests.DownloadAttachment_NeverLogsTheFileName`.
+- **Origine** : task-647 (/review --code)
+- **Occurrences** : 1
+
+---
+
 ## html-stocke-assaini — Tout HTML rangé pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture ET à la lecture
 
 **Occurrences : 1** (task-469, audit)

@@ -1,7 +1,7 @@
 # task-647 — Tout fichier reçu est listé, même placé dans le corps du message
 
 **Repos**: api-mail, client-mobile, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
@@ -154,6 +154,17 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 - Vert marqué : api-mail, client-mobile, client-angular (`Tools/green/green.py`)
 - Étape suivante : /review task-647 --code
 
+### Reprise 1 après /review
+
+- **B1** (dc082953) : le texte affiché est toujours exclu, même nommé et quand un autre texte ne l'est pas. `TheDisplayedText_IsNotAFile_…` (2 cas)
+  et le test d'intégration `TheDisplayedText_IsNeverListed_EvenNamed` vus rouges avant (« message.txt » listé), verts après.
+- **S3** (dc082953) : `APdfPlacedInTheBody_BesideAnHprim_IsListedOnce_…`, avant et après analyse, octets relus. Mutation (retour aux seuls `.hpm`) : rouge.
+- **Contrôle médical** : mutation (dédoublonnage retiré) : `AMedicalMessage_KeepsTheSameList_…` rouge, l'archive listée deux fois.
+- **S5** (941a5da8) : plus aucun nom de pièce dans les journaux du téléchargement. `DownloadAttachment_NeverLogsTheFileName` vu rouge avant.
+- **S6, S7** (dc082953) : fiches nuancées ; exception du transfert écrite dans `message-lire.md`.
+- Relecture du correctif : `MessageTexts` n'a qu'un appelant ; un `.hpm` reste listé par sa propre condition ; aucun autre code ne lit ces messages de journal.
+- Serena : utilisé à la revue ; aucune nouvelle recherche.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -179,6 +190,18 @@ B1 et S3 ci-dessous. Parcours couvert par E2E-ATTACH-004, vu rouge sur les deux 
 - **S1** : un avis de non-distribution peut montrer le message d'origine comme une pièce sans nom. Recommandation : accepter, task-652 l'ouvrira.
 - **S2** (défaut antérieur) : un texte placé après un fichier n'est pas affiché. Recommandation : nouvelle task.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`. Serena : utilisé (2 recherches). B1, S3, S6, S7 et contrôle médical : corrigés et prouvés ; rien de cassé par la reprise.
+
+#### À corriger par la reprise
+- **B2 (bloquant)** : le nom de la pièce atteint encore les journaux, par l'opération du verrou IMAP (`ImapService`, avertissement dès 5 s) et par
+  l'adresse de la requête (`RequestLoggingMiddleware`, `SensitiveRequestDataSanitizer`). Test sur la vraie pile, vu rouge sur les deux chemins.
+- **S8** : le Develop log l'affirmait déjà réglé.
+
+#### Arbitrage humain
+Inchangé (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -186,6 +209,6 @@ B1 et S3 ci-dessous. Parcours couvert par E2E-ATTACH-004, vu rouge sur les deux 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
-| /develop | ok | 1 h 50 min | 4 (2 min 31 s) | 6 (1 h 00 min) | — | api-mail 2B/4T, client-mobile 1B/1T, client-angular 1B/1T |
-| /review-code | changes | 4 min 35 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 55 min** | **4 (2 min 31 s)** | **6 (1 h 00 min)** | **0 (0.0 s)** | |
+| /develop | ok | 8 min 50 s | 4 (2 min 31 s) | 11 (1 h 04 min) | — | api-mail 2B/9T, client-mobile 1B/1T, client-angular 1B/1T, reprise 1, suite complète rejouée pendant la revue |
+| /review-code | changes | 4 min 29 s | — | — | — | reprise 2 |
+| **Total cycle** | | **13 min 54 s** | **4 (2 min 31 s)** | **11 (1 h 04 min)** | **0 (0.0 s)** | |
