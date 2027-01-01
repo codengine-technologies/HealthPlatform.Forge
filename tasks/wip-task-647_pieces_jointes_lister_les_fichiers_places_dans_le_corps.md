@@ -289,6 +289,15 @@ Changements non vus par `mss.mail.application.tests`, `mss.mail.api.tests`, chac
 
 Autres survivants (reste des méthodes touchées) : 52.
 
+## Lint log
+
+- client-angular : `nx affected -t lint` (base `origin/feature/nova-mss-weda-integration`, `scope:mss`) : 0 erreur. Fichiers e2e touchés : 0 erreur,
+  24 avertissements (JSDoc, longueur de fichier), presque tous antérieurs. Aucun correctif.
+
+## Lint mobile log
+
+- `ng lint` : 0 erreur. Aucun correctif. Les deux fichiers e2e touchés n'étaient déjà pas au format Prettier sur `develop` : non reformatés.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -300,4 +309,8 @@ Autres survivants (reste des méthodes touchées) : 52.
 | /review-code | ok | 2 min 45 s | — | — | — | — |
 | /sonar | ok | 25 min 57 s | 1 (57 s) | 9 (58 min 11 s) | 2 (1 min 44 s) | 1 itération(s), api-mail 1B/9T |
 | /mutation | ok | 17 min 42 s | — | — | — | mutation ×1 (17 min 24 s) |
-| **Total cycle** | | **1 h 00 min** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
+| /lint-angular | ok | 1 min 30 s | — | — | — | — |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **1 h 02 min** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
+
+Autres commandes mesurées : lint ×2 (57 s)
