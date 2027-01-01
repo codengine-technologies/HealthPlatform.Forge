@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-29 (un résultat signalé par le laboratoire prévient le praticien — task-635)
+> **Dernière mise à jour** : 2027-01-01 (deux échanges sans lien restent séparés — task-646)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -60,7 +60,7 @@
 - [Annexes](#annexes)
   - [A. Sources documentaires](#a-sources-documentaires)
   - [B. Table de correspondance REM Ségur ↔ Ref#2](#b-table-de-correspondance-rem-ségur--ref2)
-- [État de couverture (2026-12-29)](#état-de-couverture-2026-12-29)
+- [État de couverture (2027-01-01)](#état-de-couverture-2027-01-01)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -1003,7 +1003,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 ---
 
-## État de couverture (2026-12-29)
+## État de couverture (2027-01-01)
 
 > Photographie de l'état actuel de l'EPIC, feature par feature. Le détail ingénierie de chaque task contributive (numéros de PR, NuGet, tests, audit grep) est dans [`E009-Changelogs.md`](./E009-Changelogs.md), annexe C.
 
@@ -1024,6 +1024,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F013 | 🟢 Implémenté | 100% — chat multi-emails avec contexte, résumés, tags, recherche sémantique, plugin 5 actions ; recherche exhaustive et fiable : pannes signalées, chaque filtre appliqué — task-338 | task-192, task-338 |
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
+
+**Conversations (E009-F001)** — Chaque échange garde sa ligne, ses messages et ses destinataires, même quand deux correspondants numérotent leurs messages de façon proche (task-646).
 
 **Alerte de biologie anormale (E009-F005)** — Quand le laboratoire signale une valeur, le praticien connecté reçoit un avis distinct des autres, sans nom de patient ni valeur. Il est actif tant que le praticien ne l'a pas coupé (task-635).
 
@@ -1066,6 +1068,11 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.132 — Deux échanges sans lien ne se mélangent plus** (task-646) : dans de rares cas, deux correspondances sur deux patients différents pouvaient être réunies en une seule.
+  - **La réponse part aux bons correspondants.** Répondre à un échange n'écrit plus au correspondant d'un autre patient.
+  - **Chaque échange a sa ligne.** La liste montre les deux échanges, avec leur nombre de messages juste, connecté ou hors ligne.
+  - **Un message non ouvert reste non lu.** Ouvrir un échange ne marque plus comme lu le message d'un autre correspondant.
+  - **Ce qui ne change pas** : un échange réel reste entier. Les réponses déjà envoyées ne sont pas modifiées.
 - **v1.131 — Un résultat anormal prévient vraiment le praticien** (task-635) : le réglage existait, mais aucun avis ne partait.
   - **Un avis qui se reconnaît.** « Résultat biologique anormal », ou « critique », s'affiche avec un signe distinctif et le nom de l'expéditeur, sur le web et sur le mobile. Il ne montre ni le patient, ni l'objet, ni la valeur.
   - **Un seul avis par message.** Le praticien qui a coupé ces alertes reçoit l'avis ordinaire, s'il l'a activé. « Uniquement les messages urgents » ne retient jamais un résultat anormal.

@@ -311,4 +311,5 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version).
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 52 s) |
 | /review | ok | 51 s | — | — | — | — |
-| **Total cycle** | | **1 h 22 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
+| /tech-writer | ok | 42 s | — | — | — | — |
+| **Total cycle** | | **1 h 23 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
