@@ -341,3 +341,12 @@ Socle + 0 scénarios créés (task de tests : aucun scénario ajouté ni monté 
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## Merged
+
+Mergée le 2027-01-01 par l'humain (`/merge task-643 --i-tested`). Nuit e2e du 2027-01-01 : verte.
+
+- api-mail : `ab54e7678150d923849826d915d1b497752fd3ae` (PR #475) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53210810427
+- Code assemblé avec 641 et 642 contrôlé avant le merge : `FolderOperationsEndToEndTests` 254 verts ; `application.tests` 5 299 verts
+  deux fois, après un premier passage avec un rouge instable et antérieur à la task
+  (`LockImapFolderAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows`).
