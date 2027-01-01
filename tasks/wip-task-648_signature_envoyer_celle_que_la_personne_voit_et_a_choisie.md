@@ -143,3 +143,18 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+- `dtos-mss` (pushed) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/fix/hpf-task-648-signature-envoyer-celle-que-la-personne
+- `api-mail` (pushed) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-648-signature-envoyer-celle-que-la-personne
+- `client-mobile` (pushed) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-648-signature-envoyer-celle-que-la-personne
+- `client-angular` (pushed, TFS) : fix/hpf-task-648-signature-envoyer-celle-que-la-personne — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 35 s | — | — | — | — |
+| **Total cycle** | | **35 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
