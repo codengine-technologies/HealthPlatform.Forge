@@ -220,6 +220,28 @@ chemin trouvé. Une suggestion (commentaire périmé de `LockWaitHolderTests`), 
 #### Arbitrage humain
 Inchangé (passage 1).
 
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage 96,8 % sur 53 lignes, aucun constat ; une analyse, aucun correctif
+- Phase 2 (dette existante) : non jouée (facultative)
+- Build : vert. Tests en 4 lots avec couverture : 10 163 verts, dont 1 997 d'intégration, et **1 rouge au chronomètre**,
+  `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` (budget de temps dépassé sous couverture, sans lien avec la
+  task). Rejouée seule sans couverture sur le même code : la suite `application` entière est verte. Défaut connu, déjà vu sur d'autres tasks.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | ERROR (2 constats d'une task précédente) | OK | → |
+| New coverage | 99,3 % | 96,8 % | période glissante d'un jour, autre code |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 11 | 11 | 0 |
+| Coverage (projet) | 97,5 % | 97,6 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -229,4 +251,5 @@ Inchangé (passage 1).
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 13 min 22 s | 4 (2 min 31 s) | 13 (1 h 09 min) | — | api-mail 2B/11T, client-mobile 1B/1T, client-angular 1B/1T, reprise 2 |
 | /review-code | ok | 2 min 45 s | — | — | — | — |
-| **Total cycle** | | **16 min 42 s** | **4 (2 min 31 s)** | **13 (1 h 09 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 25 min 57 s | 1 (57 s) | 9 (58 min 11 s) | 2 (1 min 44 s) | 1 itération(s), api-mail 1B/9T |
+| **Total cycle** | | **42 min 39 s** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
