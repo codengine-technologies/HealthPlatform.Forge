@@ -110,3 +110,18 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — les fichiers restent où ils sont aujourd'hui
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` chore/hpf-task-642-tests-de-l-epreuve-redaction (task-642 en done-) → develop @4c898ea3.
+- `api-mail` (pushed) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers
+- `client-mobile` (pushed) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers
+- `client-angular` (pushed, TFS) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
