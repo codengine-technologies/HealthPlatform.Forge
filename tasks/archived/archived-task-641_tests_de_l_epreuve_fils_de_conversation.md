@@ -286,6 +286,13 @@ Socle + 0 scénarios créés (task de tests : aucun scénario ajouté ni monté 
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 43 s) |
 | /review | ok | 50 s | — | — | — | — |
-| **Total cycle** | | **1 h 37 min** | **2 (2 min 56 s)** | **3 (37 min 43 s)** | **2 (1 min 18 s)** | |
+| /merge | ok | 20 s | — | — | — | — |
+| **Total cycle** | | **1 h 38 min** | **2 (2 min 56 s)** | **3 (37 min 43 s)** | **2 (1 min 18 s)** | |
 
 Autres commandes mesurées : lint ×1 (25 s)
+
+## Merged
+
+Mergée le 2027-01-01 par l'humain (`/merge task-641 --i-tested`). Nuit e2e du 2027-01-01 : verte.
+
+- api-mail : `edb3c0dcbd820645eb0a474562ae6a1cfc079b83` (PR #473) — CI develop : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53136647338
