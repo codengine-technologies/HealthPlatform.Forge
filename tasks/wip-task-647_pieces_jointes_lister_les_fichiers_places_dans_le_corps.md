@@ -1,6 +1,7 @@
 # task-647 — Tout fichier reçu est listé, même placé dans le corps du message
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -54,13 +55,12 @@ task-389.
 5. Un document médical n'apparaît pas deux fois. Le traitement des CDA, `.hpm` et `IHE_XDM.ZIP` ne change pas.
 
 **Conséquence à montrer à l'humain dans la PR** : les logos de signature de confrères apparaîtront aussi dans les pièces jointes. C'est
-l'application de la décision. Afficher les images dans le texte les en retirerait : une autre task, si l'humain la souhaite.
+l'application de la décision. Afficher les images dans le texte les en retirerait : c'est task-658, qui suit celle-ci.
 
 ## Messages déjà reçus
 
-La liste des pièces est enregistrée à la réception. Vérifier d'abord ce que montre un message reçu **avant** le correctif. Attendu :
-rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou une relecture de toute la boîte, ne pas la lancer :
-écrire `questions/task-647.md` avec le coût.
+**Hors périmètre, décision humaine du 2027-01-01** : les messages déjà enregistrés sont dans des bases de test. Le correctif vaut
+pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni complément à l'ouverture, ni test sur ce cas.
 
 ## Tests rouges à intégrer (3 tests, 5 cas)
 
@@ -71,7 +71,7 @@ rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou u
 
 - L'**ouverture** d'un message joint, d'une pièce sans nom ou vide, et le ZIP incomplet : task-652. Ici, le message joint est
   seulement listé.
-- L'affichage des images à leur place dans le texte.
+- L'affichage des images à leur place dans le texte : task-658.
 - E5 (« %20 ») et E12 (homonymes dans la conversation) : non retenus. E9 à E11, E13 et E14 : au registre.
 
 ## Definition of Done
@@ -81,7 +81,6 @@ rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou u
 - [ ] Le PDF et la photo placés dans le corps se **téléchargent** octet pour octet, lus dans la vraie réponse
 - [ ] Deux fichiers de même nom, l'un joint, l'autre dans le corps : chacun rend son contenu
 - [ ] Le texte du message n'est jamais listé ; un message médical (CDA, `.hpm`, XDM) garde la même liste qu'avant
-- [ ] Message reçu avant le correctif : comportement prouvé par un test, ou `questions/` écrit
 - [ ] Scénario **E2E-ATTACH-004** ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
       deux clients, vu rouge : un message porte un PDF placé dans le corps ; la pièce est listée et s'ouvre
 - [ ] Fiches d'aide `pieces-jointes.md`, `erreurs-et-securite.md` et `message-lire.md` relues et mises à jour ;
@@ -92,7 +91,7 @@ rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou u
 ## Manual Test Plan
 
 1. Lancer l'application comme d'habitude, sur une boîte de test, sur le web puis sur le mobile.
-2. Depuis Apple Mail, ou avec l'équipe de test, envoyer un message fictif avec un PDF et une photo placés dans le texte.
+2. Depuis Apple Mail, ou avec l'équipe de test, envoyer un **nouveau** message fictif avec un PDF et une photo placés dans le texte.
 3. Ouvrir le message : le PDF et la photo sont dans les pièces jointes. Les ouvrir.
 4. Transférer ce message à une autre boîte de test : le PDF et la photo arrivent.
 5. Ouvrir un message médical de test : ses documents apparaissent une seule fois.
@@ -111,3 +110,18 @@ rouvert en ligne, il montre aussi ses fichiers. Si cela exige une migration ou u
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — les fichiers restent où ils sont aujourd'hui
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` chore/hpf-task-642-tests-de-l-epreuve-redaction (task-642 en done-) → develop @4c898ea3.
+- `api-mail` (pushed) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers
+- `client-mobile` (pushed) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers
+- `client-angular` (pushed, TFS) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
