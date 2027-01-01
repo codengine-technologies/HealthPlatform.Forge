@@ -1,6 +1,7 @@
 # task-646 — Deux échanges sans lien ne sont plus réunis dans la même conversation
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -114,3 +115,18 @@ Pas de scénario e2e : aucun parcours ne change, et le cas demande des identifia
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : amélioré — un message ne part plus au correspondant d'un autre patient ; aucune donnée nouvelle
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` chore/hpf-task-641-tests-de-l-epreuve-fils-de-conversation (task-641 en done-) → develop @4c898ea3.
+
+- `api-mail` (pushed) : fix/hpf-task-646-fils-ne-plus-reunir-deux-echanges-sans — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-646-fils-ne-plus-reunir-deux-echanges-sans
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-646 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
