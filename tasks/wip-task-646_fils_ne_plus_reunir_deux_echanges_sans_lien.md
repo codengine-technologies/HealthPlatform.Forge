@@ -261,6 +261,31 @@ Changements non vus par `mss.mail.domain.tests`, `mss.mail.application.tests`, `
 
 Autres survivants (reste des méthodes touchées) : 63.
 
+## E2E log
+
+Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 51 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 48 s |
+
+- Phases : mobile — montage 161 s, suite 55 s, parité 1 s, démontage 2 s ; angular — suite 65 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ `5e23115c`, identique à `origin/develop`
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-646 --sync` — ne pas éditer à la main)*
@@ -272,4 +297,7 @@ Autres survivants (reste des méthodes touchées) : 63.
 | /review-code | ok | 3 min 07 s | — | — | — | — |
 | /sonar | ok | 23 min 19 s | 1 (1 min 55 s) | 1 (18 min 47 s) | 2 (1 min 31 s) | api-mail 1B/1T |
 | /mutation | ok | 10 min 29 s | — | — | — | mutation ×1 (10 min 23 s) |
-| **Total cycle** | | **1 h 17 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
+| /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 52 s) |
+| **Total cycle** | | **1 h 21 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
