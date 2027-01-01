@@ -298,6 +298,33 @@ Autres survivants (reste des méthodes touchées) : 52.
 
 - `ng lint` : 0 erreur. Aucun correctif. Les deux fichiers e2e touchés n'étaient déjà pas au format Prettier sur `develop` : non reformatés.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-ATTACH-004.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-mobile et api-mail touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 34 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 0 flaky, 0 rouge, 0 quarantaine | 3 min 31 s |
+
+- Phases : mobile — montage 142 s, suite 63 s, parité 0,4 s, démontage 2 s ; angular — suite 68 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (api-mail 19f2eb76)
+- Quarantaines : aucune ; divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-ATTACH-004 | 1 | headless | Un PDF placé dans le corps du message est listé et s'ouvre | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -311,6 +338,7 @@ Autres survivants (reste des méthodes touchées) : 52.
 | /mutation | ok | 17 min 42 s | — | — | — | mutation ×1 (17 min 24 s) |
 | /lint-angular | ok | 1 min 30 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **1 h 02 min** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
+| /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (3 min 35 s), socle + E2E-ATTACH-004 |
+| **Total cycle** | | **1 h 06 min** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
 
 Autres commandes mesurées : lint ×2 (57 s)
