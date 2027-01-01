@@ -289,6 +289,25 @@ B1, B2, B3, B4, S1, S3 et S4 sont corrigés. Aucune récidive : N1 et N2 sont n�
 
 - **A1** reste ouvert (passage 1), à trancher au merge.
 
+### Passage 3 (revue anticipée) — APPROVED
+
+`approved at` : dtos-mss `0013506`, api-mail `ab88faa2`, client-mobile `92bf3a7`, client-angular `627e2a01`.
+Relecteur : agent `reviewer`. `Serena : utilisé (3 recherches)` sur api-mail, `git grep` côté clients.
+contract_impact : aucun impact sur les trois consommateurs. `Aide : fiche mise à jour (signatures, brouillons)`.
+Règle 1b : chaque comportement de la reprise a son test sur le message reçu, vu rouge. N1 à N4 et les deux preuves sont corrigés.
+
+Suggestions : **S5** (signatures d'une autre personne gardées avec le brouillon), **S6** (perdues sur un second POST), **S8** (seuil du test
+de N3), **S10** (fiches d'aide) : corrigées avant `/sonar`, relues en validation finale. **S7** (texte tapé dans le bloc, replié dans la vue
+chat du destinataire : comportement d'avant la task) et **S9** (« le patient a écrit : » pris pour la citation d'une réponse web, défaut
+de task-488) : hors de cette task, à porter dans la PR.
+
+#### Arbitrage humain
+
+- **A1** — Un brouillon « Aucune signature » dont l'assistant réécrit le texte avec une signature redevient signé. Recommandation : garder.
+- **A2** — Une signature réécrite en entier à la main, ou changée dans les réglages puis remplacée à l'écran, reste comme texte au-dessus de
+  la nouvelle : les règles 5 et 10 se contredisent. Recommandation : garder, rien n'est perdu et l'écran le montre, sauf pour un brouillon
+  envoyé sans être rouvert.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
@@ -297,5 +316,5 @@ B1, B2, B3, B4, S1, S3 et S4 sont corrigés. Aucune récidive : N1 et N2 sont n�
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 34 min 29 s | 19 (11 min 06 s) | 19 (1 h 13 min) | — | dtos-mss 2B/0T, api-mail 8B/9T, client-mobile 4B/6T, client-angular 5B/4T |
-| /review-code | changes | 7 min 06 s | — | — | — | reprise 2 |
-| **Total cycle** | | **42 min 10 s** | **19 (11 min 06 s)** | **19 (1 h 13 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 58 s | — | — | — | — |
+| **Total cycle** | | **38 min 03 s** | **19 (11 min 06 s)** | **19 (1 h 13 min)** | **0 (0.0 s)** | |
