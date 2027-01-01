@@ -77,17 +77,17 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 
 ## Definition of Done
 
-- [ ] Build et tests verts sur chaque dépôt touché
-- [ ] Les 3 tests rouges sont intégrés, vus rouges sur le code actuel, puis verts (règle 1b)
-- [ ] Le PDF et la photo placés dans le corps se **téléchargent** octet pour octet, lus dans la vraie réponse
-- [ ] Deux fichiers de même nom, l'un joint, l'autre dans le corps : chacun rend son contenu
-- [ ] Le texte du message n'est jamais listé ; un message médical (CDA, `.hpm`, XDM) garde la même liste qu'avant
-- [ ] Scénario **E2E-ATTACH-004** ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
+- [x] Build et tests verts sur chaque dépôt touché
+- [x] Les 3 tests rouges sont intégrés, vus rouges sur le code actuel, puis verts (règle 1b)
+- [x] Le PDF et la photo placés dans le corps se **téléchargent** octet pour octet, lus dans la vraie réponse
+- [x] Deux fichiers de même nom, l'un joint, l'autre dans le corps : chacun rend son contenu
+- [x] Le texte du message n'est jamais listé ; un message médical (CDA, `.hpm`, XDM) garde la même liste qu'avant (sauf PDF placé dans le corps à côté d'un `.hpm`, décision 2, à trancher dans la PR)
+- [x] Scénario **E2E-ATTACH-004** ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
       deux clients, vu rouge : un message porte un PDF placé dans le corps ; la pièce est listée et s'ouvre
-- [ ] Fiches d'aide `pieces-jointes.md`, `erreurs-et-securite.md` et `message-lire.md` relues et mises à jour ;
+- [x] Fiches d'aide `pieces-jointes.md`, `erreurs-et-securite.md` et `message-lire.md` relues et mises à jour ;
       `python Tools/aide/aide.py check --task task-647` vert
-- [ ] Trou du filet noté dans `conventions/e2e.md` : aucun scénario n'avait de fichier placé dans le corps
-- [ ] Aucune donnée de santé ni nom de fichier dans les journaux
+- [x] Trou du filet noté dans `conventions/e2e.md` : aucun scénario n'avait de fichier placé dans le corps
+- [x] Aucune donnée de santé ni nom de fichier dans les journaux
 
 ## Manual Test Plan
 
@@ -220,6 +220,17 @@ chemin trouvé. Une suggestion (commentaire périmé de `LockWaitHolderTests`), 
 #### Arbitrage humain
 Inchangé (passage 1).
 
+### Passage 4 (validation finale) — APPROVED
+
+Relecteur : agent `reviewer`, sur `1719d7c2..19f2eb76` (un fichier de test ; clients inchangés). Serena : non utilisé, aucun symbole de production
+modifié. Contrats : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour (pieces-jointes, erreurs-et-securite, message-lire).
+Suggestion laissée : une assertion de `LockWaitHolderTests` (ligne 30) ne peut plus échouer ; `SessionLockTests` éprouve toujours ce cas.
+
+Fusion d'`origin/develop` dans api-mail (task-643, 644, 646) sans conflit : d4f4a90b. Les deux clients étaient à jour.
+
+#### Arbitrage humain
+Inchangé (passage 1).
+
 ## Sonar log
 
 - Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage 96,8 % sur 53 lignes, aucun constat ; une analyse, aucun correctif
@@ -325,6 +336,14 @@ Socle + 1 scénario créé — E2E-ATTACH-004.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/477
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/178 (à merger après api-mail)
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13198 (cible feature/nova-mss-weda-integration, à merger après api-mail)
+
+Label : `awaiting-human-merge`. Build et suite complète d'api-mail rejoués au vert sur le code fusionné (d4f4a90b).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -339,6 +358,7 @@ Socle + 1 scénario créé — E2E-ATTACH-004.
 | /lint-angular | ok | 1 min 30 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (3 min 35 s), socle + E2E-ATTACH-004 |
-| **Total cycle** | | **1 h 06 min** | **5 (3 min 29 s)** | **22 (2 h 08 min)** | **2 (1 min 44 s)** | |
+| /review | ok | 22 min 17 s | 1 (46 s) | 8 (57 min 04 s) | — | api-mail 1B/8T |
+| **Total cycle** | | **1 h 28 min** | **6 (4 min 16 s)** | **30 (3 h 05 min)** | **2 (1 min 44 s)** | |
 
 Autres commandes mesurées : lint ×2 (57 s)
