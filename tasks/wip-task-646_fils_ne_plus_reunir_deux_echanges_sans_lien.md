@@ -165,6 +165,28 @@ Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention
 | 40000022 | écart (R1, R2, R3, R4, R7) | 0 écart, 75 vérifications |
 | 40000028 | écart (R1, R2, R4, R7) | 0 écart, 50 vérifications |
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `5e23115c`.
+- **Relecteur** : agent indépendant `reviewer`, diff complet (9 fichiers) et appelants hors diff. 0 bloquant, 4 suggestions.
+- **Contrats** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (code 0).
+- Aide : sans objet.
+- Serena : utilisé (9 recherches de références), complété par `git grep`.
+- **Règle 1b** : tenue. La table comportement → test → preuve rouge est celle du `## Develop log`, vérifiée comportement par comportement.
+- **Requêtes SQL** : nombre inchangé. Aucun nouveau chemin n'ouvre une base de boîte (règle 14).
+- **Écart de lettre avec la DoD (E1)** : elle demande le rouge sur la réponse à l'échange « 112 ». Ce cas était déjà vert, car la contamination ne
+  va que dans un sens. Le rouge a été vu sur l'échange « 12 », le cas dangereux. Les deux cas sont testés.
+
+#### Suggestions (non bloquantes, non corrigées)
+
+- S1 — `ThreadCountsScopedLoadTests.cs:105` : la branche `@__roots` de l'assertion ne peut plus être atteinte.
+- S2 — `ThreadCountConvergenceTests.cs:563` : le test du vrai fil ne lit pas aussi `ConversationRepository.GetThreadAsync` (la collecte est commune).
+- S3 — `ConversationEndToEndTests.cs:1031` : le type `ThreadOfThree` sert aussi à des fils de deux messages.
+- S4 — `MailRepository.cs:2340`, `OnlineMailDataProvider.cs:168` : un `References` sans aucun identifiant (`<>`) isole le message. Antérieur à la
+  task, et l'ingestion ne produit pas cette valeur.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-646 --sync` — ne pas éditer à la main)*
@@ -173,4 +195,5 @@ Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 39 min 34 s | 8 (4 min 14 s) | 27 (1 h 03 min) | — | api-mail 8B/27T |
-| **Total cycle** | | **40 min 09 s** | **8 (4 min 14 s)** | **27 (1 h 03 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 07 s | — | — | — | — |
+| **Total cycle** | | **43 min 17 s** | **8 (4 min 14 s)** | **27 (1 h 03 min)** | **0 (0.0 s)** | |
