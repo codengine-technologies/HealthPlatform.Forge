@@ -210,6 +210,57 @@ Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 50,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `5e23115c` (base `origin/develop`)
+- Projets de tests : `mss.mail.domain.tests` (entier), `mss.mail.application.tests` (en partie : 7 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 623 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/OnlineMailDataProvider.cs` | 13 | 30 | 1 | 29,5 % | 1 |
+| `src/Domain/Rules/MailThreadLinks.cs` | 15 | 0 | 0 | 100,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs` | 44 | 17 | 17 | 56,4 % | 10 |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs` | 14 | 0 | 21 | 40,0 % | 12 |
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/OnlineMailDataProvider.cs` (2), `src/Domain/Rules/MailThreadLinks.cs` (6), `src/Infrastructure/Repositories/MailDb/MailRepository.cs` (66), `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs` (2).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.domain.tests`, `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/OnlineMailDataProvider.cs:162` | Survived | Linq method mutation (FirstOrDefault() to First()) | `…s).FirstOrDefault` → `…s).First` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:2337` | Survived | Linq method mutation (FirstOrDefault() to First()) | `…s).FirstOrDefault` → `…s).First` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:2651` | Survived | Conditional (true) mutation | `rootExists ? ids.Append(rootId) : ids` → `(true?ids.Append(rootId) :ids)` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:2651` | Survived | Linq method mutation (Append() to Prepend()) | `ids.Append` → `ids.Prepend` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:2771` | Survived | Logical mutation | `…!= null && variants.Contains(m.Message…` → `…!= null \|\| variants.Contains(m.Messa…` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:2777` | Survived | Logical mutation | `…!= null && variants.Contains(m.InReply…` → `…!= null \|\| variants.Contains(m.InRep…` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:5488` | NoCoverage | Logical mutation | `…plyTo!) \|\| (m.References != null && …` → `…plyTo!) && (m.References != null && ba…` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:5488` | NoCoverage | Logical mutation | `…ageId!) \|\| variants.Contains(m.InRep…` → `…ageId!) && variants.Contains(m.InReply…` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:5490` | NoCoverage | Logical mutation | `…!= null && bareIds.Any(id => m.Referen…` → `…!= null \|\| bareIds.Any(id => m.Refer…` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:5490` | NoCoverage | Equality mutation | `m.References != null` → `m.References == null` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:5490` | NoCoverage | Linq method mutation (Any() to All()) | `bareIds.Any` → `bareIds.All` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:56` | NoCoverage | Logical mutation | `…ageId)) && !links.Overlaps(processedId…` → `…ageId)) \|\| !links.Overlaps(processed…` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:56` | NoCoverage | Negate expression | `!processedIds.Contains(Bare(mail.Messag…` → `!(!processedIds.Contains(Bare(mail.Mess…` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:56` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!processedIds.Contains(Bare(mail.Messag…` → `processedIds.Contains(Bare(mail.Message…` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:56` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!links.Overlaps(processedIds)` → `links.Overlaps(processedIds)` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:58` | NoCoverage | Statement mutation | `continue;` → `;` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:61` | NoCoverage | Statement mutation | `allMessageIds.UnionWith(links);` → `;` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:62` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!string.IsNullOrEmpty(mail.MessageId)` → `string.IsNullOrEmpty(mail.MessageId)` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:62` | NoCoverage | String mutation | `string.IsNullOrEmpty(mail.MessageId)` → `(mail.MessageId!=null)` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:62` | NoCoverage | String mutation | `string.IsNullOrEmpty(mail.MessageId)` → `(mail.MessageId!="")` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:64` | NoCoverage | Statement mutation | `allMessageIds.Add(mail.MessageId);` → `;` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:74` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!processedIds.Contains(id)` → `processedIds.Contains(id)` |
+| `src/Infrastructure/Repositories/MailDb/ThreadMessageIds.cs:154` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
+
+Autres survivants (reste des méthodes touchées) : 63.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-646 --sync` — ne pas éditer à la main)*
@@ -220,4 +271,5 @@ Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention
 | /develop | ok | 39 min 34 s | 8 (4 min 14 s) | 27 (1 h 03 min) | — | api-mail 8B/27T |
 | /review-code | ok | 3 min 07 s | — | — | — | — |
 | /sonar | ok | 23 min 19 s | 1 (1 min 55 s) | 1 (18 min 47 s) | 2 (1 min 31 s) | api-mail 1B/1T |
-| **Total cycle** | | **1 h 06 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
+| /mutation | ok | 10 min 29 s | — | — | — | mutation ×1 (10 min 23 s) |
+| **Total cycle** | | **1 h 17 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
