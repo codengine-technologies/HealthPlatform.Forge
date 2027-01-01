@@ -3831,6 +3831,17 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 
 ---
 
+### nom-de-fichier-hors-journaux — Le nom d'une pièce jointe n'entre jamais dans un journal
+
+- **Piège** : task-647 (revue). Le téléchargement d'une pièce écrivait son nom en `Information` (`MailController`) et en `Debug`
+  (`ImapService`, fournisseurs). Un nom de fichier porte souvent celui du patient : « CR DUPONT.pdf ».
+- **Consigne** : journaliser le dossier, l'UID et la taille, jamais le nom du fichier, à aucun niveau.
+- **Preuve** : `MailControllerTests.DownloadAttachment_NeverLogsTheFileName`.
+- **Origine** : task-647 (/review --code)
+- **Occurrences** : 1
+
+---
+
 ## html-stocke-assaini — Tout HTML rangé pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture ET à la lecture
 
 **Occurrences : 1** (task-469, audit)
@@ -4860,3 +4871,19 @@ statut propre à la panne simulée (502 pour un refus), jamais seulement « l'en
 navigateur a le même comportement. Un test part d'un fragment dont le commentaire est le **premier** caractère.
 
 **Preuve** : `ANewMessageKeptAsADraft…`, deux signatures sans le préfixe.
+
+---
+
+## identifiant-compare-entier — un identifiant cherché par morceau n'est qu'un premier tri
+
+**Occurrences : 1** (task-646 — un fil se reconnaissait par `References.Contains(id)` : « 12@labo » est dans « 112@labo ». Deux échanges sans
+lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant de l'autre.)
+
+**Consignes** :
+- Une appartenance (fil, dossier, document, patient) se décide sur un identifiant **entier**. Un `Contains` ou un `LIKE` sur une liste
+  d'identifiants rangée dans un texte ne fait que réduire les candidats en base ; la règle exacte juge ensuite les lignes en mémoire.
+- Pour les fils, la règle est `MailThreadLinks` (domaine), lue par l'ouverture, la réponse et les deux listes. Ne pas en écrire une autre.
+- Un test sème deux identifiants dont **l'un contient l'autre**. Des identifiants tirés au hasard ne voient jamais ce défaut.
+- L'identifiant s'écrit avec ou sans chevrons, et la liste peut contenir des retours à la ligne : tester aussi qu'un vrai fil reste entier.
+
+**Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.

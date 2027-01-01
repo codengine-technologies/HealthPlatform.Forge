@@ -181,7 +181,7 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 
 ### Validation
 
-- **api-mail** `549777e6` : build 0 erreur. Suite complète : 10 256 tests, **1 rouge préexistant, hors task** :
+- **api-mail** `549777e6` : build 0 erreur. Suite complète : 10 259 tests, **1 rouge préexistant, hors task** :
   `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge aussi sur `origin/develop` (3 essais sur 3), déjà relevé par
   task-457, 459, 468 et 499. Un test chronométré (`Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime`) a rougi sous la charge des
   lots parallèles, vert quatre fois ensuite, dont une fois dans sa suite entière. **Vert non marqué** à cause du rouge préexistant :

@@ -1,6 +1,7 @@
 # task-647 — Tout fichier reçu est listé, même placé dans le corps du message
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 2
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
@@ -117,6 +118,90 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 - `client-mobile` (pushed) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers
 - `client-angular` (pushed, TFS) : fix/hpf-task-647-pieces-jointes-lister-les-fichiers — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- Repos touchés : api-mail, client-mobile, client-angular (les deux clients : parcours e2e seulement, aucun code d'écran)
+- DTOs, interop, SDK : aucun changement. `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular)
+- Commits :
+  - api-mail : 7964c04a (correctif, tests, fiches), 7e0cb7bb (E2E-ATTACH-004), ea92b648 (passe qualité), 3fe5d07d (outil e2e)
+  - client-mobile : ba7914b ; client-angular : e7cdaa6d, 51fd593a (passe qualité)
+- **Correctif** : `MedicalSourceParts.VisibleAttachments` liste les pièces jointes, puis tout fichier placé dans le corps
+  (`MessageBodyFiles`). Le téléchargement (`ImapService.FindAttachmentPartAsync`) lit **la même liste** : le rang d'une homonyme y
+  désigne la même pièce. Les fichiers du corps viennent après les pièces jointes : un message déjà enregistré garde ses rangs.
+- **Preuves rouges**
+  - Intégration (`FilesInMessageBodyEndToEndTests`, 9 cas, vraie pile HTTP, PostgreSQL et IMAP) sur le code d'avant : **8 rouges**, chacun
+    sur son assertion de liste ; le 9e, la liste d'un message médical, est un contrôle qui devait rester vert. Après le correctif : verts.
+  - **E2E-ATTACH-004** vu rouge sur **les deux clients**, `VisibleAttachments` réduit à `summary.Attachments` : « le PDF placé dans le
+    corps est listé », attendu 1, reçu 0. Restauré, recompilé : vert sur les deux, avec E2E-ATTACH-003.
+- **Décisions à relire par l'humain (reprises dans la PR)**
+  1. Les logos de signature des confrères apparaissent dans les pièces jointes (application de la décision R1).
+  2. Un PDF placé dans le corps à côté d'un `.hpm` est listé, même s'il est aussi rattaché au document : comme un PDF joint aujourd'hui.
+     Le masquer ferait disparaître un compte rendu quand le HPRIM est illisible.
+  3. Les parties techniques (sceau de signature, accusé lisible par machine, attributs Apple) ne sont pas listées, sauf si
+     l'expéditeur les a marquées « pièce jointe ».
+  4. Un message joint ou un fichier sans nom est listé mais ne s'ouvre pas encore, et un transfert le refuse tant qu'il n'est pas retiré :
+     task-652. Une archive `IHE_XDM.ZIP` placée dans le corps est listée, toujours pas analysée (règle 5).
+- Passe qualité (/simplify) :
+  - Appliqué : api-mail (identifiant de partie en un seul endroit, boucle remplacée, commentaire de classe périmé), client-angular (`removeQuietly`)
+  - Sans changement : client-mobile
+  - Écarté : analyser une archive XDM placée dans le corps et désigner une pièce par sa partie MIME (hors périmètre) ; factorisation
+    d'aides de test déjà dupliquées ailleurs
+- frontend-design : sans objet (aucun gabarit, style ni libellé touché)
+- Aide : fiche mise à jour (pieces-jointes, erreurs-et-securite, message-lire) ; `aide.py check` : aucune fiche périmée
+- Serena : utilisé (1 recherche, appelants de `VisibleAttachments`)
+- Trou du filet : ligne ajoutée dans `conventions/e2e.md`
+- Build et suites complètes : api-mail 10 155 tests verts (20 ignorés), dont 1 994 d'intégration ; client-mobile 2 704 ; client-angular build et suite verts
+- Vert marqué : api-mail, client-mobile, client-angular (`Tools/green/green.py`)
+- Étape suivante : /review task-647 --code
+
+### Reprise 1 après /review
+
+- **B1** (dc082953) : le texte affiché est toujours exclu, même nommé et quand un autre texte ne l'est pas. `TheDisplayedText_IsNotAFile_…` (2 cas)
+  et le test d'intégration `TheDisplayedText_IsNeverListed_EvenNamed` vus rouges avant (« message.txt » listé), verts après.
+- **S3** (dc082953) : `APdfPlacedInTheBody_BesideAnHprim_IsListedOnce_…`, avant et après analyse, octets relus. Mutation (retour aux seuls `.hpm`) : rouge.
+- **Contrôle médical** : mutation (dédoublonnage retiré) : `AMedicalMessage_KeepsTheSameList_…` rouge, l'archive listée deux fois.
+- **S5** (941a5da8) : plus aucun nom de pièce dans les journaux du téléchargement. `DownloadAttachment_NeverLogsTheFileName` vu rouge avant.
+- **S6, S7** (dc082953) : fiches nuancées ; exception du transfert écrite dans `message-lire.md`.
+- Relecture du correctif : `MessageTexts` n'a qu'un appelant ; un `.hpm` reste listé par sa propre condition ; aucun autre code ne lit ces messages de journal.
+- Serena : utilisé à la revue ; aucune nouvelle recherche.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`. Serena : utilisé (5 recherches). Contrats : aucun impact (api-mcp, client-mobile, client-angular).
+Aide : fiche mise à jour (pieces-jointes, erreurs-et-securite, message-lire).
+
+Règle 1b : chaque comportement a son test d'intégration sur la vraie pile, vu rouge (`FilesInMessageBodyEndToEndTests`), sauf les formes
+B1 et S3 ci-dessous. Parcours couvert par E2E-ATTACH-004, vu rouge sur les deux clients.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : le texte affiché, quand il porte un nom, est listé comme un fichier dès qu'un autre texte du message n'en porte pas
+  (`MessageBodyFiles.MessageTexts`). Toujours exclure la partie affichée ; tests unitaires et d'intégration vus rouges.
+- **S3** : aucun test d'intégration pour un PDF placé dans le corps à côté d'un `.hpm` (décision 2), avant et après analyse.
+- **Contrôle médical** : prouver par mutation le test de la liste d'un message médical.
+- **S5** : le nom de la pièce téléchargée est écrit dans les journaux (`MailController`), contraire à la DoD.
+- **S6, S7** : fiches d'aide trop absolues sur les images du texte ; exception du transfert absente de `message-lire.md`.
+
+#### Arbitrage humain
+- **S4** : une image sans nom dans le texte est désormais listée, et fait refuser un transfert qui partait avant (sans elle). Recommandation :
+  merger task-652 juste après.
+- **Décision 2** : un PDF placé dans le corps à côté d'un `.hpm` ajoute une ligne à la liste. Recommandation : accepter.
+- **S1** : un avis de non-distribution peut montrer le message d'origine comme une pièce sans nom. Recommandation : accepter, task-652 l'ouvrira.
+- **S2** (défaut antérieur) : un texte placé après un fichier n'est pas affiché. Recommandation : nouvelle task.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`. Serena : utilisé (2 recherches). B1, S3, S6, S7 et contrôle médical : corrigés et prouvés ; rien de cassé par la reprise.
+
+#### À corriger par la reprise
+- **B2 (bloquant)** : le nom de la pièce atteint encore les journaux, par l'opération du verrou IMAP (`ImapService`, avertissement dès 5 s) et par
+  l'adresse de la requête (`RequestLoggingMiddleware`, `SensitiveRequestDataSanitizer`). Test sur la vraie pile, vu rouge sur les deux chemins.
+- **S8** : le Develop log l'affirmait déjà réglé.
+
+#### Arbitrage humain
+Inchangé (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-647 --sync` — ne pas éditer à la main)*
@@ -124,4 +209,6 @@ pour les messages reçus après lui. Ni migration, ni relecture de la boîte, ni
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 8 min 50 s | 4 (2 min 31 s) | 11 (1 h 04 min) | — | api-mail 2B/9T, client-mobile 1B/1T, client-angular 1B/1T, reprise 1, suite complète rejouée pendant la revue |
+| /review-code | changes | 4 min 29 s | — | — | — | reprise 2 |
+| **Total cycle** | | **13 min 54 s** | **4 (2 min 31 s)** | **11 (1 h 04 min)** | **0 (0.0 s)** | |

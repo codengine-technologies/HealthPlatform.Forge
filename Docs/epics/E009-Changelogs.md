@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-29 (v1.131)
+> **Dernière mise à jour** : 2027-01-01 (v1.132)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,18 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.132 — Deux échanges sans lien ne sont plus réunis dans la même conversation — task-646
+
+- PR (`awaiting-human-merge`) : [api-mail #476](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476) (`5e23115c`). Aucun contrat modifié, aucun paquet, aucune migration, aucun écran.
+- **Origine** : épreuve « fils de conversation » du 2026-12-31, constats E1 à E4.
+- **Défaut** : l'appartenance à un fil se décidait par `References.Contains(id)`. « 12@labo » est contenu dans « 112@labo » : les deux fils se mélangeaient à l'ouverture, dans les comptes des listes, dans le marquage lu et dans les destinataires de la réponse.
+- **Correctif** : `MailThreadLinks` (domaine) compare des identifiants entiers, avec ou sans chevrons, sur une ou plusieurs lignes. `ThreadMessageIds.CollectAsync`, `MailRepository` et `OnlineMailDataProvider` la lisent ; les deux copies privées de `RootOf` sont retirées. La recherche par morceau reste un premier tri SQL, jugé ensuite en mémoire. Nombre de requêtes par page inchangé.
+- **Preuves** : 7 cas d'intégration HTTP (`ConversationEndToEndTests`) et 4 cas de convergence des deux listes (`ThreadCountConvergenceTests`). 10 sur 11 rouges avant le correctif ; le onzième, la réponse à l'échange « 112 », était déjà juste, la contamination n'allant que dans un sens. Les 5 graines de l'épreuve passent d'un écart à zéro.
+- **Tests** : api-mail, 8 162 unitaires et 1 996 d'intégration réussis (20 ignorés). E2E : socle vert sur les deux clients, parité verte.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 99 %, 0 issue nouvelle. Mutation 50 % sur les seuls tests unitaires (`MailThreadLinks` 100 %) : les requêtes sont surtout exercées par les tests d'intégration, non joués par la mesure. Revue approuvée sans reprise.
+- **Conventions** : `identifiant-compare-entier` (`conventions/csharp.md`).
+- **Reste ouvert** : constats E5 à E8 de la même épreuve (task-653) ; les réponses déjà parties et les messages déjà marqués lus ne sont pas réparés.
 
 ### v1.131 — La notification « biologie anormale » est vraiment envoyée — task-635
 
@@ -2248,6 +2260,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 |------|------------------|-----------------|
 | task-635 | La notification « biologie anormale » est envoyée, un seul avis par message et par personne, sans patient ni valeur ; réglages affichés tels qu'ils s'appliquent. [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003). | Aucune règle clôturée |
 | task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
+| task-646 | Deux échanges sans lien ne sont plus réunis : un fil se reconnaît par un identifiant entier, à l'ouverture, à la réponse et dans les deux listes. [api-mail #476](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476). | Aucune règle clôturée |
 | task-614 | Tests permanents du rattachement : adresse de la fiche, compteur « à intégrer » du message d'origine, clé d'INS. Aucun code de production. [api-mail #451](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451). | Aucune règle clôturée |
 | task-613 | Fiche ouverte par un message : nom entier, comptes rendus suivants rangés, identité fixée par le premier document accordé. [api-mail #450](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450). | Aucune règle clôturée |
 | task-612 | Prénom comparé au rangement automatique ; « Changer de patient » et « Détacher » pour tout document rattaché, avec une correction qui tient. [api-mail #449](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/449). | Aucune règle clôturée |
