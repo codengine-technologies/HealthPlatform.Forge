@@ -187,6 +187,29 @@ Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention
 - S4 — `MailRepository.cs:2340`, `OnlineMailDataProvider.cs:168` : un `References` sans aucun identifiant (`<>`) isole le message. Antérieur à la
   task, et l'ingestion ne produit pas cette valeur.
 
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, 0 finding, couverture 99 % (0 ligne non couverte, 1 condition). Aucun correctif, 0 itération.
+- Phase 2 (dette ancienne) : non jouée (facultative) ; les compteurs du projet ne bougent pas.
+- Build Release vert, 9 rapports OpenCover importés.
+- **1 test rouge sous couverture** : `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed`, un test de budget de temps
+  sans lien avec la task, que l'instrumentation ralentit (déjà connu sur forge-1). Il est vert sans couverture, sur ce même code (`5e23115c`,
+  suite complète de `/develop`). Le marqueur vert reste celui de `/develop`.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline (2026-12-31) | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | ERROR (task-640) | OK | ↑ |
+| New coverage | 100 % | 99 % | −1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 11 | 11 | 0 |
+| Coverage (projet) | 97,5 % | 97,6 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-646 --sync` — ne pas éditer à la main)*
@@ -196,4 +219,5 @@ Tests d'intégration sur la vraie pile (HTTP, PostgreSQL, Dovecot), sauf mention
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 39 min 34 s | 8 (4 min 14 s) | 27 (1 h 03 min) | — | api-mail 8B/27T |
 | /review-code | ok | 3 min 07 s | — | — | — | — |
-| **Total cycle** | | **43 min 17 s** | **8 (4 min 14 s)** | **27 (1 h 03 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 23 min 19 s | 1 (1 min 55 s) | 1 (18 min 47 s) | 2 (1 min 31 s) | api-mail 1B/1T |
+| **Total cycle** | | **1 h 06 min** | **9 (6 min 10 s)** | **28 (1 h 22 min)** | **2 (1 min 31 s)** | |
