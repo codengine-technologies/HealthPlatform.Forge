@@ -479,3 +479,17 @@ Autres commandes mesurées : lint ×2 (59 s)
 ## Lint mobile log
 
 - `npm run lint` : « All files pass linting » (0 erreur, 0 avertissement) → rien à corriger, code inchangé (`92bf3a7`)
+
+## Merged
+
+2027-01-02, `/merge task-648 --i-tested` (humain).
+
+| Dépôt | PR | Squash | CI après merge |
+|---|---|---|---|
+| dtos-mss | #89 | `32e9bfd6` | [verte](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/53311006601) |
+| api-mail | #478 | `f1b3279f` | [verte](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53311026124) (compilation seule) |
+| client-mobile | #179 | `86595f1b` | [verte](https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/53311047946) |
+| client-angular | 13199 | `9fe2542c` | non suivie (Azure DevOps) |
+
+Arbitrages A1 et A2 : mergés tels quels, donc comportement livré = recommandation de la forge (garder).
+Nuit e2e du 2027-01-02 : verte. Branches supprimées, distantes et locales. Aucune branche staging.
