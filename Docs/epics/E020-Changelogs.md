@@ -2,11 +2,34 @@
 
 > **Audience** : équipes techniques, backlog, dette.
 > Vue produit : [E020-boite-partagee-une-base-par-boite-tout.md](E020-boite-partagee-une-base-par-boite-tout.md).
-> **Dernière mise à jour** : 2026-12-21 (v1.13)
+> **Dernière mise à jour** : 2027-01-02 (v1.14)
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v1.14 — Corbeille : un délégataire ne détruit aucun message, le journal dit l'échec — task-649
+
+- **Task** : task-649, statut `done`. PRs `api-mail` #481, `client-mobile` #180, `client-angular` 13215 (Azure DevOps), label
+  `awaiting-human-merge`, à merger ensemble, api-mail en premier. Aucun DTO changé, aucun impact de contrat.
+- **Origine** : épreuve « actions groupées » du 2026-12-31, constats E1 et E2.
+- **Livré** :
+  - api-mail : `FolderActionPolicy.MayDestroy`, règle unique partagée avec « Vider la Corbeille » ; `CheckDeletion` dans `ImapService`
+    avant d'ouvrir le dossier (403 `ProblemDetails`, une trace d'échec par message) ; `BulkMailActionService` garde le résultat des
+    autres dossiers ; `PendingActionService` retire de la file une suppression refusée, et elle seule ;
+  - trace d'échec pour un message absent du dossier au moment d'agir (mise à la Corbeille et suppression définitive) ;
+  - mobile et weda2 : action absente en sélection, sur la ligne et dans le message ouvert, motif affiché, messages gardés sur un 403.
+    weda2 : message juste quand une suppression de plusieurs messages échoue en partie.
+- **Tests** : `FolderOperationsEndToEndTests.TrashDestruction` (15 cas, vraie pile et Dovecot, vus rouges), specs `permanent-deletion` des
+  deux clients. api-mail 8 194 unitaires et 2 025 intégration, mobile 2 724.
+- **Scénario** : **E2E-SHARED-006** v1 (mobile et angular requis), vert sur les deux clients avec le socle.
+- **Qualité** : Quality Gate OK, new coverage 99,1 %, 0 constat nouveau, couverture projet 97,6 %. Mutation 88,0 %, 4 survivants sur
+  lignes modifiées.
+- **Reprises** : 2 (preuve d'intégration manquante, fiches d'aide inexactes).
+- **Limites** : brouillon effacé sans Corbeille, aussi par un délégataire ; weda2 supprime sans confirmation dans la Corbeille ; mobile,
+  suppression depuis la recherche d'un message déjà à la Corbeille sans confirmation « irréversible ».
+- **Prévention** : `conventions/csharp.md` (`droit-destructeur-a-chaque-porte`), `conventions/angular.md`
+  (`regle-css-inseree-relue-dans-son-voisinage`), `conventions/aide.md` (`droit-restreint-dans-toutes-les-fiches`).
 
 ### v1.13 — « Pour le compte de » dans la conversation et dans l'aperçu (ECO.1.2.10) — task-495
 
@@ -540,6 +563,7 @@
 | Confirmation du rattachement | `Client/Mobile/src/app/mailbox/shared/attach-confirmation.component.*`, `Client/Angular/front/libs/mss/src/ui/attach-confirmation/` | Lue sur la boîte rattachée (task-409) |
 | Sender du délégataire | `Api/Mail/src/Application/Services/Mailboxes/OnBehalfSender.cs` | Règles ECO.1.2.9, adresse `no-reply-…` (task-407) |
 | Mention « pour le compte de » | `mail-detail.component.*` (mobile et weda2) | `mail-on-behalf-of` (task-407) |
+| Droit de détruire un message | `Api/Mail/src/Application/Services/Implementation/FolderActionPolicy.cs` ; `permanent-deletion.util.ts` (weda2) | Titulaire et membres seuls (task-649) |
 
 ---
 
@@ -569,3 +593,4 @@
 | task-418 | archivée (2026-10-30, code-only weda2) | Modèles de message : `{{SenderRPPS}}` est le RPPS de la personne qui écrit | RG-E020-06, RG-E020-08 |
 | task-416 | archivée (mergée le 2026-10-30) | Le nom PSC du délégataire est lu sur la bonne route du proxy : l'envoi pour le compte de la boîte fonctionne | RG-E020-06, RG-E020-08 |
 | task-495 | archivée (dtos-mss #74, api-mail #381, mobile #135, weda2 sur TFS) | « Pour le compte de » dans la conversation et dans l'aperçu (ECO.1.2.10, guide ANS v1.0) | RG-E020-08 |
+| task-649 | done (api-mail #481, mobile #180, weda2 13215) | Corbeille : aucun message détruit par un délégataire ; trace d'échec pour un message déjà parti | RG-E020-09, RG-E020-06 |

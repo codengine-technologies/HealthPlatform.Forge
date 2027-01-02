@@ -78,7 +78,7 @@ identifiants en constante **avant** de dupliquer. Vaut pour tout secret de banc
 
 ## CA1861 — pas de tableau littéral en argument d'appel
 
-**Occurrences : 12** (task-634, `/sonar` — `Assert.Equal(new[] { … }, x)` dans un test unitaire : seconde analyse complète, 16 min ; task-474 — `/sonar`, ×1 : `new { uids = new[] { 1 }, … }`, un tableau constant dans un objet anonyme posté par `PutAsJsonAsync` d'un test d'intégration ; forme hors du contrôle mécanique §Q 2b, qui ne cherche que `SequenceEqual`/`SetEquals` et `TheoryData` : hissé en `static readonly int[]` ; task-462 — `/sonar`, ×1 : `Recipients.SetEquals(new[] { "moreau@…" })` dans un `Arg.Is`, même forme, mais `SetEquals` échappait au contrôle mécanique, qui ne cherchait que `SequenceEqual` : contrôle élargi dans `agents/develop.md` §Q 2b ; task-454 — `/sonar`, ×4, la forme exacte de task-449 et task-459 : `ids.SequenceEqual(new[] { "<m7@e2e>" })` et `uids.SequenceEqual(new[] { 7u })` dans des `Arg.Is` NSubstitute de `MailHandlingServiceTests`. Le contrôle mécanique de `agents/develop.md` §Q 2b (`SequenceEqual\(new( ?\w*)?\[\]`) les aurait tous trouvés : il n'a pas été joué. **Récidive sur la lecture, pas sur la règle** — hissés en `static readonly string[]` / `uint[]` ; task-459 — `ids.SequenceEqual(new[] { "repondu@…", "autre@…" })` dans un `Arg.Is` NSubstitute, la forme exacte de task-449, attrapée par `/sonar` : contrôle mécanique ajouté à `agents/develop.md` §Q 2b ; task-449 — `new[] { "bern", "cath" }` dans un `Arg.Is(… SequenceEqual(…))` d'un test NSubstitute : un prédicat d'argument est appelé à chaque appel, la consigne vaut aussi là ; task-422 — `new[] { "Urgent", "Important", "Très urgent" }` attendu d'un `Assert.Contains` dans `FakeOpenAiTests`, test du faux fournisseur d'IA du banc écrit hors chaîne, donc sans lecture de ce fichier : hissé en `static readonly string[]` ; task-389 — `new[] { … }` et `[ … ]` passés à `Concat` dans un générateur d'exemples de test (`HprimSamples.Html`) : la consigne vaut aussi pour les données de test, deux champs `static readonly` ; task-203, task-273 — récidive sur code frais : tableaux
+**Occurrences : 13** (task-650, `/sonar`, ×2 : `Assert.Contains(valeur, new[] { 1, 2 })` dans un test de course, seconde analyse complète ; écrire `Assert.InRange` ou `Assert.Matches` ; task-634, `/sonar` — `Assert.Equal(new[] { … }, x)` dans un test unitaire : seconde analyse complète, 16 min ; task-474 — `/sonar`, ×1 : `new { uids = new[] { 1 }, … }`, un tableau constant dans un objet anonyme posté par `PutAsJsonAsync` d'un test d'intégration ; forme hors du contrôle mécanique §Q 2b, qui ne cherche que `SequenceEqual`/`SetEquals` et `TheoryData` : hissé en `static readonly int[]` ; task-462 — `/sonar`, ×1 : `Recipients.SetEquals(new[] { "moreau@…" })` dans un `Arg.Is`, même forme, mais `SetEquals` échappait au contrôle mécanique, qui ne cherchait que `SequenceEqual` : contrôle élargi dans `agents/develop.md` §Q 2b ; task-454 — `/sonar`, ×4, la forme exacte de task-449 et task-459 : `ids.SequenceEqual(new[] { "<m7@e2e>" })` et `uids.SequenceEqual(new[] { 7u })` dans des `Arg.Is` NSubstitute de `MailHandlingServiceTests`. Le contrôle mécanique de `agents/develop.md` §Q 2b (`SequenceEqual\(new( ?\w*)?\[\]`) les aurait tous trouvés : il n'a pas été joué. **Récidive sur la lecture, pas sur la règle** — hissés en `static readonly string[]` / `uint[]` ; task-459 — `ids.SequenceEqual(new[] { "repondu@…", "autre@…" })` dans un `Arg.Is` NSubstitute, la forme exacte de task-449, attrapée par `/sonar` : contrôle mécanique ajouté à `agents/develop.md` §Q 2b ; task-449 — `new[] { "bern", "cath" }` dans un `Arg.Is(… SequenceEqual(…))` d'un test NSubstitute : un prédicat d'argument est appelé à chaque appel, la consigne vaut aussi là ; task-422 — `new[] { "Urgent", "Important", "Très urgent" }` attendu d'un `Assert.Contains` dans `FakeOpenAiTests`, test du faux fournisseur d'IA du banc écrit hors chaîne, donc sans lecture de ce fichier : hissé en `static readonly string[]` ; task-389 — `new[] { … }` et `[ … ]` passés à `Concat` dans un générateur d'exemples de test (`HprimSamples.Html`) : la consigne vaut aussi pour les données de test, deux champs `static readonly` ; task-203, task-273 — récidive sur code frais : tableaux
 attendus d'un `Assert.Equal` dans un test de sollicitations ; la consigne vaut
 aussi pour les attendus de test ; task-334 — `l.SequenceEqual(new[] { 2u })` dans un
 `Arg.Is` NSubstitute, réécrit en `l.Count == 1 && l[0] == 2u` ; task-385 — `new float[] { 0.1f, 0.2f }` passé à `new Embedding<float>(…)` dans un faux
@@ -4494,7 +4494,7 @@ fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 
 
 ## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
 
-**Occurrences : 2** (task-597, BugHunter BH-7f5ac197bd80231b ; task-621, BugHunter BH-482dbfd0981eca3b)
+**Occurrences : 3** (task-597, BugHunter BH-7f5ac197bd80231b ; task-621, BugHunter BH-482dbfd0981eca3b ; task-649, la suppression)
 
 `ImapFolderService.BulkMoveEmailsAsync` traçait en succès **chaque UID demandé**, et `PrepareMoveGestureAsync` rangeait
 chaque message relevé avant le MOVE, sans lire la correspondance `COPYUID` que Dovecot rendait. Un message rangé
@@ -4506,6 +4506,9 @@ rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
 **Récidive task-621** : la mise à la Corbeille depuis la recherche passe par le même bilan (`BulkMailActionService`), et
 task-597 l'avait laissée. `ImapService.DeleteEmailsAsync` cherchait pourtant les UID sur le serveur et mettait les absents
 de côté, mais rendait `Result<int>` = nombre demandé : le verdict existait et se perdait dans le type de retour.
+
+**Récidive task-649** : les routes de suppression connaissaient l'absent (`AlreadyGoneUids`) et le traçaient quand même « supprimé,
+succès ». La suppression définitive d'un seul message ne cherchait rien : `STORE` sur un UID absent réussit sans rien dire.
 
 **Consigne** :
 - Une commande IMAP qui agit sur un ensemble d'UID (MOVE, COPY, STORE, EXPUNGE) rend **son** verdict : avec UIDPLUS,
@@ -4523,7 +4526,8 @@ de côté, mais rendait `Result<int>` = nombre demandé : le verdict existait et
   (`DeleteOutcome.AlreadyGoneUids`, `MoveOutcome.NotMovedUids`).
 - Corriger un geste d'un bilan groupé oblige à lire **tous** les gestes du même `switch` : chacun doit pouvoir nommer ses
   absents, ou dire pourquoi il n'en a pas.
-- Une route idempotente (`DELETE …/emails/bulk`) garde l'absent en succès ; seul le bilan montré à la personne le nomme.
+- Une route idempotente (`DELETE …/emails/bulk`) garde l'absent en succès ; le bilan montré à la personne le nomme, et **sa trace
+  d'audit est un échec** : la personne n'a pas supprimé ce message.
 
 **Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
 move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
@@ -4922,6 +4926,10 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 - L'identifiant s'écrit avec ou sans chevrons, et la liste peut contenir des retours à la ligne : tester aussi qu'un vrai fil reste entier.
 
 **Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.
+
+
+
+---
 
 ## json-stocke-illisible — une ligne JSON illisible ne bloque ni la lecture ni l'enregistrement
 
