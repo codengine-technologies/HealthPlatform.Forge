@@ -1,6 +1,7 @@
 # task-653 — Accusés et brouillons ne comptent plus dans la ligne d'un échange
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-5
 **Dependencies**: task-646
 **Type**: fix
 **Catégorie**: BUGFIX
