@@ -218,6 +218,10 @@ Une analyse, aucun correctif nécessaire (commit analysé `f4c9337c`). La task n
   infrastructure 801, api 1604, intégration 2031 verts (19 ignorés). Aucun rouge.
 - Dette ancienne (11 bugs, 4 vulnérabilités, 9 smells) non traitée : hors du périmètre de cette task de tests.
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-654 --sync` — ne pas éditer à la main)*
@@ -228,6 +232,7 @@ Une analyse, aucun correctif nécessaire (commit analysé `f4c9337c`). La task n
 | /develop | ok | 31 min 41 s | 4 (2 min 19 s) | 3 (18 min 32 s) | — | api-mail 4B/3T |
 | /review-code | ok | 2 min 47 s | — | — | — | — |
 | /sonar | ok | 22 min 58 s | 1 (1 min 50 s) | 1 (18 min 13 s) | 2 (1 min 34 s) | 1 itération(s), api-mail 1B/1T |
-| **Total cycle** | | **58 min 10 s** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
+| /mutation | skipped | 4.8 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production d'api-mail modifié |
+| **Total cycle** | | **58 min 15 s** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
 
 Autres commandes mesurées : restore ×1 (5.2 s)
