@@ -4969,3 +4969,26 @@ séquence **vide**, sans exception. Le repli de la dictée, écrit dans un `catc
   échec, pas seulement l'exception.
 
 **Preuve** : `DictationCorrectionSwitchIntegrationTests`, `NewMailComponentDictationFallbackTests` (vrai `AiService`, réponse 404).
+
+---
+
+## cache-prouve-par-le-vrai-cache — un comportement qui dépend du cache se prouve avec le vrai cache
+
+**Occurrences : 1** (task-655, épreuve « réglages » du 2026-12-31 : quatre défauts sur huit non vus pour cette seule raison)
+
+Le banc d'intégration remplace `IResilientCacheService` par un substitut qui ne retient rien. Une valeur périmée après un
+changement, ou servie à une autre personne parce que la clé ne la nomme pas, n'y paraît **jamais** : le test reste vert, le défaut
+passe. Un accès retiré à l'assistant restait ainsi ouvert 30 s sans qu'aucune suite le voie.
+
+**Consigne** :
+- Un test qui affirme « relu aussitôt », « retiré tout de suite » ou « chacun le sien » sur une donnée mise en cache prend le cache de
+  production : `fixture.CreateRealCache()`, puis `UseCaseHttpHost.UseRealCache(services, cache)`. Deux serveurs du même test reçoivent
+  la **même** instance. Ne pas recopier ce montage.
+- `UseRealCache` couvre les dépôts que l'hôte compose et celui des réglages. Un service pris à la fixture (messages, patients,
+  dossiers) garde le substitut : brancher sa clé (`KeepFolderListInCache`, `UseTheRealPatientCache`).
+- Affirmer la prémisse : la lecture vient bien du cache (`AssertServedByTheCacheAsync`, qui lit `TotalHits`). Sinon, « cache compris »
+  est un vert qui ment.
+- Deux mutants à voir rouges : l'effacement retiré après l'écriture, et la clé vidée de son propriétaire.
+
+**Preuve** : `FolderOperationsEndToEndTests.SettingsIsolation.cs`, rouge sur ces deux mutants pour le niveau de l'assistant et pour
+l'identité d'expéditeur.
