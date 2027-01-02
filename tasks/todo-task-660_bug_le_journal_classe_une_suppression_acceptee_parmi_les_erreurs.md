@@ -1,0 +1,262 @@
+# task-660 — [BUG] Le journal classe une suppression acceptée parmi les erreurs
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-f96e2faaec8aa68c (P2)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Sur le web, vous acceptez le retrait d’un document dans la boîte partagée du cabinet.
+
+### Le problème
+
+Malgré la confirmation, le journal pourrait indiquer un échec.
+
+### Le risque pour vous
+
+Vous pourriez croire que votre choix reste à faire.
+
+### Le comportement attendu
+
+Votre nom et un succès devraient figurer au journal. Le retrait masque le document sans l’effacer.
+
+### Comment vérifier la correction
+
+1. Avec l’équipe de test, préparez une boîte fictive où vous êtes membre.
+2. En réception, lisez la réponse fictive du correspondant. Vérifiez qu’il demande explicitement le retrait.
+3. Ouvrez le message original, choisissez « Accepter » et notez l’heure de « Suppression validée ».
+4. Dans « Journal d’audit », réglez la période de l’essai, choisissez « Tous » sous « Statut » puis « Rechercher ».
+5. Vérifiez l’unique ligne « Suppression acceptée » à cette heure, votre nom dans « Qui » et le statut « Succès ».
+6. Activez « ✗ Erreurs » et vérifiez que cette ligne disparaît.
+
+### Niveau de preuve
+
+L’enregistrement simulé a produit une seule trace au nom du membre, marquée en échec. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-f96e2faaec8aa68c).
+
+## Titre
+[BUG] Le journal classe une suppression acceptée parmi les erreurs
+
+## Sévérité
+MINOR — Fréquence : occasionnel — l’expéditeur demande le retrait d’un document déjà reçu. MailRepository.DetectSuppressionRequestAsync (src/Infrastructure/Repositories/MailDb/MailRepository.cs:5128-5179) signale sur l’original une réponse sans document remplissant les conditions prévues. Le médecin peut alors accepter ce retrait. Aucune panne ni simultanéité nécessaire.
+Écran : d’après le code Angular, MailDetailComponent pourrait afficher « Suppression validée » (mail-detail.component.html:651-677), tandis que la ligne « Suppression acceptée » porterait la croix « Erreur » dans AuditListComponent (audit-list.component.html:55-70, audit.model.ts:157). Affichage non exécuté.
+Démontré en mémoire avec enregistrement simulé — réponse 204, une trace d’échec au nom du membre pour le document attendu. Risque — le médecin pourrait douter de la prise en compte de son choix. Aucune perte de document démontrée.
+
+## Fonctionnalité concernée
+Journal d’audit des décisions de suppression de documents dans une boîte partagée (api-mail)
+
+## Description du problème
+Dans une boîte où il est membre, le médecin choisit « Accepter » sur le message d’origine portant une « Demande de suppression ». L’enregistrement est confirmé.
+
+L’API répond 204 et émet une seule trace d’acceptation avec le statut d’échec.
+
+## Impact utilisateur et métier
+Fréquence : occasionnel — l’expéditeur demande le retrait d’un document déjà reçu. MailRepository.DetectSuppressionRequestAsync (src/Infrastructure/Repositories/MailDb/MailRepository.cs:5128-5179) signale sur l’original une réponse sans document remplissant les conditions prévues. Le médecin peut alors accepter ce retrait. Aucune panne ni simultanéité nécessaire.
+Écran : d’après le code Angular, MailDetailComponent pourrait afficher « Suppression validée » (mail-detail.component.html:651-677), tandis que la ligne « Suppression acceptée » porterait la croix « Erreur » dans AuditListComponent (audit-list.component.html:55-70, audit.model.ts:157). Affichage non exécuté.
+Démontré en mémoire avec enregistrement simulé — réponse 204, une trace d’échec au nom du membre pour le document attendu. Risque — le médecin pourrait douter de la prise en compte de son choix. Aucune perte de document démontrée.
+
+## Prérequis de reproduction
+Sur le web, avec l’équipe de test, ouvrir comme « Membre » une boîte de structure fictive rattachée depuis « Mes boîtes », avec journal d’audit actif. Préparer en boîte de réception un message original contenant un seul document fictif, puis une réponse du même correspondant professionnel, sans document joint, reliée à l’original par In-Reply-To. Son texte demande explicitement le retrait de ce document. Sur l’original, la demande doit être en attente, sans décision antérieure.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans « Messagerie », ouvrir la réponse en boîte de réception. La lire et vérifier que le correspondant demande explicitement le retrait du document concerné. Sans demande claire, ne pas accepter.
+2. Ouvrir ensuite le message original marqué « SUPPRESSION DEMANDÉE ». Choisir « Accepter » une seule fois et noter l’heure de la confirmation « Suppression validée ».
+3. Dans « Journal d’audit » de la même boîte, régler « Période » pour inclure l’heure de l’essai, « Action » sur « Toutes » et « Statut » sur « Tous ». Laisser les autres filtres vides et « ✗ Erreurs » désactivé. Cliquer sur « Rechercher ».
+4. À l’heure relevée, retrouver une seule ligne « Suppression acceptée ». Vérifier le nom et le rôle du membre dans « Qui » et relever le statut, « Succès » ou « Erreur ». Si la ligne manque, ne pas conclure sur son classement.
+5. Conserver la période et activer « ✗ Erreurs ». Vérifier si cette même ligne reste visible.
+
+## Résultat observé
+L’API répond 204 et émet une seule trace d’acceptation avec le statut d’échec.
+
+## Résultat attendu
+Le journal indique une seule acceptation réussie au nom du membre. Elle disparaît de la liste quand « Erreurs » est activé. Accepter masque le document dans la vue patient et le conserve pour le suivi.
+
+## Critères d'acceptation
+Pour une réponse 204, une seule trace MailSuppressionAccept avec Success=true, le document visé, la boîte et le membre attendus. Pour un document absent, réponse 404 et aucune trace de réussite.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces dans tests/mss.mail.api.tests/BugHunterTraceSuppressionAccepteeTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterTraceSuppressionAccepteeTests.cs b/tests/mss.mail.api.tests/BugHunterTraceSuppressionAccepteeTests.cs
+new file mode 100644
+index 00000000..33b39869
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterTraceSuppressionAccepteeTests.cs
+@@ -0,0 +1,101 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Threading.Channels;
++using Asp.Versioning;
++using HealthPlatform.Dtos.Mss;
++using HealthPlatform.Host.Sdk.Services;
++using Microsoft.AspNetCore.Builder;
++using Microsoft.AspNetCore.Hosting;
++using Microsoft.AspNetCore.TestHost;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Hosting;
++using mss.mail.api.Controllers.V1;
++using mss.mail.api.ErrorHandling;
++using mss.mail.api.Helpers;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.Domain.Entities.TenantDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests;
++
++public sealed class BugHunterTraceSuppressionAccepteeTests
++{
++    [Fact]
++    public async Task UneSuppressionAccepteeEstTraceeEnSucces()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var document = new Guid(1, 0, 0, new byte[8]);
++        var absent = new Guid(2, 0, 0, new byte[8]);
++        var contexte = new UserContextInfo
++        {
++            Email = "dr.exemple@exemple.test",
++            MailboxId = new Guid(3, 0, 0, new byte[8]),
++            TenantId = new Guid(4, 0, 0, new byte[8]),
++            MailboxRole = MailboxRole.Member,
++            AuthenticationSubject = nameof(BugHunterTraceSuppressionAccepteeTests),
++            PersonLastName = "Exemple",
++        };
++        var journal = Channel.CreateUnbounded<MssAuditTrace>();
++        var depot = Substitute.For<IPatientRepository>();
++        depot.RecordSuppressionDecisionAsync(absent, true).Returns(false);
++        depot.RecordSuppressionDecisionAsync(document, true).Returns(true);
++        depot.GetMailLocationByDocumentIdAsync(document).Returns(("INBOX", 1u));
++
++        using var hote = new HostBuilder().ConfigureWebHost(web => web
++            .UseTestServer()
++            .ConfigureServices(services =>
++            {
++                services.AddLogging();
++                services.AddRouting();
++                services.AddMssProblemDetails();
++                services.AddExceptionHandler<GlobalExceptionHandler>();
++                services.AddControllers().AddApplicationPart(typeof(MedicalDocumentsController).Assembly);
++                services.AddApiVersioning(o => o.ApiVersionReader = new UrlSegmentApiVersionReader()).AddMvc();
++                services.AddHttpContextAccessor();
++                services.AddSingleton(contexte);
++                services.AddSingleton(depot);
++                services.AddSingleton(journal);
++                services.AddSingleton(Substitute.For<IAuditSpillStore>());
++                services.AddSingleton(Substitute.For<IResilientCacheService>());
++                services.AddScoped<ModelStateLogger>();
++                services.AddScoped<IAuditService, AuditService>();
++                services.AddScoped<IPatientService, PatientService>();
++            })
++            .Configure(app =>
++            {
++                app.UseRouting();
++                app.UseExceptionHandler();
++                app.UseEndpoints(routes => routes.MapControllers());
++            })).Build();
++        await hote.StartAsync(ct);
++        using var client = hote.GetTestClient();
++        static string Route(Guid id) => $"/api/v1/medical-documents/{id}/suppression-decision";
++        var choix = new SuppressionDecisionRequestDto { Accept = true };
++
++        Assert.NotEqual(absent, document);
++        using var refus = await client.PostAsJsonAsync(Route(absent), choix, ct);
++        Assert.Equal(HttpStatusCode.NotFound, refus.StatusCode);
++        await depot.Received(1).RecordSuppressionDecisionAsync(absent, true);
++        while (journal.Reader.TryRead(out var rejet))
++        {
++            Assert.False(rejet.Success);
++        }
++
++        using var reponse = await client.PostAsJsonAsync(Route(document), choix, ct);
++        Assert.Equal(HttpStatusCode.NoContent, reponse.StatusCode);
++        await depot.Received(1).RecordSuppressionDecisionAsync(document, true);
++        Assert.True(journal.Reader.TryRead(out var trace));
++        Assert.NotNull(trace);
++        Assert.Equal(nameof(AuditActionType.MailSuppressionAccept), trace.ActionType);
++        Assert.Equal(document.ToString(), trace.DocumentId);
++        Assert.Equal(contexte.MailboxId, trace.MailboxId);
++        Assert.False(trace.IsSystemAct);
++        Assert.Equal(contexte.PersonLastName, trace.ActorLastName);
++        Assert.Equal(nameof(MailboxRole.Member), trace.ActorRole);
++        Assert.False(journal.Reader.TryPeek(out _));
++        Assert.True(trace.Success, "La suppression acceptée avec une réponse 204 doit être tracée en succès.");
++    }
++}
+
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces`
+
+Avant correction, deux échecs attendus et observés sur 643dc4dfa185b58c2282d1854649a989f1653a1f. Assertion relevée « La suppression acceptée avec une réponse 204 doit être tracée en succès. ».
+
+## Analyse technique
+Le point de départ MailboxAgingThresholdsRepository.GetAsync fournit les seuils à OverdueCutoffsProvider. MailboxWorkCountersService.GetAsync appelle BiologyAckRepository.PendingReportsAsync via GetPendingWorkAsync. ActiveMedicalDocuments.Received exclut les documents dont SuppressionAccepted est vrai. En remontant à la décision du membre, le POST de MedicalDocumentsController.SuppressionDecisionAsync appelle PatientService.RecordSuppressionDecisionAsync puis AuditService.Trace. Le test utilise TestServer, MVC, ces services réels et un canal en mémoire. Le contexte de membre est fourni, IPatientRepository, le cache et le tampon de secours sont simulés. Le test s’arrête au canal. La conservation du statut découle de la lecture de AuditBackgroundService.cs:415, PostgresAuditSink.cs:210 et PostgresAuditReader.cs:243-246,313. Le filtre Angular MssAuditComponent.requestFilter (mss-audit.component.ts:79-83) demande les échecs. Ni le rattachement, ni PostgreSQL, ni l’écran ne sont exécutés. L’auteur et le rôle sont corrects dans l’essai. L’écart concerne uniquement le résultat de l’acte.
+
+Contrat vérifié dans api-mail/src/Domain/Entities/MailDb/MssAuditTrace.cs:77-78 définit Success comme le résultat de l’acte. src/Api/Controllers/V1/MedicalDocumentsController.cs:230-263 confie la trace au service et renvoie 204 si la décision est enregistrée. src/Infrastructure/Repositories/MailDb/PatientRepository.cs:1279-1290 renvoie vrai après sauvegarde. dtos-mss/SuppressionDecisionRequestDto.cs:5-20 distingue le retrait de l’affichage et la conservation du document. Invariant — Quand l’enregistrement d’une acceptation réussit, la trace de cette décision doit indiquer un succès pour le bon document, la bonne boîte et la personne qui a agi.
+
+## Pistes de correction
+Comparer le résultat de l’enregistrement au statut de la trace émise, puis au statut relu dans le journal de la même boîte.
+
+## Recette après correction
+Après correction, la recherche avec « Statut » sur « Tous » doit montrer une seule ligne « Suppression acceptée » à l’heure de l’essai, au nom du membre, avec le statut « Succès ». Cette ligne doit disparaître sous « ✗ Erreurs ». Une liste vide dès la première recherche ne valide pas ce contrôle. En non-régression, sur un autre document fictif signalé, lire une simple réponse de remerciement puis choisir « Refuser » sur l’original. Refaire la recherche et vérifier que le refus enregistré est une décision distincte en succès. Conserver le contrôle du document absent avec réponse 404 et aucune trace de réussite.
+
+## Traçabilité
+Finding BH-f96e2faaec8aa68c, investigation cf2b8cbe073e47acbd8e45b55184c35d, unité 056d5afe58cb312602e79946fc281f3420431222aaa04dfdd121a4549e389f69, détection 2027-01-02.
+Versions {"api-mail": "643dc4dfa185b58c2282d1854649a989f1653a1f", "client-angular": "8691cb8e70d4194306d12123668d04bcb2edfdc6", "client-mobile": "3e83a07698b2807f7ba00dff07f0d183ea8edf09", "dtos-mss": "ec92661a4907d21e9f24ca3d9c73043ba55f9ef1"}. Diff et sorties des deux essais dans state/proofs/cf2b8cbe073e47acbd8e45b55184c35d.json, state/proofs/009087b938534c1398aeab44e07025f7.json, state/proofs/3902c4b24b194894ae170fe481c38890.json.
+
+## Objectif
+Le journal indique une seule acceptation réussie au nom du membre. Elle disparaît de la liste quand « Erreurs » est activé. Accepter masque le document dans la vue patient et le conserve pour le suivi.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter "FullyQualifiedName=mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces"
+
+Sur le web, avec l’équipe de test, ouvrir comme « Membre » une boîte de structure fictive rattachée depuis « Mes boîtes », avec journal d’audit actif. Préparer en boîte de réception un message original contenant un seul document fictif, puis une réponse du même correspondant professionnel, sans document joint, reliée à l’original par In-Reply-To. Son texte demande explicitement le retrait de ce document. Sur l’original, la demande doit être en attente, sans décision antérieure.
+
+1. Dans « Messagerie », ouvrir la réponse en boîte de réception. La lire et vérifier que le correspondant demande explicitement le retrait du document concerné. Sans demande claire, ne pas accepter.
+2. Ouvrir ensuite le message original marqué « SUPPRESSION DEMANDÉE ». Choisir « Accepter » une seule fois et noter l’heure de la confirmation « Suppression validée ».
+3. Dans « Journal d’audit » de la même boîte, régler « Période » pour inclure l’heure de l’essai, « Action » sur « Toutes » et « Statut » sur « Tous ». Laisser les autres filtres vides et « ✗ Erreurs » désactivé. Cliquer sur « Rechercher ».
+4. À l’heure relevée, retrouver une seule ligne « Suppression acceptée ». Vérifier le nom et le rôle du membre dans « Qui » et relever le statut, « Succès » ou « Erreur ». Si la ligne manque, ne pas conclure sur son classement.
+5. Conserver la période et activer « ✗ Erreurs ». Vérifier si cette même ligne reste visible.
+
+Après correction, la recherche avec « Statut » sur « Tous » doit montrer une seule ligne « Suppression acceptée » à l’heure de l’essai, au nom du membre, avec le statut « Succès ». Cette ligne doit disparaître sous « ✗ Erreurs ». Une liste vide dès la première recherche ne valide pas ce contrôle. En non-régression, sur un autre document fictif signalé, lire une simple réponse de remerciement puis choisir « Refuser » sur l’original. Refaire la recherche et vérifier que le refus enregistré est une décision distincte en succès. Conserver le contrôle du document absent avec réponse 404 et aucune trace de réussite.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-660.md.
+
+Empreinte BugHunter f96e2faaec8aa68c332de52e91c03dd32b4edc121c49af1d49420e55c864587b
