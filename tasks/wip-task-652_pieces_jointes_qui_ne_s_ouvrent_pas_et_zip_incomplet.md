@@ -1,6 +1,7 @@
 # task-652 — Une pièce jointe listée s'ouvre, et le ZIP n'est jamais incomplet en silence
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-4
 **Dependencies**: task-647
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -114,3 +115,18 @@ sans tout garder en mémoire. `/develop` choisit entre refus et avertissement, e
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` chore/hpf-task-643-tests-de-l-epreuve-actions-groupees (task-643 en archived-) → develop @0b3ce618.
+- `api-mail` (pushed) : fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et — https://github.com/nova-weda/HealthPlatform.Api.Mail/tree/fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et
+- `client-mobile` (pushed) : fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et
+- `client-angular` (pushed, TFS) : fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-652 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 57 s | — | — | — | — |
+| **Total cycle** | | **57 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
