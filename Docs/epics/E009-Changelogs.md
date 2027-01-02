@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2027-01-02 (v1.133)
+> **Dernière mise à jour** : 2027-01-02 (v1.134)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,21 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.134 — La signature envoyée est celle que la personne voit et a choisie — task-648
+
+- PR (`awaiting-human-merge`) : [dtos-mss #89](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/89), [api-mail #478](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/478), [client-mobile #179](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/179), [client-angular 13199](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13199). Ordre de merge : dtos-mss, api-mail, puis les deux clients. Aucune migration.
+- **Origine** : épreuve « rédaction » du 2026-12-31, constats E1, E2, E3 et E10 ; décisions humaines Q1 à Q3 du 2027-01-01.
+- **Défaut** : sur le web, une seconde signature s'ajoutait sous le message cité ; « Aucune signature » n'était qu'un effacement à l'écran et le message partait signé ; un brouillon repris partait signé de la personne qui l'avait commencé.
+- **Contrat** : `NoSignature` et `SignatureId`, facultatifs, sur `SaveDraftDto`, `DraftDto`, `MailDto` et `ConversationReplyRequestDto`. Paquet `HealthPlatform.Dtos.Mss` 687.0.0. Aucun impact sur api-mcp ni sur les deux clients (`contract_impact.py`).
+- **Correctif serveur** : `SignedBody`, `SignatureChoice` et `SignatureLayout` (les deux repères reconnus, ajout au-dessus de la citation, versions HTML et texte) ; `DraftSignatures` (signature de la personne qui lit ou envoie le brouillon ; les signatures de son auteur sont gardées, 50 au plus et sans images, pour distinguer le bloc du texte tapé).
+- **Clients** : le choix part avec le message et le brouillon, et se retrouve à la réouverture ; le texte tapé dans le bloc en sort au lieu d'être perdu.
+- **Preuves** : `SentSignatureEndToEndTests` relit le message reçu, par les 7 portes d'envoi, 31 rouges sur 34 sur le code d'origine. E2E-SIGNATURE-002 et 003 vus rouges puis verts sur les deux clients.
+- **Tests** : api-mail, 8 298 unitaires et 2 059 d'intégration réussis (4 ignorés) ; client-mobile, 2 738 ; suite client-angular verte. E2E : socle + 2 scénarios, parité verte.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 97,8 %, 0 issue nouvelle. Mutation : aucun score, borne de 20 min atteinte deux fois. Revue approuvée après 3 reprises.
+- **Conventions** : `corps-deux-versions` et `SYSLIB1044` (`conventions/csharp.md`), `bloc-pose-par-l-application` (`conventions/angular.md`), `conventions/e2e.md`.
+- **Arbitrages à trancher au merge** : A1, un brouillon « Aucune signature » que l'assistant réécrit avec une signature redevient signé ; A2, une signature réécrite en entier reste comme texte au-dessus de celle de la personne suivante.
+- **Reste ouvert** : les brouillons d'avant la livraison (7 jours au plus) gardent leur signature d'origine ; « le patient a écrit : » peut être pris pour la citation d'une réponse web (task-488). `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, hors périmètre, est intermittent et rouge sur `develop` quand il est lancé seul.
 
 ### v1.133 — Un fichier placé dans le corps du message est listé, s'ouvre et se transfère — task-647
 
@@ -2273,6 +2288,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 |------|------------------|-----------------|
 | task-635 | La notification « biologie anormale » est envoyée, un seul avis par message et par personne, sans patient ni valeur ; réglages affichés tels qu'ils s'appliquent. [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003). | Aucune règle clôturée |
 | task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
+| task-648 | Une seule signature part, celle de la personne qui envoie, au-dessus du message cité, ou aucune si elle l'a choisi ; choix gardé dans le brouillon. [dtos-mss #89](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/89), [api-mail #478](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/478), [client-mobile #179](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/179), [client-angular 13199](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13199). | Aucune règle clôturée |
 | task-647 | Tout fichier placé dans le corps du message est listé, se télécharge et se transfère ; nom de pièce retiré des journaux techniques. [api-mail #477](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/477), [client-mobile #178](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/178), [client-angular 13198](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13198). | Aucune règle clôturée |
 | task-646 | Deux échanges sans lien ne sont plus réunis : un fil se reconnaît par un identifiant entier, à l'ouverture, à la réponse et dans les deux listes. [api-mail #476](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476). | Aucune règle clôturée |
 | task-614 | Tests permanents du rattachement : adresse de la fiche, compteur « à intégrer » du message d'origine, clé d'INS. Aucun code de production. [api-mail #451](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451). | Aucune règle clôturée |

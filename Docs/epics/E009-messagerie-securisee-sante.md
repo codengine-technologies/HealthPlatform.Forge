@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2027-01-02 (un fichier placé dans le texte du message est listé — task-647)
+> **Dernière mise à jour** : 2027-01-02 (la signature envoyée est celle que le praticien voit — task-648)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -1022,8 +1022,10 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F011 | 🟡 Partiel | 30% — MDN / DSN OK, suivi complet à faire | — |
 | E009-F012 | 🔴 Non impl. | 0% — Workflow d'attribution d'un message à un autre praticien | — |
 | E009-F013 | 🟢 Implémenté | 100% — chat multi-emails avec contexte, résumés, tags, recherche sémantique, plugin 5 actions ; recherche exhaustive et fiable : pannes signalées, chaque filtre appliqué — task-338 | task-192, task-338 |
-| E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
+| E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | task-648 |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
+
+**Signature (E009-F014)** — Le message reçu porte une seule signature, celle de la personne qui l'envoie, ou aucune si elle l'a choisi (task-648).
 
 **Pièces jointes reçues (E009-F001)** — Un fichier placé par l'expéditeur dans le texte du message apparaît dans les pièces jointes, comme les autres (task-647).
 
@@ -1070,6 +1072,12 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.134 — La signature envoyée est celle que vous voyez** (task-648) : un courrier préparé par une secrétaire pouvait partir avec sa signature, et un message sans signature à l'écran partait quand même signé.
+  - **Une seule signature.** Elle se place au-dessus du message cité, sur le web et sur le mobile.
+  - **« Aucune signature » est respecté.** Le choix vaut pour tous les envois. Il est gardé dans le brouillon, même si une autre personne l'envoie.
+  - **Un brouillon repris prend votre signature.** Elle s'affiche dès l'ouverture, avant l'envoi. Sans signature enregistrée, le message part sans.
+  - **Le texte saisi dans la zone de signature n'est pas perdu** quand la signature change.
+  - **Limite actuelle** : les brouillons enregistrés avant cette version gardent leur signature d'origine. Vérifiez-la avant l'envoi.
 - **v1.133 — Aucun fichier reçu ne passe inaperçu** (task-647) : certains logiciels placent un compte rendu ou une photo dans le texte du message. Rien ne le signalait au praticien.
   - **Le fichier est dans la liste.** Il apparaît dans les pièces jointes, s'ouvre et part avec un transfert, sur le web et sur le mobile.
   - **Une image déjà visible dans le texte n'est pas répétée.** Une image que le texte n'affiche pas, comme certains logos de signature, apparaît dans la liste.
