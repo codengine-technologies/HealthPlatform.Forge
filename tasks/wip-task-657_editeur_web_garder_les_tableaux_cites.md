@@ -207,6 +207,14 @@ La baseline est la dernière analyse présente sur ce serveur, celle d'une task 
 - `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` : budget de temps, quatre suites avec couverture jouées ensemble ;
 - `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` : instable connu (tasks 457, 648, 650). Une task dédiée reste à ouvrir.
 
+## Lint log
+
+- ESLint `mss`, `mss-lib`, `mss-e2e` : 0 erreur, aucun avertissement sur les lignes de la task (`max-lines` de l'éditeur est antérieur). Stylelint : 0. Itérations : 0.
+
+## Lint mobile log
+
+- `ng lint` : tous les fichiers passent. Les fichiers e2e touchés sont hors de la configuration ESLint ; `tsc` e2e : 0 erreur. Itérations : 0.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -266,4 +274,8 @@ La baseline est la dernière analyse présente sur ce serveur, celle d'une task 
 | /review-code | ok | 7 min 59 s | — | — | — | — |
 | /sonar | ok | 33 min 48 s | 2 (2 min 05 s) | 9 (18 min 38 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 2B/9T |
 | /mutation | skipped | 1.1 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
-| **Total cycle** | | **52 min 44 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
+| /lint-angular | ok | 46 s | — | — | — | — |
+| /lint-mobile | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **54 min 03 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 02 s)
