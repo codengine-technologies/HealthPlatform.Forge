@@ -247,15 +247,15 @@ Versions {"api-mail": "643dc4dfa185b58c2282d1854649a989f1653a1f", "client-angula
 Le journal indique une seule acceptation réussie au nom du membre. Elle disparaît de la liste quand « Erreurs » est activé. Accepter masque le document dans la vue patient et le conserve pour le suivi.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Acceptation et refus : Success=true, lu par la route du journal après écriture en PostgreSQL ; document absent : 404, aucune trace.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Reprendre mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces, prouver le rouge initial et le vert après correction.
+- [x] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [x] Acceptation et refus : Success=true, lu par la route du journal après écriture en PostgreSQL ; document absent : 404, aucune trace.
+- [x] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [x] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
-cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter "FullyQualifiedName=mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces"
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter "FullyQualifiedName=mss.mail.api.tests.Controllers.V1.SuppressionDecisionTraceTests.UneSuppressionAccepteeEstTraceeEnSucces"
 
 Sur le web, avec l’équipe de test, ouvrir comme « Membre » une boîte de structure fictive rattachée depuis « Mes boîtes », avec journal d’audit actif. Préparer en boîte de réception un message original contenant un seul document fictif, puis une réponse du même correspondant professionnel, sans document joint, reliée à l’original par In-Reply-To. Son texte demande explicitement le retrait de ce document. Sur l’original, la demande doit être en attente, sans décision antérieure.
 
@@ -321,7 +321,8 @@ Autres survivants (reste des méthodes touchées) : 1.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 25 s | — | — | — | e2e ×2 (3 min 05 s) |
-| **Total cycle** | | **1 h 02 min** | **4 (3 min 26 s)** | **18 (25 min 24 s)** | **2 (1 min 20 s)** | |
+| /review | ok | 15 min 39 s | 1 (49 s) | 6 (3 min 38 s) | — | api-mail 1B/6T |
+| **Total cycle** | | **1 h 18 min** | **5 (4 min 16 s)** | **24 (29 min 03 s)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×1 (19 s)
 
@@ -371,6 +372,18 @@ Autres commandes mesurées : lint ×1 (19 s)
 - contract_impact : aucun impact (api-mcp, client-mobile, client-angular)
 - Aide : sans objet
 - Serena : utilisé (2 recherches)
+
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur : agent `reviewer`, indépendant, lancé pendant `/e2e` sur le seul diff postérieur à l'approbation. approved at : api-mail `d8688bfc`
+- Aucun bloquant, aucun arbitrage, aucune suggestion. S1 à S3 corrigées.
+- Build + tests : vert de /sonar réutilisé (`d8688bfc`).
+- Fusion de `origin/develop` (task-657, sans conflit, aucun fichier de `src/`) : `b521fa4e`. Rejoués après la fusion : build 0 erreur, unitaires 8 332 verts (1 ignoré), 10 tests d'intégration ciblés (décision de suppression, outil e2e). Suite d'intégration complète, Sonar et e2e non rejoués après la fusion.
+- DOD : tous les points vérifiés. Preuve BugHunter reprise sous son nom de comportement (`SuppressionDecisionTraceTests`) ; aucun parcours médecin modifié, donc aucun scénario à versionner ; recette manuelle laissée à l'humain.
+- E2E : vert, socle sur les deux clients, parité verte.
+- contract_impact : aucun impact (api-mcp, client-mobile, client-angular)
+- Aide : sans objet
+- Serena : utilisé (3 recherches)
 
 ## Sonar log
 
@@ -423,3 +436,7 @@ Socle + 0 scénario créé (aucun identifiant ajouté ni monté de version).
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/488 — label `awaiting-human-merge`
