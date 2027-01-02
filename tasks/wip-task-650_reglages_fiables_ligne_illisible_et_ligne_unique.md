@@ -181,6 +181,22 @@ communs à 16 classes (hors diff).
 - contract_impact : api-mcp, client-mobile, client-angular sans impact. Aucun DTO changé.
 - Prévention : `conventions/csharp.md`, `json-stocke-illisible`
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail `baf04d837300ad336d7c3922e281ef8340053a95`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (4 recherches).
+- Règle 1b : chaque comportement a son test de bout en bout et son rouge consigné (voir `## Develop log`), aucun manque.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : sans objet.
+- Bloquants : aucun. Arbitrage humain : aucun.
+- Suggestions :
+  1. Tests de migration : viser la version `20270102102200`, pas la dernière (corrigée à l'étape `/sonar`).
+  2. `ContactRepository.cs` : `using Npgsql` inutile (corrigée à l'étape `/sonar`).
+  3. Synchronisation complète : une ligne illisible la lit désactivée, comme la page l'affiche. À dire dans la PR.
+  4. Le nombre de doubles supprimés sort sur la console, sans nom de base. Accepté, même modèle que task-344.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-650 --sync` — ne pas éditer à la main)*
@@ -189,4 +205,5 @@ communs à 16 classes (hors diff).
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 33 min 16 s | 2 (1 min 46 s) | 1 (13 min 29 s) | — | api-mail 2B/1T |
-| **Total cycle** | | **34 min 02 s** | **2 (1 min 46 s)** | **1 (13 min 29 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 13 s | — | — | — | — |
+| **Total cycle** | | **37 min 16 s** | **2 (1 min 46 s)** | **1 (13 min 29 s)** | **0 (0.0 s)** | |
