@@ -87,17 +87,17 @@ MC:830 ; SI:190 (trois mutants) ; IS:3730, 3802, 3803 et 3813. Chacun reçoit un
 
 ## Definition of Done
 
-- [ ] Partie A : les 4 tests verts sont intégrés, chacun rejoué sur son défaut (R1, R5, S5, S7)
-- [ ] Partie B : les 4 lignes sont couvertes
-- [ ] Partie C : les 8 mutants ont chacun un verdict
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y compris ceux « déjà vus
+- [x] Partie A : les 4 tests verts sont intégrés, chacun rejoué sur son défaut (R1, R5, S5, S7)
+- [x] Partie B : les 4 lignes sont couvertes
+- [x] Partie C : les 8 mutants ont chacun un verdict
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] La PR porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y compris ceux « déjà vus
       par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`, projet de tests compris
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`, projet de tests compris
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] Build sans erreur, et suites entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -165,7 +165,18 @@ Méthode : copie `git worktree` jetable, chaque défaut derrière une variable d
 | IS:3803, structure non demandée | vu par le même test | attendu 200, reçu 404 |
 | IS:3813, nom différent | sans objet tel quel : task-647 a fondu les deux recherches en une. Sur le filtre restant, vu par `DownloadAttachment_WithoutOccurrence_ReturnsTheFirstHomonym` | attendu OK, reçu NotFound |
 
-Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Depuis task-647, S5 et S7 sont aussi vus par des tests existants ; les tests de la partie A sont intégrés quand même, comme la DOD le demande.
+### Défauts déjà vus avant cette task — rejoués pour nommer le test
+
+| Défaut | Vu par (test existant) | Rouge constaté |
+|---|---|---|
+| S2, MC:864, rang demandé ignoré | `MailAttachmentDownloadIntegrationTests.DownloadAttachment_WithOccurrenceOne_ReturnsTheSecondHomonym` | le contenu reçu est celui de la première |
+| S3, MC:948, trace du téléchargement retirée | `AttachmentsAndRemoteContentEndToEndTests.ADelegateDownloadsThePdf_TheTraceNamesTheDelegate` | aucune trace `AttachmentDownload` (liste vide) |
+| S4, EAH:111, nom toujours vide | `FilesInMessageBodyEndToEndTests.TheDisplayedText_IsNeverListed_EvenNamed` | attendu `lettre de sortie.pdf`, reçu un nom vide |
+| S6, IS:3819, relit toujours la première homonyme | `AttachmentsAndRemoteContentEndToEndTests.AHtmlPartNamedLikeTheDocumentPdf_IsServedAsOctetStream_AndThePdfIsReachedByItsIdentifier` | une seule pièce attendue dans ce type, deux reçues |
+| S8, IS:3856, pièce vide mise en base | `AttachmentBytesReadEndToEndTests.TheWholePatientFolder_ListsTheAttachments_WithoutReadingTheirContent` | le contrôle du montage échoue : aucune pièce n'a son contenu en base |
+| S10, OMS:173, pièce présente relue comme une référence | `DraftingEndToEndTests.SendMail_WithAPdf_DeliversItWithItsType` | attendu 200, reçu 400 « Une pièce jointe n'a pas de contenu » |
+
+Depuis task-647, S5 et S7 sont aussi vus par des tests existants ; les tests de la partie A sont intégrés quand même, comme la DOD le demande.
 
 - Constats (tests qui échouent sur le code actuel) : aucun.
 - À savoir : PdfPig passe de 0.1.13 (transitif) à 0.1.16 dans le seul projet d'intégration, comme dans `mss.mail.application.tests`.
@@ -193,6 +204,79 @@ Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Dep
   - `AForwardedPart_KeepsItsType` garde le type **annoncé** par le client, pas celui de l'original : le commentaire du test le dit, nom gardé ;
   - assertions échouées de la partie C : ajoutées à la table.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (api-mail `f4c9337c`, Release, suites entières).
+- Aucun commit depuis l'approbation du passage 1 : rien de nouveau à relire. Branche à jour avec `develop`, aucun conflit.
+- DOD : 10/10. La ligne « déjà vus par {test} » n'était pas tenue : la fiche citait `mutants.md` sans nommer de test. Les six défauts ont été rejoués et leurs tests nommés (table du `## Develop log`).
+- E2E : vert, socle + 0 scénario créé. Contrats : aucun impact pour api-mcp, client-mobile et client-angular. Aide : sans objet.
+
+## Sonar log
+
+Une analyse, aucun correctif nécessaire (commit analysé `f4c9337c`). La task ne change que des tests.
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | **OK** |
+| Nouvelles violations | 0 | 0 |
+| Couverture du nouveau code | 99,1 % | 96,9 % (cible 95 %) |
+| Duplication du nouveau code | — | 0,0 % |
+| Bugs | 11 | 11 |
+| Vulnérabilités | 4 | 4 |
+| Points de sécurité à revoir | 0 | 0 |
+| Code smells | 9 | 9 |
+| Couverture globale | 97,6 % | 97,6 % |
+| Duplication globale | 0,2 % | 0,2 % |
+| Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
+
+- **Couverture du nouveau code en baisse, sans lien avec la task** : la période « nouveau code » du serveur est une
+  fenêtre glissante d'un jour. Elle ne contient plus que 56 lignes de production à couvrir, toutes venues de tasks déjà
+  mergées : 0 ligne découverte, 3 branches sur 40 (`MedicalSourceParts.cs`, `MessageBodyFiles.cs`).
+- Suites jouées en Release avec couverture (11 rapports sur 11) : application 5337 verts (1 ignoré), domain 473,
+  infrastructure 801, api 1604, intégration 2031 verts (19 ignorés). Aucun rouge.
+- Dette ancienne (11 bugs, 4 vulnérabilités, 9 smells) non traitée : hors du périmètre de cette task de tests.
+
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
+## Lint log
+
+- `/lint-angular` : sauté, client-angular non touché.
+- `/lint-mobile` : sauté, client-mobile non touché.
+
+## E2E log
+
+Socle + 0 scénario créé.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (tests) | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 04 s |
+| angular | api-mail touché (tests) | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+
+- Phases : mobile — montage 118 s, suite 43 s, parité 1 s, démontage 2 s ; angular — montage commun 120 s, suite 61 s,
+  parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par elle)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune dans le périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/482 — label `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-654 --sync` — ne pas éditer à la main)*
@@ -202,6 +286,12 @@ Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Dep
 | /start | ok | 42 s | — | — | — | — |
 | /develop | ok | 31 min 41 s | 4 (2 min 19 s) | 3 (18 min 32 s) | — | api-mail 4B/3T |
 | /review-code | ok | 2 min 47 s | — | — | — | — |
-| **Total cycle** | | **35 min 12 s** | **4 (2 min 19 s)** | **3 (18 min 32 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 22 min 58 s | 1 (1 min 50 s) | 1 (18 min 13 s) | 2 (1 min 34 s) | 1 itération(s), api-mail 1B/1T |
+| /mutation | skipped | 4.8 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production d'api-mail modifié |
+| /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 23 s | — | — | — | e2e ×2 (3 min 05 s) |
+| /review | ok | 8 min 06 s | — | — | — | — |
+| **Total cycle** | | **1 h 09 min** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
 
 Autres commandes mesurées : restore ×1 (5.2 s)
