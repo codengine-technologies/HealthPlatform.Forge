@@ -318,7 +318,10 @@ Autres survivants (reste des méthodes touchées) : 1.
 | /review-code | ok | 3 min 11 s | — | 1 (56 s) | — | api-mail 0B/1T |
 | /sonar | ok | 20 min 15 s | 1 (1 min 21 s) | 5 (5 min 34 s) | 2 (1 min 20 s) | api-mail 1B/5T |
 | /mutation | ok | 9 min 16 s | — | — | — | mutation ×1 (3 min 40 s) |
-| **Total cycle** | | **59 min 14 s** | **4 (3 min 26 s)** | **18 (25 min 24 s)** | **2 (1 min 20 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 25 s | — | — | — | e2e ×2 (3 min 05 s) |
+| **Total cycle** | | **1 h 02 min** | **4 (3 min 26 s)** | **18 (25 min 24 s)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×1 (19 s)
 
@@ -390,3 +393,33 @@ Autres commandes mesurées : lint ×1 (19 s)
 | Coverage (projet) | 97,6 % | 97,5 % | −0,1 pt |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+
+- no angular change → /lint-angular skipped ; no mobile change → /lint-mobile skipped
+
+## E2E log
+
+Socle + 0 scénario créé (aucun identifiant ajouté ni monté de version).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 04 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+
+- Phases : mobile — montage 131,8 s, suite 46,2 s, parité 0,4 s, démontage 1,8 s ; angular — montage partagé 132,2 s, suite 49,0 s, parité 0,6 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (api-mail `d8688bfc`)
+- Quarantaines jouées : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
