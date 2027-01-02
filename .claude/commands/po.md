@@ -29,7 +29,7 @@ Three use cases :
 3. **Batch extraction from a document** — usage : `/po --from <path/to/doc.md>`
    Read a markdown document, extract all user stories from it, and present
    them **one by one** for human validation. For each validated US, produce
-   the `.feature` + `todo-task-{seq}_{titre}.md` (next free numbers, read on `origin/develop`).
+   the `.feature` + `todo-task-{seq}_{titre}.md` (next free numbers : `Tools/tasks/task-file.sh next [N]`).
    See `agents/po.md` Mode 3 for the full process.
 
 You NEVER write code, NEVER create branches, NEVER open PRs.

@@ -112,36 +112,36 @@ l'application, et ses règles sont rejouées chaque nuit. Rien ne change à l'é
 ## Definition of Done
 
 **Fin de campagne**
-- [ ] `agents/epreuve.md`, `.claude/commands/epreuve.md` et `CLAUDE.md` (section `/epreuve`, table des commandes) décrivent les
+- [x] `agents/epreuve.md`, `.claude/commands/epreuve.md` et `CLAUDE.md` (section `/epreuve`, table des commandes) décrivent les
       règles 1 à 6 ; plus aucune mention « aucune task rédigée » sans son exception
-- [ ] `epreuve.py check` : tests de l'outil **vus rouges** sur l'outil d'avant pour un dossier sans `*TestsVerts` ni explication, un
+- [x] `epreuve.py check` : tests de l'outil **vus rouges** sur l'outil d'avant pour un dossier sans `*TestsVerts` ni explication, un
       test rouge sans constat, un constat ni testé ni justifié, un `mutants.md` sans tri
-- [ ] `check` passe sur au moins une des campagnes du 2026-12-31, ou ses refus sont justes et listés
-- [ ] Une task écrite dans `tasks/onhold/` n'est prise ni par `/forge` ni par `lane.sh claim`, et son numéro n'est pas
+- [x] `check` passe sur au moins une des campagnes du 2026-12-31, ou ses refus sont justes et listés
+- [x] Une task écrite dans `tasks/onhold/` n'est prise ni par `/forge` ni par `lane.sh claim`, et son numéro n'est pas
       réattribué : vérifié
 
 **Générateur de nuit**
-- [ ] Les quatre générateurs du 2026-12-31 sont dans api-mail avec leur montage ; les trois plus anciens sont intégrés ou écartés avec
+- [x] Les quatre générateurs du 2026-12-31 sont dans api-mail avec leur montage ; les trois plus anciens sont intégrés ou écartés avec
       leur raison
-- [ ] Un `dotnet test` ordinaire de la solution joue le même nombre de tests avec et sans cette suite
-- [ ] Les graines fixes jouent le même nombre de cas et trouvent les mêmes genres déclarés sur deux VM, gestes simultanés exceptés
-- [ ] Chaque genre déclaré renvoie à un constat existant
-- [ ] **Preuve d'un écart** : un défaut volontaire sur une branche d'essai (`nightly.py run --ref`) fait remonter un constat avec
+- [x] Un `dotnet test` ordinaire de la solution joue le même nombre de tests avec et sans cette suite
+- [x] Les graines fixes jouent le même nombre de cas et trouvent les mêmes genres déclarés sur deux VM, gestes simultanés exceptés
+- [x] Chaque genre déclaré renvoie à un constat existant
+- [x] **Preuve d'un écart** : un défaut volontaire sur une branche d'essai (`nightly.py run --ref`) fait remonter un constat avec
       sa règle et sa graine ; la même graine le rejoue ; le verdict e2e et `merge-check` ne changent pas
-- [ ] **Preuve du silence** : sur `develop`, un tir ne signale aucun genre déjà déclaré
-- [ ] Tests de `nightly.py` vus rouges : panne d'une épreuve sans effet sur le verdict e2e, borne de durée atteinte, genre déclaré
+- [x] **Preuve du silence** : sur `develop`, un tir ne signale aucun genre déjà déclaré
+- [x] Tests de `nightly.py` vus rouges : panne d'une épreuve sans effet sur le verdict e2e, borne de durée atteinte, genre déclaré
       disparu
-- [ ] Message Telegram : compteurs seulement, aucun contenu généré
+- [x] Message Telegram : compteurs seulement, aucun contenu généré
 
 **Frictions**
-- [ ] Les sept lignes de la partie 3 sont traitées ou écartées comme décidé, chacune avec son test d'outil quand un code change
-- [ ] Sabotages R2 et R5 de la rédaction rejoués : **vus** par l'outil corrigé
-- [ ] `epreuve.py mutation` donne un score sur les cibles d'une campagne, **sur une VM**, dans sa borne ; durée notée
-- [ ] `lane.sh` n'est pas modifié
+- [x] Les sept lignes de la partie 3 sont traitées ou écartées comme décidé, chacune avec son test d'outil quand un code change
+- [x] Sabotages R2 et R5 de la rédaction rejoués : **vus** par l'outil corrigé
+- [x] `epreuve.py mutation` donne un score sur les cibles d'une campagne, **sur une VM**, dans sa borne ; durée notée
+- [x] `lane.sh` n'est pas modifié
 
 **Livraison**
-- [ ] `python -m unittest Tools/epreuve/test_epreuve.py Tools/mutation/test_mutation.py Tools/e2e/test_nightly.py` vert
-- [ ] api-mail : build et suites existantes verts, diff limité à `tests/`, PR ouverte avec le label `awaiting-human-merge`
+- [x] `python -m unittest Tools/epreuve/test_epreuve.py Tools/mutation/test_mutation.py Tools/e2e/test_nightly.py` vert
+- [x] api-mail : build et suites existantes verts, diff limité à `tests/`, PR ouverte avec le label `awaiting-human-merge`
 - [ ] **L'humain a relu le diff du plan de contrôle avant le push** (règle d'or 7), quand aucun couloir n'a de task en `wip-` ni
       `review-`
 - [ ] Mesure (règle d'or 5) : durée des épreuves de nuit, écarts nouveaux, faux écarts, relus après 14 nuits. Sans écart utile, la
@@ -183,6 +183,78 @@ l'application, et ses règles sont rejouées chaque nuit. Rien ne change à l'é
 - `api-mail` (pushed) : feat/hpf-task-645-epreuve-tests-manquants-livres-et
 - `forge` : plan de contrôle, sans branche ; diff relu par l’humain avant le push (règle d’or 7)
 
+## Develop log
+
+**api-mail** (tests seulement, 16 fichiers) : kit partagé `tests/mss.mail.testing.shared/Epreuves/Epreuve.cs`, 13 générateurs de sept
+campagnes (les quatre du 2026-12-31, plus rattachement patient, recherche et filtres, contacts et annuaire, intégrées sans
+réécriture), `tests/epreuves.json` (générateurs, écarts connus reliés à leur constat).
+
+**Forge** : `Tools/epreuve/rejeu.py` (nouveau), `epreuve.py`, `nightly.py`, `task-file.sh next`, `provision.sh`, playbooks.
+
+- **Tests hors des suites ordinaires** : `[Fact(Explicit = true)]` de xUnit v3.
+- **Rattachement patient, générateur corrigé** : son attendu datait d'avant task-613 (fiche née d'un message, mots du nom sans
+  ordre) et signalait à tort 5 documents rangés chez le bon patient (R1).
+- **Sabotages de la rédaction rejoués** (3 graines × 40 s) : R2 vu, R5 vu, au genre d'écart nouveau. L'ancien outil disait « pas vu ».
+- **Tests de l'outil vus rouges** : sur l'ancien `epreuve.py`, 14 rouges sur 45 (livrables, sabotage, filet, copie durable) ; sur
+  l'ancien `nightly.py`, les 3 tests d'épreuves.
+- **`check --livrables` sur les campagnes publiées** : actions groupées et pièces jointes conformes. Refus justes : rédaction
+  (E6, E7, E8, E10 sans test rouge ni raison), fils (E1 à E10 de même), pannes (de même, et tri des mutants incomplet), réglages
+  (tri et liste par méthode absents).
+- **Task en attente** : `task-file.sh path … todo` et `lane.sh claim` ne lisent pas `tasks/onhold/` ; `next` compte ce dossier,
+  prouvé par `test_task_file.sh`.
+- **Mesures restées sur les VM** : 4 lignes de forge-6 (campagne « réglages ») bloquaient son `pull.sh` depuis le 2026-12-31 (221
+  commits de retard). Parties par un `lane.sh sync` ordinaire.
+
+**Après la fusion de task-648** (`6c4c109b`, sans conflit) : le générateur de la rédaction suit la signature de chaque lecteur, et 7
+écarts connus corrigés par 648 sont retirés de la liste (il en reste 136). Commits `ebc2f34b` et `a8a01fe2`.
+
+- **Suites ordinaires** sur `a8a01fe2` : build sans erreur ni avertissement ; 10 399 verts, 0 rouge, 18 sautés.
+- **Nombre de tests avec et sans la suite** : identique (application 5 338, intégration 283 sur le lot comparé).
+- **Trois nuits d'essai**, e2e vert sur les trois, `merge-check` à 0 sur les trois comptes rendus :
+
+  | VM | Branche | Écarts nouveaux | Connus | Vérifications | Épreuves | Nuit |
+  |---|---|---|---|---|---|---|
+  | forge-5 | sans défaut | 0 | 2 950 | 785 855 | 14,0 min | 110 min |
+  | forge-4 | défaut volontaire | 1 (R5, graine 1036600086) | | 541 064 | 14,6 min | 112 min |
+  | forge-6 | défaut volontaire | 1 (le même) | 2 439 | 475 156 | 14,9 min | 95 min |
+
+- **Même graine rejouée** sur forge-4 : 1 cas, le même écart retrouvé.
+- **Tirs fixes sur trois VM** : mêmes nombres de cas et mêmes genres pour les 13 générateurs. Seules différences : deux genres de gestes
+  simultanés (carnet, rattachement), et le défaut volontaire.
+- **Rejeu complet après 648** (poste, `ebc2f34b`) : 26 tirs, 158 097 cas, 530 407 vérifications, 7,9 min, 0 écart nouveau. Rédaction
+  rejouée sur `a8a01fe2` : 272 cas, 8 200 vérifications, 0 écart nouveau, aucun écart connu disparu.
+- **Nouveaux contrôles vus rouges** (deux défauts posés ensemble, puis retirés) : `SignedBody.ReplaceText` qui laisse l'ancienne
+  signature → R4, R5 et R7 ; `SmtpService` qui n'appelle plus `SignIfNeededAsync` → R2. `TakeOverAsync` désactivé → 4 écarts.
+- **Mutation sur VM** (forge-6) : 507 s, score rendu ; 66 mutants sur 390 non jugés dans la borne.
+- **Tests des outils** : epreuve 53, mutation 68 (1 sauté), nightly 62, task-file 29, tous verts.
+- **Limites** : `SignatureId` n'est pas transmis à l'envoi direct pour le choix « autre » ; la mise en forme n'est pas comparée entre deux
+  lecteurs d'un brouillon. Les campagnes « pièces jointes » et « réglages » n'ont pas de générateur dans la nuit.
+- **À examiner** : un tir long de 200 s a trouvé 4 écarts non déclarés, à trancher par l'humain (actions groupées R4 graine 1036900105, R5
+  graine 1036900012 ; rattachement R4 graines 1036901015 et 1036901151).
+
+Serena : indisponible pour cette étape (tests et Python), repli git grep.
+frontend-design : sans objet (aucun gabarit, style ni libellé touché).
+Aide : sans objet.
+
+## E2E log
+
+**E2E : vert** — suites complètes des deux clients et parité complète, jouées trois fois par les nuits d'essai (forge-4, forge-5,
+forge-6), avant la fusion de task-648. Depuis, seuls des tests « à la demande » ont changé. Flaky : E2E-AI-001, E2E-FOLDER-007.
+Quarantaine : E2E-COMPOSE-002.
+
+## Code Review Summary
+
+- **Passages 1 à 4** : APPROVED après deux reprises (B3, générateurs et outils).
+- **Passage 5** (`ebc2f34b` et fusion `6c4c109b`) : CHANGES REQUESTED. B1 : une signature restée dans la seule version texte n'était vue
+  par aucun contrôle.
+- **Passage 6** (`a8a01fe2`) — APPROVED. B1 et S1 à S4 corrigés, aucun bloquant.
+
+Sonar, mutation et lint : sans objet, aucun code de production changé. Règle 1b : sans objet.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/485 (`awaiting-human-merge`)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-645 --sync` — ne pas éditer à la main)*
@@ -190,4 +262,5 @@ l'application, et ses règles sont rejouées chaque nuit. Rien ne change à l'é
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 3 h 11 min | 1 (19 s) | 31 (1 h 05 min) | — | api-mail 1B/31T |
+| **Total cycle** | | **3 h 11 min** | **1 (19 s)** | **31 (1 h 05 min)** | **0 (0.0 s)** | |

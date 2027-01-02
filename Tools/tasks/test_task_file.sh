@@ -64,4 +64,17 @@ bash "$SELF" staging 1 2 20261213 '../x' 2>/dev/null; check "couloir invalide" 6
 touch "$T/tasks/todo-task-500.md" "$T/tasks/wip-task-500_x.md"
 bash "$SELF" path task-500 2>/dev/null; check "path : deux fichiers pour un id → 2" "2" "$?"
 
+# --- next : onhold et archived comptent, origin/develop aussi
+mkdir -p "$T/tasks/onhold" "$T/tasks/archived"
+touch "$T/tasks/onhold/todo-task-610_en_attente.md"
+check "next : une task en attente garde son numéro" "task-611" "$(bash "$SELF" next 2>/dev/null)"
+bash "$SELF" path task-610 todo 2>/dev/null; check "path : une task en attente n'est jamais prise" "1" "$?"
+git -C "$T" add tasks && git -C "$T" -c user.email=t@t -c user.name=t commit -q -m onhold
+touch "$T/tasks/archived/archived-task-700_ailleurs.md"
+git -C "$T" add tasks && git -C "$T" -c user.email=t@t -c user.name=t commit -q -m ailleurs
+git -C "$T" update-ref refs/remotes/origin/develop HEAD
+git -C "$T" reset -q --hard HEAD~1
+check "next : origin en avance, deux numéros" "task-701 task-702" "$(bash "$SELF" next 2 2>/dev/null | xargs)"
+bash "$SELF" next x 2>/dev/null; check "next : compte invalide" 64 "$?"
+
 exit $fail

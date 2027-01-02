@@ -290,9 +290,10 @@ Validate this US? (yes / adjust / skip)
 
 #### Step 4 — Numbering and naming convention
 
-Tasks take the next free numbers, in order : `task-401`, `task-402`, … Read the
-highest number on `origin/develop` of the control plane, not only in the local
-checkout, which can lag by many commits.
+Tasks take the next free numbers, in order : `task-401`, `task-402`, … Get them from
+`Tools/tasks/task-file.sh next [N]` : it reads the highest number in the local checkout **and** on
+`origin/develop`, `tasks/onhold/` and `tasks/archived/` included. Never count by hand : a task waiting in
+`tasks/onhold/` keeps its number.
 
 Each file name carries a **title** — see « Naming convention » below. The
 branch created by `/start` uses `Tools/tasks/task-file.sh branch {task-id} [type]`.

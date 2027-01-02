@@ -7,7 +7,7 @@ namespace mss.mail.application.tests.Epreuves;
 /// <summary>Modèle « fichiers » et étalon de l'outil : sur le code du 2026-12-24, R1 doit casser (task-611).</summary>
 public class ExempleFichiers
 {
-    [Fact]
+    [Fact(Explicit = true)]
     public void Epreuve_Hprim() => new Epreuve("exemple-hprim").Jouer(cas =>
     {
         // 1. Une entrée valide, dont on connaît le contenu attendu.

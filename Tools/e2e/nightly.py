@@ -6,6 +6,9 @@ de référence du produit : `origin/develop` pour api-mail et client-mobile, `or
 pour client-angular. Le bot constate : il ne modifie aucun code, ne pose ni quarantaine ni divergence, n'ouvre ni task
 ni PR, ne merge rien.
 
+Une fois le compte rendu e2e publié, la nuit rejoue aussi les épreuves gardées dans api-mail (task-645, Tools/epreuve/rejeu.py), sur les clones de
+nuit et dans une durée bornée, puis republie avec leur section. C'est un constat : il ne change ni le verdict e2e, ni `/merge`.
+
     python3 Tools/e2e/nightly.py precheck                 # automation Orca : 0 = la nuit est à cette VM (verrou posé)
     python3 Tools/e2e/nightly.py run                      # clones dédiés, deux voies, porte, compte rendu, Telegram
     python3 Tools/e2e/nightly.py run --ref api-mail=origin/essai/x   # ESSAI : compte rendu sous essai/, ni verrou ni blocage
@@ -46,6 +49,7 @@ from pathlib import Path, PurePath
 
 # FORGE_ROOT : le plan de contrôle du couloir, quand le script tourne depuis une copie (essai sur VM avant le push).
 ROOT = Path(os.environ.get('FORGE_ROOT') or Path(__file__).resolve().parents[2])
+TOOLS = Path(__file__).resolve().parents[1]
 NIGHT_DIR = 'metrics/e2e-nuit'
 BRANCH = 'develop'  # branche du plan de contrôle où vivent verrou et comptes rendus
 
@@ -93,6 +97,7 @@ GATE_TOOL = 'Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll'
 CLIENTS = [('client-mobile', 'Client/Mobile'), ('client-angular', 'Client/Angular/front')]
 
 KEEP_NIGHTS = 14
+EPREUVES_MINUTES = 30  # au-delà, le compte rendu dit ce qui n'a pas été joué
 PRECHECK = {'task': 10, 'port': 11, 'docker': 12, 'taken': 13}
 VERDICT_CODE = {'vert': 0, 'rouge': 1, 'outillage': 2}
 META = re.compile(r'^<!-- e2e-nuit (\{.*\}) -->')
@@ -637,8 +642,37 @@ class Night:
             commits[repo] = [line[:100] for line in log.splitlines() if line]
         return commits
 
+    def epreuves(self, shas: dict[str, dict]) -> tuple[dict, list[str]]:
+        """Les épreuves, sur les clones de nuit (task-645). Un constat : rien de ce qui casse ici ne touche le verdict e2e.
+        Rend ({etat, compteurs}, section du compte rendu)."""
+        if 'api-mail' not in shas:  # préparation en échec : le clone est celui d'une autre nuit
+            return {'etat': 'outillage', 'compteurs': 'épreuves : non jouées'}, \
+                ['', '## Épreuves', '', '**🔧 outillage** — non jouées, la préparation de la nuit a échoué.']
+        try:
+            # Importés ici : un module d'épreuves cassé ne doit empêcher ni la nuit, ni le contrôle de `/merge`.
+            sys.path[:0] = [str(TOOLS / name) for name in ('epreuve', 'mutation')]
+            import rejeu
+            from mutation import stop_on_signal
+            stop_on_signal()  # un arrêt demandé arrête aussi les tests en cours
+            result = rejeu.replay(self.ws / REFERENCE['api-mail'][0], self.root, self.out / 'epreuves', self.date, EPREUVES_MINUTES)
+            since, commits = None, None
+            if result.get('nouveaux'):
+                since, commits = (None, self.commits_vs_reference(shas)) if self.essai else \
+                    self.commits_since(shas, lambda n: (n.get('epreuves') or {}).get('etat') == 'ok')
+            section, counters, state = rejeu.render(result, since, commits), rejeu.counters(result), result['etat']
+        except Exception as error:  # noqa: BLE001 — toute panne des épreuves reste dans leur section
+            reason = ' '.join(f'{type(error).__name__} : {error}'.split())[:300]
+            reason = getattr(sys.modules.get('rejeu'), 'safe', str)(reason)  # un extrait de build n'est pas relu : même filtre qu'un exemple
+            result, counters, state = {}, 'épreuves : outillage', 'outillage'
+            section = ['', '## Épreuves', '', f'**🔧 outillage** — constat, sans effet sur le verdict e2e ni sur `/merge`. Raison : {reason}']
+        return {'etat': state, 'compteurs': counters, 'minutes': result.get('minutes')}, section
+
     def commits_since_green(self, shas: dict[str, dict]) -> tuple[str | None, dict[str, list[str]]]:
-        greens = [n for n in night_reports(self.root) if n.get('verdict') == 'vert' and n['date'] <= self.date]
+        return self.commits_since(shas, lambda n: n.get('verdict') == 'vert')
+
+    def commits_since(self, shas: dict[str, dict], clean) -> tuple[str | None, dict[str, list[str]]]:
+        """Les merges depuis la dernière nuit que `clean` accepte."""
+        greens = [n for n in night_reports(self.root) if clean(n) and n['date'] <= self.date]
         if not greens:
             return None, {repo: [] for repo in shas}
         last = greens[-1]
@@ -716,11 +750,22 @@ class Night:
                 'duration_min': round((datetime.datetime.now() - started).total_seconds() / 60),
                 'lanes': codes, 'gate': gate_code, 'shas': shas, 'since': since, **lists,
                 'help': help_state(self.root, self.ws, shas)}
+        meta['epreuves'] = {'etat': 'en cours'}
         self.step('end', 'ok' if verdict == 'vert' else 'failed', f'verdict {verdict}')
-        rel = self.publish(render(meta, why, commits, phases))
+        # Le verdict e2e d'abord, publié et annoncé : `/merge` en dépend, et rien de ce qui suit ne peut plus le perdre.
+        rel = self.publish(render(meta, why, commits, phases) + '\n## Épreuves\n\nEn cours au moment de la publication.\n')
         text = message(meta, why, self.url(rel), commits)
         subprocess.run(['bash', 'Tools/notify/notify.sh', 'send', text], cwd=self.root)
         print(text, flush=True)
+        meta['epreuves'], section = self.epreuves(shas)
+        try:
+            self.publish(render(meta, why, commits, phases) + '\n'.join(section) + '\n')
+        except (NightError, subprocess.CalledProcessError, OSError, ValueError) as error:
+            print(f'[e2e-nuit] section des épreuves non publiée : {str(error)[:160]}', flush=True)
+        if meta['epreuves']['etat'] not in ('ok', 'absente'):
+            text = f'🔎 nuit {self.date}{" [essai]" if self.essai else ""} ({self.lane}), {meta["epreuves"]["compteurs"]} — {self.url(rel)}'
+            subprocess.run(['bash', 'Tools/notify/notify.sh', 'send', text], cwd=self.root)
+            print(text, flush=True)
         return VERDICT_CODE[verdict]
 
 
