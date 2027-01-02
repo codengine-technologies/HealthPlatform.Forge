@@ -1,6 +1,7 @@
 # task-652 — Une pièce jointe listée s'ouvre, et le ZIP n'est jamais incomplet en silence
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-4
 **Dependencies**: task-647
 **Type**: fix
 **Catégorie**: BUGFIX
