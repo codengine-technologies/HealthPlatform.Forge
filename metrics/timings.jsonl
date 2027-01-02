@@ -21056,3 +21056,6 @@
 {"ts":"2027-01-02T13:45:27+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-654","step":"start"}
 {"ts":"2027-01-02T13:46:22+01:00","run_id":"-","type":"step","task":"task-655","step":"start","status":"ok","note":"","iterations":null,"duration_ms":56778}
 {"ts":"2027-01-02T13:48:43+01:00","run_id":"-","type":"step","task":"task-645","step":"start","status":"ok","note":"","iterations":null,"duration_ms":34689}
+{"ts":"2027-01-02T14:16:32+01:00","run_id":"-","type":"cmd","task":"task-657","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"/tmp/claude-1000/-home-forge-HealthPlatform/37e87e67-60b6-42e2-8e28-7917efc5e604/scratchpad/api.sh","duration_ms":68726,"exit_code":0}
+{"ts":"2027-01-02T14:28:52+01:00","run_id":"-","type":"cmd","task":"task-657","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"/tmp/claude-1000/-home-forge-HealthPlatform/37e87e67-60b6-42e2-8e28-7917efc5e604/scratchpad/integ.sh","duration_ms":671822,"exit_code":0}
+{"ts":"2027-01-02T14:30:18+01:00","run_id":"-","type":"step","task":"task-657","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2653122}

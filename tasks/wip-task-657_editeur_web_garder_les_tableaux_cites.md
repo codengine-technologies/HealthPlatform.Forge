@@ -149,6 +149,9 @@ une ligne tapée, envoi, relecture du message reçu. À l'écran comme chez le d
 **À dire dans la PR, non corrigé** : hors d'une cellule, une image distante citée est toujours chargée par l'éditeur web (existant) ; les largeurs de
 `<col>` et la mise en forme d'une légende ne sont pas gardées. Les questions d'aide n'ont pas été rejouées : pas de clé du fournisseur sur cette VM.
 
+**Suites complètes** (0 échec) : `mss-lib` 3 168 et 12 autres projets Nx ; mobile 2 704 ; api-mail 8 215 unitaires et 2 044 d'intégration en 5 lots.
+Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-method` mêlés) : vu, rejoué.
+
 - Passe qualité `/simplify` : relue sans sous-agent (consigne du lancement), aucune simplification.
 - Serena : non utilisé (aucun symbole partagé modifié), git grep
 - frontend-design : appliqué (html-editor, tableau cité)
@@ -163,4 +166,5 @@ une ligne tapée, envoi, relecture du message reçu. À l'écran comme chez le d
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 44 min 13 s | 4 (2 min 53 s) | 13 (26 min 05 s) | — | client-angular 2B/6T, client-mobile 1B/5T, api-mail 1B/2T |
+| **Total cycle** | | **44 min 50 s** | **4 (2 min 53 s)** | **13 (26 min 05 s)** | **0 (0.0 s)** | |
