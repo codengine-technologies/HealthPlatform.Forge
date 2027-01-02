@@ -161,7 +161,8 @@ Autres survivants (reste des méthodes touchées) : 9.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (3 min 12 s) |
-| **Total cycle** | | **1 h 02 min** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
+| /review | ok | 1 min 08 s | — | — | — | — |
+| **Total cycle** | | **1 h 03 min** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
 
 Autres commandes mesurées : lint ×1 (16 s), restore ×1 (5.0 s)
 
