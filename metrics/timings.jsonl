@@ -20858,3 +20858,11 @@
 {"ts":"2027-01-02T11:05:09+01:00","run_id":"-","type":"step_start","task":"task-651","step":"mutation"}
 {"ts":"2027-01-02T11:15:16+01:00","run_id":"-","type":"cmd","task":"task-651","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-651 --task-file tasks/wip-task-651_ia_couper_correct_text_et_corriger_le_texte_du_flag.md","duration_ms":606274,"exit_code":0}
 {"ts":"2027-01-02T11:15:23+01:00","run_id":"-","type":"step","task":"task-651","step":"mutation","status":"ok","note":"","iterations":null,"duration_ms":613303}
+{"ts":"2027-01-02T11:15:30+01:00","run_id":"-","type":"step_start","task":"task-651","step":"lint-angular"}
+{"ts":"2027-01-02T11:15:30+01:00","run_id":"-","type":"step","task":"task-651","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":175}
+{"ts":"2027-01-02T11:15:34+01:00","run_id":"-","type":"step_start","task":"task-651","step":"lint-mobile"}
+{"ts":"2027-01-02T11:15:34+01:00","run_id":"-","type":"step","task":"task-651","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":176}
+{"ts":"2027-01-02T11:15:39+01:00","run_id":"-","type":"step_start","task":"task-651","step":"e2e"}
+{"ts":"2027-01-02T11:18:57+01:00","run_id":"-","type":"cmd","task":"task-651","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":191942,"exit_code":0}
+{"ts":"2027-01-02T11:19:02+01:00","run_id":"-","type":"cmd","task":"task-651","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-651/mobile-report.json --report angular=/tmp/forge-e2e/task-651/angular-report.json --out /tmp/forge-e2e/task-651/e2e-log.md","duration_ms":642,"exit_code":0}
+{"ts":"2027-01-02T11:19:09+01:00","run_id":"-","type":"step","task":"task-651","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":210222}

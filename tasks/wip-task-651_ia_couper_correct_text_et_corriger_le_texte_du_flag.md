@@ -158,7 +158,10 @@ Autres survivants (reste des méthodes touchées) : 9.
 | /review-code | ok | 0.1 s | — | — | — | — |
 | /sonar | ok | 18 min 15 s | 1 (1 min 18 s) | 8 (48 min 14 s) | 2 (1 min 26 s) | 1 itération(s), api-mail 1B/8T |
 | /mutation | ok | 10 min 13 s | — | — | — | mutation ×1 (10 min 06 s) |
-| **Total cycle** | | **58 min 42 s** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (3 min 12 s) |
+| **Total cycle** | | **1 h 02 min** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
 
 Autres commandes mesurées : lint ×1 (16 s), restore ×1 (5.0 s)
 
@@ -266,3 +269,39 @@ Analyse jouée le 2027-01-02 sur la branche de la task (build Release, couvertur
 - **Phase 2 (dette ancienne)** : non jouée. Les bugs et vulnérabilités restants précèdent la task (sessions IMAP, scripts de mesure) et sont hors de son périmètre.
 - **Suite complète verte sur le code final** : unitaires 473 + 5 313 + 801 + 1 606 (1 ignoré) ; intégration 2 035 cas en quatre lots, dont 19 ignorés, 0 échec. Trois cas à identifiant aléatoire, que le filtre des lots laisse de côté, ont été joués à part avec leur classe (9/9). Le test de débit de l'annuaire, rouge une fois sous charge pendant `/develop`, est vert ici.
 - api-mail marqué vert (`Tools/green/green.py`).
+
+## Lint log
+
+- skipped — no angular change
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+Socle + 0 scénario créé.
+
+| Voie | Déclencheur | Résultat | Durée |
+|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) : 0 flaky, 0 rouge, 0 quarantaine | 3 min 11 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) : 0 rouge, 0 quarantaine | 3 min 09 s |
+
+- Phases : mobile — montage 131 s, suite 46 s, parité 0,4 s, démontage 1,6 s ; angular — suite 56 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé)
+- Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun (ni client-mobile ni client-angular ne changent)
+- Démontage : complet, aucun conteneur e2e résiduel ; ports signalés occupés juste après le démontage, vérifiés libres ensuite
+
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
