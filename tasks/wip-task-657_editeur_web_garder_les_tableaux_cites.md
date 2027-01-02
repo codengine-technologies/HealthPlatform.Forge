@@ -160,6 +160,19 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 - contract_impact : api-mcp, client-mobile, client-angular sans impact
 - Prévention : `conventions/angular.md` (`tiptap-balise-sans-noeud`, `vitest-ne-type-pas`), `conventions/e2e.md` (trou du filet)
 
+### Reprise 1 après /review
+
+- **B1** : la largeur et la grille totales n'étaient pas bornées. Un tableau dont la grille est sans rapport avec son contenu (plus de 1 000 colonnes, ou
+  plus de 5 000 cases et 10 cases par cellule) est empilé : une valeur par ligne, dans l'ordre, jamais collées. Trois tests sur le **nombre de cellules
+  émises**, vus rouges : 4 559 et 20 040 cellules pour 40 reçues, 750 pour 600. Un tableau régulier de 60 × 12 reste intact. Coût redevenu
+  proportionnel au message (300 lignes hostiles : 1,4 s sous jsdom, contre plus de 30 s au navigateur pour 100 lignes avant).
+- **S1** : réglage `ownContent` sur les écrans Signatures et Modèles, dont les images distantes s'affichent de nouveau. Test d'éditeur et un test par
+  écran, vus rouges. En rédaction, le blocage reste, même pour sa propre signature en tableau : un message reçu peut porter `data-mss-role`
+  (l'assainisseur garde `data-*`), donc ce repère ne peut pas l'ouvrir. À dire dans la PR ; le message envoyé garde l'image.
+- **S2** : les quatre marges sont comparées. Test vu rouge.
+- **S3** : fiche d'aide précisée.
+- Prévention : `conventions/angular.md`, `tiptap-balise-sans-noeud` (borne de grille).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -186,6 +199,6 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 44 min 13 s | 4 (2 min 53 s) | 13 (26 min 05 s) | — | client-angular 2B/6T, client-mobile 1B/5T, api-mail 1B/2T |
+| /develop | ok | 11 min 03 s | 5 (3 min 42 s) | 15 (29 min 12 s) | — | client-angular 3B/7T, client-mobile 1B/5T, api-mail 1B/3T |
 | /review-code | changes | 9 min 30 s | — | — | — | reprise 1 |
-| **Total cycle** | | **54 min 20 s** | **4 (2 min 53 s)** | **13 (26 min 05 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **21 min 10 s** | **5 (3 min 42 s)** | **15 (29 min 12 s)** | **0 (0.0 s)** | |

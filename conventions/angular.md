@@ -290,6 +290,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   automatique de prosemirror-tables (`fixTables`) peut compléter une ligne courte **à gauche** et décaler les valeurs sous le mauvais
   en-tête. La grille est donc complétée à droite avant qu'elle n'agisse.
 - **Consigne** : une image distante reçue ne se charge pas dans l'éditeur ; le HTML envoyé garde son adresse.
+- **Consigne** : un contenu reçu se borne sur son **total**, pas élément par élément : `colspan` limité à 100 par cellule laissait 20 lignes de
+  fusions qui se chevauchent produire 4 559 cellules et figer l'onglet (revue de task-657). Le test compte les cellules émises, pas une durée.
 - **Origine** : task-657
 - **Occurrences** : 1
 
