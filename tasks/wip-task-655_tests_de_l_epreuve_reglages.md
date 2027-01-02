@@ -137,3 +137,18 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — bases et serveurs de messagerie jetables du banc
 - **AIPD / impact RGPD** : inchangé — aucune donnée réelle, ni dans les tests, ni dans les journaux, ni dans la PR
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-650-reglages-fiables-ligne-illisible-et (task-650 en done-) → develop @9404dfa2.
+
+- `api-mail` (pushed) : chore/hpf-task-655-tests-de-l-epreuve-reglages — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-655-tests-de-l-epreuve-reglages
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-655 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 56 s | — | — | — | — |
+| **Total cycle** | | **56 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
