@@ -1,6 +1,7 @@
 # task-645 — « /epreuve » livre les tests manquants et garde son générateur
 
 **Repos**: forge, api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-642
 **Type**: feat
 **Catégorie**: TECHNIQUE
@@ -176,3 +177,17 @@ l'application, et ses règles sont rejouées chaque nuit. Rien ne change à l'é
 
 - Pas de `.feature` (BDD abandonné, règle 1), ni de scénario e2e : aucun parcours médecin ne change.
 - `CLAUDE.md` et les playbooks changent : nouvelle session de chat sur chaque VM ensuite.
+
+## Branches
+
+- `api-mail` (pushed) : feat/hpf-task-645-epreuve-tests-manquants-livres-et
+- `forge` : plan de contrôle, sans branche ; diff relu par l’humain avant le push (règle d’or 7)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-645 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
