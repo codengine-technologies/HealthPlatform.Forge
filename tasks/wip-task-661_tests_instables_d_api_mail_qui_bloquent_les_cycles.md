@@ -1,6 +1,7 @@
 # task-661 — Stabiliser les tests instables d'api-mail qui bloquent les cycles
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: TECHNIQUE
@@ -165,3 +166,17 @@ Données : aucune à préparer, tout est synthétique.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — tests sur des bases jetables
 - **AIPD / impact RGPD** : inchangé — aucun traitement nouveau
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` chore/hpf-task-654-tests-de-l-epreuve-pieces-jointes (task-654 en done-) → develop @0b3ce618.
+
+- `api-mail` (pushed) : fix/hpf-task-661-tests-instables-d-api-mail-qui-bloquent
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-661 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 53 s | — | — | — | — |
+| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

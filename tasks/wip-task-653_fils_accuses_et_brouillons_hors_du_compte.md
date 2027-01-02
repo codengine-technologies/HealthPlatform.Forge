@@ -1,6 +1,7 @@
 # task-653 — Accusés et brouillons ne comptent plus dans la ligne d'un échange
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-5
 **Dependencies**: task-646
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -112,3 +113,18 @@ constat est à écrire ici, et à voir rouge avant le correctif.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` chore/hpf-task-644-tests-de-l-epreuve-pannes-et-coupures (task-644 en archived-) → develop @0b3ce618.
+- `api-mail` (pushed) : fix/hpf-task-653-fils-accuses-et-brouillons-hors-du
+- `client-mobile` (pushed) : fix/hpf-task-653-fils-accuses-et-brouillons-hors-du
+- `client-angular` (pushed, TFS) : fix/hpf-task-653-fils-accuses-et-brouillons-hors-du — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-653 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 42 s | — | — | — | — |
+| **Total cycle** | | **42 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
