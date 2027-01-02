@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2027-01-02 (v1.134)
+> **Dernière mise à jour** : 2027-01-02 (v1.135)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,20 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.135 — `ai_text_correction` coupé coupe aussi la dictée, et `ai_pipeline` dit ce qu'il coupe — task-651
+
+- PR (`awaiting-human-merge`) : [api-mail #479](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/479), [client-blazor #98](https://github.com/codengine-technologies/HealthPlatform.Client/pull/98). **Livrer client-blazor avant ou avec api-mail** : sinon, interrupteur coupé, l'ancien client perd la dictée. Aucune migration, aucun contrat modifié.
+- **Origine** : épreuve « réglages » du 2026-12-31, constat E1 et texte faux ; décisions humaines du même jour.
+- **Défaut** : `POST /api/v1/ai/correct-text` ne lisait pas l'interrupteur. Côté Blazor, `PostStreamingSseAsync` rend une séquence vide sur un refus : le repli écrit dans le `catch` ne s'exécutait pas, et le texte dicté disparaissait.
+- **Correctif serveur** : `TextCorrectionSwitchExtensions.EnsureTextCorrectionEnabledAsync`, seule lecture de l'interrupteur pour `correct-text` et `correct-spelling` ; refus 404 identique, avant la validation et l'ouverture du flux. Descriptions d'`ai_pipeline` et d'`ai_text_correction` réécrites, `docs/feature-flags.md` régénéré.
+- **Correctif Blazor** : sans correction, le texte dicté est inséré tel quel, encodé en HTML ; le journal Debug ne garde que la longueur. `Microsoft.Extensions.Validation` épinglé en 10.0.16 (GHSA-rqwp-67g9-2w53, qui bloquait le build de `develop`).
+- **Preuves** : `DictationCorrectionSwitchIntegrationTests` (3 tests, rouges sur le code d'avant ou par mutation), `NewMailComponentDictationFallbackTests` (rouge sur le code d'avant).
+- **Tests** : api-mail, 8 193 unitaires réussis (1 ignoré), 2 035 cas d'intégration dont 19 ignorés ; client-blazor, 500 réussis (2 ignorés). E2E : socle, parité verte.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 97,9 %, 0 issue nouvelle. Mutation : 80,9 %, aucun survivant sur les lignes modifiées. Revue approuvée sans reprise.
+- **Convention** : `interrupteur-lu-par-toutes-ses-routes` (`conventions/csharp.md`).
+- **Reste à faire, hors dépôt** : recopier les deux descriptions dans Flagsmith, en recette et en production.
+- **Limite connue, antérieure** : un flux interrompu en cours de correction laisse dans Blazor le début corrigé, sans le reste.
 
 ### v1.134 — La signature envoyée est celle que la personne voit et a choisie — task-648
 
@@ -2288,6 +2302,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 |------|------------------|-----------------|
 | task-635 | La notification « biologie anormale » est envoyée, un seul avis par message et par personne, sans patient ni valeur ; réglages affichés tels qu'ils s'appliquent. [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003). | Aucune règle clôturée |
 | task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
+| task-651 | `ai_text_correction` coupé coupe aussi la correction de la dictée, insérée telle quelle ; description d'`ai_pipeline` corrigée. [api-mail #479](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/479), [client-blazor #98](https://github.com/codengine-technologies/HealthPlatform.Client/pull/98) | Aucune règle clôturée |
 | task-648 | Une seule signature part, celle de la personne qui envoie, au-dessus du message cité, ou aucune si elle l'a choisi ; choix gardé dans le brouillon. [dtos-mss #89](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/89), [api-mail #478](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/478), [client-mobile #179](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/179), [client-angular 13199](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13199). | Aucune règle clôturée |
 | task-647 | Tout fichier placé dans le corps du message est listé, se télécharge et se transfère ; nom de pièce retiré des journaux techniques. [api-mail #477](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/477), [client-mobile #178](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/178), [client-angular 13198](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13198). | Aucune règle clôturée |
 | task-646 | Deux échanges sans lien ne sont plus réunis : un fil se reconnaît par un identifiant entier, à l'ouverture, à la réponse et dans les deux listes. [api-mail #476](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/476). | Aucune règle clôturée |

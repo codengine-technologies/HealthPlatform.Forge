@@ -4494,7 +4494,7 @@ fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 
 
 ## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
 
-**Occurrences : 2** (task-597, BugHunter BH-7f5ac197bd80231b ; task-621, BugHunter BH-482dbfd0981eca3b)
+**Occurrences : 3** (task-597, BugHunter BH-7f5ac197bd80231b ; task-621, BugHunter BH-482dbfd0981eca3b ; task-649, la suppression)
 
 `ImapFolderService.BulkMoveEmailsAsync` traçait en succès **chaque UID demandé**, et `PrepareMoveGestureAsync` rangeait
 chaque message relevé avant le MOVE, sans lire la correspondance `COPYUID` que Dovecot rendait. Un message rangé
@@ -4506,6 +4506,9 @@ rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
 **Récidive task-621** : la mise à la Corbeille depuis la recherche passe par le même bilan (`BulkMailActionService`), et
 task-597 l'avait laissée. `ImapService.DeleteEmailsAsync` cherchait pourtant les UID sur le serveur et mettait les absents
 de côté, mais rendait `Result<int>` = nombre demandé : le verdict existait et se perdait dans le type de retour.
+
+**Récidive task-649** : les routes de suppression connaissaient l'absent (`AlreadyGoneUids`) et le traçaient quand même « supprimé,
+succès ». La suppression définitive d'un seul message ne cherchait rien : `STORE` sur un UID absent réussit sans rien dire.
 
 **Consigne** :
 - Une commande IMAP qui agit sur un ensemble d'UID (MOVE, COPY, STORE, EXPUNGE) rend **son** verdict : avec UIDPLUS,
@@ -4523,7 +4526,8 @@ de côté, mais rendait `Result<int>` = nombre demandé : le verdict existait et
   (`DeleteOutcome.AlreadyGoneUids`, `MoveOutcome.NotMovedUids`).
 - Corriger un geste d'un bilan groupé oblige à lire **tous** les gestes du même `switch` : chacun doit pouvoir nommer ses
   absents, ou dire pourquoi il n'en a pas.
-- Une route idempotente (`DELETE …/emails/bulk`) garde l'absent en succès ; seul le bilan montré à la personne le nomme.
+- Une route idempotente (`DELETE …/emails/bulk`) garde l'absent en succès ; le bilan montré à la personne le nomme, et **sa trace
+  d'audit est un échec** : la personne n'a pas supprimé ce message.
 
 **Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
 move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
@@ -4922,6 +4926,10 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 - L'identifiant s'écrit avec ou sans chevrons, et la liste peut contenir des retours à la ligne : tester aussi qu'un vrai fil reste entier.
 
 **Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.
+
+
+
+---
 
 ## json-stocke-illisible — une ligne JSON illisible ne bloque ni la lecture ni l'enregistrement
 

@@ -1,6 +1,7 @@
 # task-649 — Corbeille : un délégataire ne détruit plus aucun message, et le journal dit vrai
 
 **Repos**: api-mail, client-angular, client-mobile
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
@@ -138,6 +139,82 @@ rejeu après un passage hors ligne.
 - `client-mobile` (pushed) : fix/hpf-task-649-corbeille-delegataire-et-journal-de — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-649-corbeille-delegataire-et-journal-de
 - `client-angular` (pushed, TFS) : fix/hpf-task-649-corbeille-delegataire-et-journal-de — depuis feature/nova-mss-weda-integration
 
+## Stitch design log
+
+- Retouche de trois écrans existants (`inbox`, `mail-list`, `mail-detail`) : un bouton retiré et une ligne de texte. Aucune génération
+  demandée, Stitch non interrogé. Codé sur les jetons du thème « Clinical Precision ».
+
+## Develop log
+
+- **Repos** : api-mail, client-mobile, client-angular. Aucun DTO, interop ni SDK changé.
+- **Commits** : api-mail `11349800`, `c95bbdfb`, client-mobile `4ce87ec`, `da0f2e1`, client-angular `5ffdcbba`.
+- **Règle** : `FolderActionPolicy.MayDestroy` (titulaire ou membre ; rôle inconnu : non), lue par « Vider la Corbeille » et par
+  `CheckDeletion`, appelée dans `ImapService` avant d'ouvrir le dossier. Refus : 403 `ProblemDetails`, une trace d'échec par message.
+- **Portes qui peuvent détruire un message** (tous les `EXPUNGE` d'api-mail relus) :
+
+  | Porte | Refus au délégataire | Test |
+  |---|---|---|
+  | `DELETE …/emails/{id}` | `ImapService.DeleteEmailAsync` | `ADelegate_CannotDestroyASingleMessageOfTheTrash` |
+  | `DELETE …/emails/bulk` | `ImapService.DeleteEmailsAsync` | `ADelegate_CannotDestroyASelectionOfTheTrash` (1 et 2 messages) |
+  | action de dossier « Vider » | `FolderActionPolicy.Check` (existant) | `FolderActionTests` et `FolderOperationsEndToEndTests.FolderActionGuards` (existants) |
+  | recherche (`bulk-actions`) | écarte déjà un message de la Corbeille ; filet sur le 403 | `ADelegate_CannotDestroyFromTheSearch` |
+  | rejeu hors ligne | refusé sous le rôle de l'auteur, le geste quitte la file | `ADeletionQueuedOfflineByADelegate_DestroysNothingOnReplay_AndLeavesTheQueue` |
+  | nettoyage des doublons du web | passe par `DELETE …/emails/{id}` ; bouton inactif | `permanent-deletion.spec.ts`, « nettoyage des doublons » |
+  | déplacement (repli COPY) | n'est pas une destruction : copie faite avant l'effacement | sans objet |
+  | brouillons (remplacer, abandonner) | inchangé, hors périmètre | sans objet |
+
+- **Preuves rouges** :
+  - intégration, `FolderOperationsEndToEndTests.TrashDestruction` : 9 rouges sur 14 avant le correctif, 14 verts après ;
+  - mobile, `permanent-deletion.spec.ts` : 15 rouges sur 20 par mutation (règle toujours fausse, 403 ignoré) ;
+  - web, `permanent-deletion.spec.ts` : 17 rouges sur 21 par la même mutation ;
+  - E2E-SHARED-006 : rouge sur chaque client pour la sélection, puis pour le message ouvert (deux mutations), vert sur le code restauré.
+    Joué avec les voisins E2E-MAIL-006 (web), E2E-FOLDER-006 et E2E-FOLDER-007 : verts.
+- **Ancien test adapté** : `DeletingFromTrash_DestroysOnlyTheTargetedMessage` détruisait sans rôle ; il agit désormais en titulaire.
+- **Validation finale** : api-mail unitaires 8 193 verts, intégration 2 024 verts (5 parts) ; mobile 2 724 verts ; web, toutes les
+  bibliothèques vertes ; builds verts. Verts marqués sur les trois dépôts. Au premier passage, sous forte charge : 2 rouges de durée
+  (`HtmlBodySanitizerAllowlistTests`, verts ensuite) et `MailComposeComponent` task-488 (flaky connu), plus 7 specs mobiles dont la boîte
+  factice n'avait pas de rôle (corrigées)
+- **Passe qualité (/simplify)** : les quatre angles relus sans agents (consigne du pilotage), rien à appliquer.
+- **Contrat** (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Serena : non utilisé, recherches par git grep.
+- frontend-design : appliqué (retouche : liste, message ouvert, ligne, sélection, fenêtre des doublons).
+- Aide : fiche mise à jour (`messages-supprimer-restaurer`, `dossiers-traiter-en-une-fois`, `boite-partagee-et-acces-suspendu`,
+  `documents-doublons-et-versions`). `aide.py check` vert. Deux questions ajoutées au jeu. **Jeu de questions non rejoué** : pas de clé du
+  service d'IA sur cette VM.
+- **À signaler, non traité** :
+  - un brouillon s'efface sans passer par la Corbeille, aussi pour un délégataire ;
+  - le web supprime sans confirmation dans la Corbeille ;
+  - mobile : depuis la recherche, un message déjà dans la Corbeille est supprimé par le titulaire sans la confirmation
+    « irréversible » (existant).
+- **Leçons** : `conventions/csharp.md` (`droit-destructeur-a-chaque-porte`, récidive de `verdict-du-serveur-imap`),
+  `conventions/angular.md` (`regle-css-inseree-relue-dans-son-voisinage`, dette de `dossier-cherche-dans-l-arbre` soldée).
+- Étape suivante : `/review task-649 --code`
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée, 2027-01-02) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. api-mail `c95bbdfb`, client-mobile `da0f2e1`, client-angular `5ffdcbba`.
+Le cœur est juste : aucune porte d'api-mail ne détruit plus un message de la Corbeille pour un délégataire.
+
+#### À corriger par la reprise
+
+- **B1** (bloquant, règle 1b) : `BulkMailActionService`, refus depuis la recherche quand le type du dossier en base diffère de celui du
+  serveur : couvert seulement par un test unitaire simulé. Écrire le test d'intégration, vu rouge, et corriger la ligne « recherche » des portes.
+- **B2** (bloquant, 4d) : `messages-selectionner-deplacer.md:53` annonce « Supprimer définitivement » sur mobile à tous.
+- **S1** : le `catch (ForbiddenException)` du rejeu vaut pour toutes les actions ; le borner à la suppression.
+- **S2** : la suppression d'un dossier manque au tableau des portes.
+- **S3** : le rôle « À requalifier » n'est pas expliqué dans l'aide.
+- **S4** : web, « les messages sont conservés » peut être faux sur une sélection de plusieurs dossiers.
+
+#### Arbitrage humain
+
+Aucun.
+
+- Contrat (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : `aide.py check` vert ; B2 et S3 vus à la lecture.
+- Serena : utilisé (5 recherches).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -145,4 +222,6 @@ rejeu après un passage hors ligne.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 02 min | 12 (8 min 15 s) | 41 (2 h 10 min) | — | api-mail 10B/33T, client-mobile 1B/6T, client-angular 1B/2T |
+| /review-code | changes | 4 min 24 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 07 min** | **12 (8 min 15 s)** | **41 (2 h 10 min)** | **0 (0.0 s)** | |

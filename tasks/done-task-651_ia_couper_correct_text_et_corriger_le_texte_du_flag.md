@@ -76,15 +76,15 @@ Deux tests existants appellent la route et devront peut-être ouvrir l'interrupt
 
 ## Definition of Done
 
-- [ ] Build sans erreur, suites entières vertes
-- [ ] Le test rouge est intégré, vu rouge, puis vert : interrupteur coupé, refus lu dans la vraie réponse, et **aucun** appel reçu par le
+- [x] Build sans erreur, suites entières vertes
+- [x] Le test rouge est intégré, vu rouge, puis vert : interrupteur coupé, refus lu dans la vraie réponse, et **aucun** appel reçu par le
       faux fournisseur d'IA (règle 1b)
-- [ ] Interrupteur ouvert : le texte corrigé arrive comme avant, test d'intégration
-- [ ] Le refus est identique à celui de `correct-spelling` : statut, code, type de contenu
-- [ ] La description nomme ce qui est coupé et ce qui continue ; `docs/feature-flags.md` est régénéré et `FeatureFlagsDocumentTests` vert
-- [ ] Repli de la dictée Blazor relu, conclusion au `## Develop log`
-- [ ] La PR rappelle la mise à jour à la main de Flagsmith
-- [ ] Aucun texte dicté dans les journaux ; `python Tools/aide/aide.py check --task task-651` vert
+- [x] Interrupteur ouvert : le texte corrigé arrive comme avant, test d'intégration
+- [x] Le refus est identique à celui de `correct-spelling` : statut, code, type de contenu
+- [x] La description nomme ce qui est coupé et ce qui continue ; `docs/feature-flags.md` est régénéré et `FeatureFlagsDocumentTests` vert
+- [x] Repli de la dictée Blazor relu, conclusion au `## Develop log`
+- [x] La PR rappelle la mise à jour à la main de Flagsmith
+- [x] Aucun texte dicté dans les journaux ; `python Tools/aide/aide.py check --task task-651` vert
 
 Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 
@@ -120,6 +120,33 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 - `client-blazor` (pushed) : fix/hpf-task-651-ia-couper-correct-text-et-corriger-le — créée par /develop : le repli de la dictée perdait le texte (« Points de vigilance » : « si ce n'est pas
   le cas, le signaler et ajouter le dépôt ») — https://github.com/codengine-technologies/HealthPlatform.Client/tree/fix/hpf-task-651-ia-couper-correct-text-et-corriger-le
 
+## Mutation log
+
+**Mutation : 80,9 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `0aa98a8f` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 7 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 605 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/AiController.cs` | 18 | 6 | 0 | 75,0 % | 0 |
+| `src/Application/Services/Implementation/SpellingCorrectionService.cs` | 20 | 3 | 0 | 87,0 % | 0 |
+
+Non mutés, faute de classe de tests liée dans le projet de tests de leur couche : `src/Application/Extensions/TextCorrectionSwitchExtensions.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Constants/FeatureFlags.Descriptions.cs`, `src/Application/Constants/FeatureFlags.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/SpellingCorrectionService.cs` (3).
+
+Mutants statiques, hors score (verdict instable) : `src/Application/Constants/FeatureFlags.Descriptions.cs` (41).
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des méthodes touchées) : 9.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-651 --sync` — ne pas éditer à la main)*
@@ -129,7 +156,14 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 29 min 33 s | 3 (1 min 26 s) | 12 (50 min 06 s) | — | client-blazor 1B/3T, api-mail 2B/9T |
 | /review-code | ok | 0.1 s | — | — | — | — |
-| **Total cycle** | | **30 min 13 s** | **3 (1 min 26 s)** | **12 (50 min 06 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 18 min 15 s | 1 (1 min 18 s) | 8 (48 min 14 s) | 2 (1 min 26 s) | 1 itération(s), api-mail 1B/8T |
+| /mutation | ok | 10 min 13 s | — | — | — | mutation ×1 (10 min 06 s) |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (3 min 12 s) |
+| /review | ok | 1 min 08 s | — | — | — | — |
+| /tech-writer | ok | 26 s | — | — | — | — |
+| **Total cycle** | | **1 h 03 min** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
 
 Autres commandes mesurées : lint ×1 (16 s), restore ×1 (5.0 s)
 
@@ -214,3 +248,75 @@ d'`AiService`, qui écrivait chaque morceau du texte corrigé dans la console, n
 
 #### Arbitrage humain
 - Aucun
+
+### Passage 2 (validation finale) — APPROVED
+
+- Aucun code postérieur à l'approbation : api-mail `0aa98a8f`, client-blazor `2f296d5c`. Les deux branches sont à jour de `develop`.
+- Build + tests : vert de /sonar réutilisé (api-mail), vert de /develop réutilisé (client-blazor)
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+- Aide : sans objet
+- E2E : vert, socle + 0 scénario créé, deux voies jouées
+
+## Sonar log
+
+Analyse jouée le 2027-01-02 sur la branche de la task (build Release, couverture OpenCover des cinq projets de tests). Une itération, aucun correctif nécessaire.
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | **OK** |
+| Nouvelles issues | 0 | **0** |
+| Couverture du code nouveau | 97,8 % | 97,9 % |
+| Lignes nouvelles non couvertes | 25 | 23 |
+| Couverture globale | 97,6 % | 97,6 % |
+| Bugs | 11 | 11 |
+| Vulnérabilités | 4 | 4 |
+| Security hotspots | 0 | 0 |
+| Code smells | 9 | 9 |
+| Duplication | 0,2 % | 0,2 % |
+| Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
+
+- **Phase 1 (code nouveau)** : verte d'emblée. L'extension partagée et le service de correction n'ont aucune ligne non couverte.
+- **Phase 2 (dette ancienne)** : non jouée. Les bugs et vulnérabilités restants précèdent la task (sessions IMAP, scripts de mesure) et sont hors de son périmètre.
+- **Suite complète verte sur le code final** : unitaires 473 + 5 313 + 801 + 1 606 (1 ignoré) ; intégration 2 035 cas en quatre lots, dont 19 ignorés, 0 échec. Trois cas à identifiant aléatoire, que le filtre des lots laisse de côté, ont été joués à part avec leur classe (9/9). Le test de débit de l'annuaire, rouge une fois sous charge pendant `/develop`, est vert ici.
+- api-mail marqué vert (`Tools/green/green.py`).
+
+## Lint log
+
+- skipped — no angular change
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+Socle + 0 scénario créé.
+
+| Voie | Déclencheur | Résultat | Durée |
+|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) : 0 flaky, 0 rouge, 0 quarantaine | 3 min 11 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) : 0 rouge, 0 quarantaine | 3 min 09 s |
+
+- Phases : mobile — montage 131 s, suite 46 s, parité 0,4 s, démontage 1,6 s ; angular — suite 56 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé)
+- Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun (ni client-mobile ni client-angular ne changent)
+- Démontage : complet, aucun conteneur e2e résiduel ; ports signalés occupés juste après le démontage, vérifiés libres ensuite
+
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/479 (`awaiting-human-merge`)
+- client-blazor : https://github.com/codengine-technologies/HealthPlatform.Client/pull/98 (`awaiting-human-merge`), à livrer avant ou avec api-mail

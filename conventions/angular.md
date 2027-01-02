@@ -988,9 +988,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   - chercher un dossier par son chemin avec `findFolderByPath` (`core/utils/folder-tree.util.ts`, dans chaque client),
     jamais `folders().find` sur un chemin quelconque. `find` au premier niveau ne vaut que pour la Boîte de réception ;
   - un spec qui lit une donnée d'un dossier a au moins un cas de **sous-dossier**.
-- **Reste à corriger** (même forme, hors task-492) : weda2 `mail-list.component.ts` (dossier source d'un message
-  déplacé, `folders().find((f) => f.path === sourcePath)`) et mobile `mail-detail.component.ts` (détection de la
-  Corbeille par `folders().find` sur le dossier du message).
+- **Dette soldée par task-649** : les deux derniers sites (dossier source d'un glisser dans weda2, Corbeille du message ouvert
+  sur mobile) passent par `findFolderByPath`.
 - **Geste « Traité » sur mobile** — `ringFolderType` conserve le type du parent exclu quand le serveur classe son
   enfant comme personnel. Tester aussi un sous-dossier ordinaire où le geste reste disponible.
 - **Contrôle mécanique** : `git diff … -- '*.ts' ':!*.spec.ts' | grep -nE "^\+.*folders\(\)\.find\(\(f\) => f\.path ==="`.
@@ -1716,3 +1715,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   lequel a été choisi : l'effacer reste un choix à transmettre.
 - **Origine** : task-648 (récidive dans sa première revue : B2, B4)
 - **Occurrences** : 2
+
+### regle-css-inseree-relue-dans-son-voisinage — Une règle ajoutée peut casser la précédente, ou en doubler une autre
+- **Règle** : convention projet (stylelint `no-duplicate-selectors` n'est qu'un avertissement ; aucun test ne le voit)
+- **Repos** : les deux
+- **Piège** : une règle insérée au milieu d'une liste de sélecteurs (`.mail-list-loading,` puis `.mail-list-empty {`) a coupé la
+  liste : `.mail-list-loading` prenait le style de la note. Dans la même task, `.mail-detail-notice` existait 400 lignes plus bas, pour
+  un autre bandeau : la note prenait sa bordure et son fond.
+- **Consigne** : avant de nommer une classe, la chercher dans la feuille. Après l'insertion, relire le diff avec trois lignes de
+  contexte, et jouer stylelint sur la feuille touchée en lisant aussi ses avertissements.
+- **Origine** : task-649 (/develop, relecture du diff)
+- **Occurrences** : 1
