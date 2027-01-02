@@ -120,6 +120,65 @@ constat est à écrire ici, et à voir rouge avant le correctif.
 - `client-mobile` (pushed) : fix/hpf-task-653-fils-accuses-et-brouillons-hors-du
 - `client-angular` (pushed, TFS) : fix/hpf-task-653-fils-accuses-et-brouillons-hors-du — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+> **Arrêt sur décision humaine** : `questions/task-653.md` (un échec de distribution doit-il garder sa ligne ?). Le reste est écrit, testé et
+> poussé, sous un comportement provisoire qui ne cache jamais un échec. Après la réponse : `/develop task-653`, puis `/review --code`.
+
+- **Commits** : api-mail `6bfcc3fd` (correctif et tests), `5e6db4d1` (scénario, outil de dépôt, fiches) ; client-mobile `1b35383` ;
+  client-angular `025f5bcf`. Aucun contrat, aucune migration, aucun code d'application changé dans les clients.
+- **Correctif** : ce qu'est un message d'un échange est écrit une fois, `ThreadMessages` (ni brouillon ni accusé), lu par l'échange ouvert, la
+  liste hors ligne et la liste connectée. Accusés et brouillons ne comptent plus, ne mettent plus en gras et ne sont plus la ligne.
+- **Provisoire, en attente de la réponse** : un accusé n'est rangé (sans ligne à part) que s'il est lu « lu » ou « distribué » et que son
+  original est connu (`MailThreadLinks.IsFoldedReport`). L'application ne lit son type qu'à l'ouverture d'un échange : **un accusé de
+  lecture garde donc sa ligne jusque-là**. C'est l'écart restant avec la règle 2 et E5. Sur le mobile, cette ligne ne part qu'à la relecture
+  complète de la liste, pas au simple retour.
+- **Inchangé, à savoir** : le compteur de non lus du dossier compte toujours un accusé non lu, même rangé (règle 3).
+- **Requêtes par page** : inchangé (`TheListPage_ServesTheStage_WithoutOneMoreSqlCommand`, `ThreadCountsScopedLoadTests`).
+- **Suites** (`6bfcc3fd`, lots en parallèle) : build 0 erreur ; domain 480, application 5 452 (1 ignoré), infrastructure 801, api 1 604,
+  intégration 2 085 verts et 19 ignorés, **1 rouge** : `BackgroundSyncIngestionTests.ASyncedMailWithAnArchive_IsTraced…`. Hors de ce
+  correctif : le canal d'audit partagé était plein (même erreur reproduite en le remplissant). Le test le vide désormais, et passe.
+  Sur `5e6db4d1`, rejoués : application, api, et 42 tests d'intégration ciblés, verts. **Suite complète non rejouée sur ce commit : pas de
+  marqueur vert.**
+- **Reste à faire à la reprise** : l'option choisie, la passe `/simplify` (le code va encore bouger), la suite complète, le marqueur vert.
+- **Contrats** (`contract_impact.py check`, code 0) : aucun impact.
+- Aide : fiches mises à jour (`conversation.md`, `liste-des-messages.md`) ; `aide.py check` vert.
+- frontend-design : sans objet.
+- Serena : non utilisé, repli git grep.
+- **Prévention** (règle d'or) : `conventions/csharp.md`, entrée `meme-definition-liste-et-detail`, et récidive du canal d'audit.
+- E2E-CONV-004, 005 et RING-005 relus : attendu inchangé, version inchangée.
+
+### Comportement → test → preuve rouge
+
+Intégration sur la vraie pile. Mutation 1 : accusés et brouillons comptés, comme avant. Mutation 2 : tout accusé rangé. Mutation 3 :
+Corbeille exclue, aucun accusé rangé.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| **E5, E6, E7, E8**, connecté et hors ligne | `AReadReceiptAndADraft_AreNeitherTheLineNorCounted_AndDoNotKeepItBold` | mutation 1 : nombre 5 au lieu de 3, et la réponse n'est plus la ligne. Le gras (E6) est vu rouge par les graines |
+| Accusé non lu conservé, en base et sur le serveur (règle 3) | même test | garde, non vu rouge |
+| Mode Liste : l'accusé reste (règle 4) | `TheListView_StillShowsTheReceipt` | mutations 1 et 3, sur la vue Conversation ; la partie Liste est une garde |
+| Dossier des brouillons (règle 5) | même test que E5, et `BothPathsKeepADraftOutOfTheThread_WithItsOwnLine` | mutations 1 et 2 |
+| Accusé orphelin (règle 6) | `BothPathsKeepTheLineOfAReportWhoseOriginalIsUnknown` | mutation 2 |
+| Corbeille comptée et affichée (règle 7) | `AMessageOfTheTrash_IsStillCounted_AndStillShown` | mutation 3 : 2 au lieu de 3 |
+| Les deux listes d'accord (règle 8), cinq types d'accusé | `BothPathsKeepAReportOutOfTheThread_AndFoldItOnlyWhenItAnnouncesNoFailure` | mutations 1, 2 et 3 |
+| Un échec garde sa ligne (provisoire) | `ADeliveryFailure_KeepsItsOwnLine_OnceTheExchangeIsOpened` | mutations 1 et 2 |
+| **E2E-CONV-007**, mobile et Angular | hors socle, joué seul puis avec ses voisins | mutation 1 : « la ligne est la réponse, avec deux messages » échoue sur les deux clients |
+
+**E2E-CONV-007** n'affirme pas l'absence de ligne à part avant l'ouverture de l'échange : à ajouter si l'option 1 ou 2 est retenue. Joués verts
+avec lui : E2E-MAIL-002, E2E-CONV-001 à 006 et RING-005 (Angular 9 sur 9 ; mobile 8, puis CONV-007 après correction du test).
+
+### Graines de l'épreuve
+
+| Graine | Avant (mutation 1) | Après |
+|---|---|---|
+| 40000019 | E8, 8 écarts | aucun |
+| 30000016 | E5, E6, E7 | E7 et E6 disparus ; E5 : une ligne à part à l'arrivée |
+| 40000029 | E5, E6 | E6 disparu ; E5 : une ligne à part à l'arrivée |
+| 10000002 | E5, E6, E10 | E6 disparu ; E5 : une ligne à part à l'arrivée ; E9 et E10 au registre, hors périmètre |
+
+`tests/epreuves.json` : E6, E7, E8 et « la ligne affichée est un accusé » retirés. La ligne « plusieurs lignes » d'E5 reste jusqu'à la réponse.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-653 --sync` — ne pas éditer à la main)*
@@ -127,4 +186,5 @@ constat est à écrire ici, et à voir rouge avant le correctif.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 42 s | — | — | — | — |
-| **Total cycle** | | **42 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 1 h 10 min | 3 (1 min 54 s) | 13 (50 min 13 s) | — | api-mail 3B/13T, arbitrage humain : échec de distribution dans la ligne d'un échange, questions/task-653.md ; reste fait et poussé |
+| **Total cycle** | | **1 h 10 min** | **3 (1 min 54 s)** | **13 (50 min 13 s)** | **0 (0.0 s)** | |
