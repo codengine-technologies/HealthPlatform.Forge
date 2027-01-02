@@ -337,6 +337,16 @@ de task-488) : hors de cette task, à porter dans la PR.
   la nouvelle : les règles 5 et 10 se contredisent. Recommandation : garder, rien n'est perdu et l'écran le montre, sauf pour un brouillon
   envoyé sans être rouvert.
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Helpers/HtmlMarkup.cs`, `src/Application/Helpers/QuoteHeader.cs`, `src/Application/Helpers/SignatureBlockText.cs`, `src/Application/Helpers/SignatureChoice.cs`, `src/Application/Helpers/SignatureLayout.cs`, `src/Application/Helpers/SignatureMarkers.cs`, `src/Application/Helpers/SignedBody.cs`, `src/Application/Services/Implementation/ConversationService.cs`, `src/Application/Services/Implementation/DraftService.cs`, `src/Application/Services/Implementation/DraftSignatures.cs`, `src/Application/Services/Implementation/HtmlBodySanitizer.cs`, `src/Application/Services/Implementation/SmtpService.cs`, `src/Domain/Entities/MailDb/DraftEntry.cs`.
+
+SHA muté : `dee7ccc6` (base `origin/develop`).
+
+Non mutés (borne de durée) : `src/Application/Helpers/HtmlMarkup.cs`, `src/Application/Helpers/QuoteHeader.cs`, `src/Application/Helpers/SignatureBlockText.cs`, `src/Application/Helpers/SignatureLayout.cs`, `src/Application/Helpers/SignatureMarkers.cs`, `src/Application/Helpers/SignedBody.cs`, `src/Application/Services/Implementation/ConversationService.cs`, `src/Application/Services/Implementation/DraftService.cs`, `src/Application/Services/Implementation/DraftSignatures.cs`, `src/Application/Services/Implementation/HtmlBodySanitizer.cs`, `src/Application/Services/Implementation/SmtpService.cs`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
@@ -347,4 +357,5 @@ de task-488) : hors de cette task, à porter dans la PR.
 | /develop | ok | 34 min 29 s | 19 (11 min 06 s) | 19 (1 h 13 min) | — | dtos-mss 2B/0T, api-mail 8B/9T, client-mobile 4B/6T, client-angular 5B/4T |
 | /review-code | ok | 2 min 58 s | — | — | — | — |
 | /sonar | ok | 53 min 50 s | 3 (2 min 18 s) | 9 (8 min 55 s) | 5 (2 min 36 s) | 2 itération(s), api-mail 3B/9T |
-| **Total cycle** | | **1 h 31 min** | **22 (13 min 24 s)** | **28 (1 h 22 min)** | **5 (2 min 36 s)** | |
+| /mutation | skipped | 29 min 18 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
+| **Total cycle** | | **2 h 01 min** | **22 (13 min 24 s)** | **28 (1 h 22 min)** | **5 (2 min 36 s)** | |
