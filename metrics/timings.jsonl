@@ -21320,4 +21320,7 @@
 {"ts":"2027-01-02T18:23:01+01:00","run_id":"-","type":"step","task":"e2e-nuit-2027-01-02-essai","step":"e2e-nuit","status":"failed","note":"verdict outillage","iterations":null,"duration_ms":198132}
 {"ts":"2027-01-02T19:28:25+01:00","run_id":"-","type":"step_start","task":"task-657","step":"recette"}
 {"ts":"2027-01-02T20:34:06+01:00","run_id":"-","type":"step","task":"task-657","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":3941513}
+{"ts":"2027-01-02T20:40:18+01:00","run_id":"-","type":"step","task":"task-653","step":"start","status":"ok","note":"","iterations":null,"duration_ms":42050}
+{"ts":"2027-01-02T20:40:21+01:00","run_id":"-","type":"step_start","task":"task-653","step":"develop"}
 {"ts":"2027-01-02T20:39:36+01:00","run_id":"-","type":"step_start","task":"task-652","step":"start"}
+{"ts":"2027-01-02T20:40:29+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-661","step":"start","status":"ok","note":"","iterations":null,"duration_ms":53364}
