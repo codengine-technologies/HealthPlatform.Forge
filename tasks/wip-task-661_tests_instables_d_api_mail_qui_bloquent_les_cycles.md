@@ -196,6 +196,7 @@ du test du flux. Budgets de production (2 s, 3 s) inchangés.
 | `AttachMailboxAsync_UnderConcurrency…` et bout en bout (2 cas) | la perdante rend la ligne du gagnant (code d'avant) | rouge : 8 succès ; quatre 201 |
 | Bout en bout, boîte détachée | réactivation sans ordre conditionnel | rouge sur ce seul cas |
 | `AttachMailboxAsync_FirstAttachesOfANewAddressAtOnce…` | `ON CONFLICT (address)` (code d'avant) | rouge 3 fois sur 3 : registre « injoignable » |
+| Bout en bout, adresse neuve | `ON CONFLICT (address)` (code d'avant) | rouge 2 fois sur 11 : 503 au lieu de 409 (l'index heurté ne se commande pas) |
 | Trois tests d'annulation | verrou, place d'envoi ou dossier non rendu ; annulation non signalée | rouge, chacun sur son seul défaut |
 | `LeFluxDeLaBoiteDetachee…` | refus d'accès rendu comme vide | rouge |
 | `Sanitize_AHtmlNestedBeyondTheBound…` | la borne n'arrête plus l'estimation | rouge (18,4 s contre 0,57 s) |
@@ -240,6 +241,26 @@ quadratique à cet endroit. Le test garde donc la borne de l'estimation, pas la 
   `DirectorySearchEndpointIntegrationTests`, `AuditServiceCoverageTests`, `ReadListLockContentionTests`, `ReadListNonBlockingTests`.
 - Aucun autre test construit sur « libérer puis annuler ».
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+- approved at : `api-mail` 079f8a46
+- Relecteur : agent `reviewer`. 0 bloquant, 4 suggestions. Serena : utilisé par le relecteur (1 recherche), complété par git grep.
+- Consommateurs du contrat : aucun impact (api-mcp, client-mobile, client-angular). Aide : sans objet.
+
+| Comportement (`POST /api/v1/account/mailboxes`) | Test sur la vraie pile | Preuve rouge |
+|---|---|---|
+| Demandes simultanées, adresse neuve : un 201, les autres 409 | `SimultaneousAttachesOfTheSameMailbox_…(false)` | quatre 201 sur le code d'avant |
+| Même chose, boîte détachée puis réactivée | `SimultaneousAttachesOfTheSameMailbox_…(true)` | rouge sans l'ordre conditionnel |
+| Un seul rattachement réussi au journal, refus au nom de la personne | même test, traces relues en base | même rouge ; l'assertion du journal n'a pas été vue rouge seule |
+| Nom de base disputé : 409, pas 503 | même test, complété par `…FirstAttachesOfANewAddressAtOnce…` | 2 / 11 par la route, 3 / 3 au registre |
+
+Suggestions :
+- S1 (le refus est rendu puis levé, le compilateur voit la fin du chemin) et S3 (garde-fou d'une minute sur deux attentes de test) :
+  appliquées après l'approbation, commit 1b2459af, à relire par la validation finale.
+- S2 : ligne ajoutée aux preuves rouges.
+- S4 : à préciser dans la PR. Deux boîtes **différentes** rattachées ou réactivées en même temps se heurtent sur l'index « une boîte par défaut ».
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-661 --sync` — ne pas éditer à la main)*
@@ -248,4 +269,5 @@ quadratique à cet endroit. Le test garde donc la borne de l'estimation, pas la 
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 1 h 14 min | 3 (2 min 48 s) | 9 (54 min 58 s) | — | api-mail 3B/9T |
-| **Total cycle** | | **1 h 15 min** | **3 (2 min 48 s)** | **9 (54 min 58 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 5 min 29 s | — | — | — | — |
+| **Total cycle** | | **1 h 20 min** | **3 (2 min 48 s)** | **9 (54 min 58 s)** | **0 (0.0 s)** | |
