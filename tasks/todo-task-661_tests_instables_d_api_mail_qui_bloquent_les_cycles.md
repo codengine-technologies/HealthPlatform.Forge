@@ -22,7 +22,7 @@
 > **Aucune ligne de code, même pour les parties B et C, avant la réponse.** C'est une exception demandée à la règle 13, qui fait d'ordinaire
 > traiter le reste d'abord. Sans réponse écrite ci-dessous, `/develop` écrit `questions/task-661.md` et s'arrête.
 >
-> **Réponse** : *(à écrire ici : « Décision humaine du {date} : option A » ou « option B », et la réponse à la question 2 si B)*
+> **Réponse** : Décision humaine du 2027-01-02 : Q1 refus (409) ; Q2 un seul rattachement réussi au journal.
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -117,12 +117,12 @@ resterait pris et la boîte serait bloquée pour cette session.
 
 ## Definition of Done
 
-- [ ] La réponse de l'humain est écrite dans cette fiche, avec sa date, **avant** le premier commit de code
-- [ ] Partie A : `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` affirme l'option choisie, une seule ligne en base et l'identifiant de cette
-      ligne
+- [x] La réponse de l'humain est écrite dans cette fiche, avec sa date, **avant** le premier commit de code (2027-01-02)
+- [ ] Partie A : `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` affirme un seul gagnant, les autres refusés, une seule ligne en base et
+      l'identifiant de cette ligne
 - [ ] Partie A : test d'intégration de bout en bout pour `POST /api/v1/account/mailboxes` : des demandes simultanées pour la même adresse
-      donnent les statuts de l'option choisie, **y compris quand un perdant échoue à l'écriture**, et le journal porte les lignes attendues ; cas
-      d'échec : une demande faite après coup reçoit 409. Vu rouge (règle 1b)
+      donnent un seul 201, et 409 pour toutes les autres, **y compris quand un perdant échoue à l'écriture** ; le journal porte **un seul**
+      rattachement réussi ; cas d'échec : une demande faite après coup reçoit 409. Vu rouge (règle 1b)
 - [ ] Partie A : le commentaire du test, la documentation de `AttachMailboxAsync` et celle de `SaveIdempotentAsync` disent la même chose que le code
 - [ ] Partie B : les trois tests (verrou de session, verrou de dossier, envoi) sont vus rouges quand le verrou n'est plus rendu après
       l'annulation, et quand l'annulation n'est plus signalée
