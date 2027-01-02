@@ -1,4 +1,4 @@
-# task-660 — [BUG] Le journal classe une suppression acceptée parmi les erreurs
+# task-660 — [BUG] Le journal classe une décision de suppression, acceptée ou refusée, parmi les erreurs
 
 **Repos**: api-mail
 **Dependencies**: aucune
@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-f96e2faaec8aa68c (P2)
+**Contre-analyse**: élargie — 2027-01-02 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -40,10 +41,33 @@ L’enregistrement simulé a produit une seule trace au nom du membre, marquée 
 
 ## Périmètre du correctif
 
-Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-f96e2faaec8aa68c).
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-f96e2faaec8aa68c) : le résultat de la trace d'une décision de suppression, acceptée **ou refusée**.
+
+## Contre-analyse (2027-01-02)
+
+Relue par Claude sur `origin/develop` d'api-mail (0b3ce618) et de client-angular (9fe2542c). Le défaut est présent.
+
+- **Q1, déclencheur : occasionnel.** Le geste suffit, sans panne ni concurrence : `PatientService.RecordSuppressionDecisionAsync`
+  (`PatientService.cs:319-331`) ne pose que `DocumentId` sur la trace, et `MssAuditTrace.Success` vaut `false` par défaut.
+  Toute décision enregistrée est donc tracée en échec, à chaque fois. L'entrée existe : `DetectSuppressionRequestAsync`
+  marque l'original dès qu'un correspondant professionnel répond sans document (In-Reply-To), même pour un remerciement.
+  Base e2e : aucune trace de ce type, donc aucun comptage utile ; fréquence déduite du code.
+- **Q2, écran : confirmé par lecture du code, non exécuté.** Le message affiche « Suppression validée » ou « Suppression
+  refusée » (`mail-detail.component.html:669`). Le journal web peint la ligne en erreur sur `!trace.success`
+  (`audit-list.component.html:58-69`), et « ✗ Erreurs » la garde (`mss-audit.component.ts`, `requestFilter`). Le mobile n'a
+  ni cette décision, ni d'écran de journal.
+- **Q3, voisin : le refus a le même défaut.** « Refuser » passe par le même appel et sort aussi en échec
+  (« Suppression refusée »). Il entre dans le périmètre. Relevé des appels à `Trace` d'api-mail : c'est le seul site qui
+  ne pose jamais `Success`. La décision de doublon passe par le filtre `[Audited]`, qui le pose.
+- **Q4, chemin sensible : trace d'audit (règle 14).** Ne changer que le résultat : ni type, ni auteur, ni nombre de traces,
+  et aucune trace sur un 404. Les traces déjà écrites restent telles quelles : le journal ne se réécrit pas.
+- **Q5, test fourni.** Il simule le dépôt et s'arrête au canal. C'est une preuve, pas le test de non-régression : il faut
+  un test d'intégration HTTP jusqu'à PostgreSQL, relu par la route du journal (règle 1b).
+
+Gravité : mineur. Fréquence : occasionnel. Matrice : task. Verdict : **élargie** au refus.
 
 ## Titre
-[BUG] Le journal classe une suppression acceptée parmi les erreurs
+[BUG] Le journal classe une décision de suppression, acceptée ou refusée, parmi les erreurs
 
 ## Sévérité
 MINOR — Fréquence : occasionnel — l’expéditeur demande le retrait d’un document déjà reçu. MailRepository.DetectSuppressionRequestAsync (src/Infrastructure/Repositories/MailDb/MailRepository.cs:5128-5179) signale sur l’original une réponse sans document remplissant les conditions prévues. Le médecin peut alors accepter ce retrait. Aucune panne ni simultanéité nécessaire.
@@ -82,7 +106,7 @@ L’API répond 204 et émet une seule trace d’acceptation avec le statut d’
 Le journal indique une seule acceptation réussie au nom du membre. Elle disparaît de la liste quand « Erreurs » est activé. Accepter masque le document dans la vue patient et le conserve pour le suivi.
 
 ## Critères d'acceptation
-Pour une réponse 204, une seule trace MailSuppressionAccept avec Success=true, le document visé, la boîte et le membre attendus. Pour un document absent, réponse 404 et aucune trace de réussite.
+Pour une réponse 204, une seule trace MailSuppressionAccept avec Success=true, le document visé, la boîte et le membre attendus. Pour un document absent, réponse 404 et aucune trace de réussite. Même exigence pour un refus : une seule trace MailSuppressionRefuse avec Success=true.
 
 ## Preuve automatisée
 Test mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces dans tests/mss.mail.api.tests/BugHunterTraceSuppressionAccepteeTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -208,6 +232,7 @@ Le point de départ MailboxAgingThresholdsRepository.GetAsync fournit les seuils
 Contrat vérifié dans api-mail/src/Domain/Entities/MailDb/MssAuditTrace.cs:77-78 définit Success comme le résultat de l’acte. src/Api/Controllers/V1/MedicalDocumentsController.cs:230-263 confie la trace au service et renvoie 204 si la décision est enregistrée. src/Infrastructure/Repositories/MailDb/PatientRepository.cs:1279-1290 renvoie vrai après sauvegarde. dtos-mss/SuppressionDecisionRequestDto.cs:5-20 distingue le retrait de l’affichage et la conservation du document. Invariant — Quand l’enregistrement d’une acceptation réussit, la trace de cette décision doit indiquer un succès pour le bon document, la bonne boîte et la personne qui a agi.
 
 ## Pistes de correction
+Poser `Success = true` sur la trace émise après l'enregistrement, pour les deux décisions. Ne toucher ni au type, ni à l'auteur, ni au nombre de traces.
 Comparer le résultat de l’enregistrement au statut de la trace émise, puis au statut relu dans le journal de la même boîte.
 
 ## Recette après correction
@@ -223,6 +248,7 @@ Le journal indique une seule acceptation réussie au nom du membre. Elle dispara
 ## Definition of Done
 - [ ] Reprendre mss.mail.api.tests.BugHunterTraceSuppressionAccepteeTests.UneSuppressionAccepteeEstTraceeEnSucces, prouver le rouge initial et le vert après correction.
 - [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Acceptation et refus : Success=true, lu par la route du journal après écriture en PostgreSQL ; document absent : 404, aucune trace.
 - [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
 - [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
 - [ ] Vérifier les critères ci-dessus et consigner la prévention.
