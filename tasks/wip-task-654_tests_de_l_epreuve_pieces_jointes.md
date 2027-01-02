@@ -121,3 +121,73 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — bases et serveurs de messagerie jetables du banc
 - **AIPD / impact RGPD** : inchangé — aucune donnée réelle, ni dans les tests, ni dans les journaux, ni dans la PR
+
+## Branches
+> **Pré-flight** : bascule de `api-mail`, `client-mobile` et `client-angular` depuis fix/hpf-task-649-corbeille-delegataire-et-journal-de (task-649 en done-) → develop @9404dfa2, develop @cff56b53, feature/nova-mss-weda-integration @e7c00e3b.
+- `api-mail` (pushed) : chore/hpf-task-654-tests-de-l-epreuve-pieces-jointes — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-654-tests-de-l-epreuve-pieces-jointes
+
+## Develop log
+
+- Repos touched : api-mail (tests seuls, rien sous `src/`)
+- DTOs / interop / SDK published : aucun changement
+- Commits : `test(mail): tests de l'épreuve « pièces jointes et lecture MIME »`, puis `f4c9337c` passe /simplify
+- Base : api-mail `9404dfa2`. task-647 est mergée, task-652 ne l'est pas. Chaque défaut a été rejoué sur ce nouveau code.
+- Nouveaux : `UseCases/AttachmentReadingEndToEndTests.cs` (partie A), `UseCases/ReceivedFiles.cs` (harnais repris de `FilesInMessageBodyEndToEndTests`, partagé). Renforcés : `FilesInMessageBodyEndToEndTests`, `SendPathsEndToEndTests`, `MailAttachmentDownloadIntegrationTests`.
+
+### Défaut → test → preuve rouge
+
+Méthode : copie `git worktree` jetable, chaque défaut derrière une variable d'environnement, un seul build. Un compteur prouve que chaque mutation a été exécutée. Le `src/` de la branche n'a jamais été modifié.
+
+| Défaut | Test | Rouge constaté |
+|---|---|---|
+| R1, homonyme retirée de la liste (`EmailAddressHelper.ExtractAttachments`) | `GetMail_TwoAttachmentsOfTheSameName_ListsBoth` | attendu `["scan.pdf", "scan.pdf"]`, reçu `["scan.pdf"]` |
+| R5, PDF arrêté à trois noms (`MailExportService`) | `ExportPdf_FiveAttachments_NamesEachOfThem` | `resultats.csv` et `ordonnance.pdf` absents du texte du PDF |
+| S5, plus de recherche dans le corps (`FindAttachmentPartAsync`) | `DownloadAttachment_AnHprimPlacedInTheBody_ReturnsItsContent` | attendu 200, reçu 404 « Attachment not found » |
+| S7, écriture toujours sur la première homonyme (`WriteCachedAttachmentAsync`) | `DownloadAttachment_TheSecondHomonymFirst_LeavesTheFirstIntact` | contenu de la première = celui de la seconde |
+| B1, OMS:176, `\|\|` devenu `&&` (dossier / numéro) | `AMessageWithAnAttachmentWithoutContent_Is400ProblemJson_AndNothingLeaves` (théorie, 3 lignes) | sans numéro : 500 au lieu de 400. Sans dossier : autre motif |
+| B1, OMS:176, `part is null &&` dossier vide | même test, ligne sans dossier | « …reprise d'un message n'a pas pu ê… » au lieu du motif attendu |
+| B2, MC:1042, nom de l'archive vide | `DownloadAttachmentsZip_IsServedAsAnAttachmentToSave_UnderItsNeutralName` | attendu `pieces-jointes-4343.zip`, reçu null |
+| B2, MC:1045, `inline: true` | même test | attendu `attachment`, reçu `inline` |
+| B3, IS:3812, ordre inversé (au téléchargement seul, puis dans `VisibleAttachments`) | `TwoFilesOfTheSameName_OneInTheBody_OneAttached_EachGivesItsOwnContent`, renforcé : la pièce jointe d'abord | dans les deux formes, le contenu du fichier du corps est servi au rang 0 |
+| B4, OMS:207, toujours le type relu, ou `!= null` | `AForwardedPart_KeepsItsType("image/png")` | attendu `image/png`, reçu `application/pdf` |
+| B4, sens inverse : type annoncé vide non remplacé | `AForwardedPart_KeepsItsType("")` | attendu `application/pdf`, reçu `application/octet-stream` |
+
+### Partie C — verdicts
+
+| Mutant | Verdict |
+|---|---|
+| MC:830, rang 0 refusé | vu par `FilesInMessageBodyEndToEndTests.APdfPlacedInTheBody_IsListed_AndDownloadsByteForByte` |
+| SI:190, toujours la première | vu par `MailAttachmentDownloadIntegrationTests.DownloadAttachment_WithOccurrenceOne_ReturnsTheSecondHomonym` |
+| SI:190, condition inversée | vu par le même test |
+| SI:190, toujours l'appel avec rang | invisible en intégration (l'appel sans rang délègue au rang 0, même résultat), vu en unitaire par `MailControllerTests.DownloadAttachment_HappyPath_ReturnsFileStream` |
+| IS:3730, dossier non ouvert | vu par `APdfPlacedInTheBody_IsListed_AndDownloadsByteForByte` |
+| IS:3802, aucun message demandé | vu par le même test |
+| IS:3803, structure non demandée | vu par le même test |
+| IS:3813, nom différent | sans objet tel quel : task-647 a fondu les deux recherches en une. Sur le filtre restant, vu par `DownloadAttachment_WithoutOccurrence_ReturnsTheFirstHomonym` |
+
+Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Depuis task-647, S5 et S7 sont aussi vus par des tests existants ; les tests de la partie A sont intégrés quand même, comme la DOD le demande.
+
+- Constats (tests qui échouent sur le code actuel) : aucun.
+- À savoir : PdfPig passe de 0.1.13 (transitif) à 0.1.16 dans le seul projet d'intégration, comme dans `mss.mail.application.tests`.
+- Serena : non utilisé, aucune méthode de production modifiée ; recherche par git grep
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Aide : sans objet (aucun comportement changé ; `aide.py check` rend 0)
+- contract_impact : api-mcp, client-mobile et client-angular, aucun impact
+- Passe qualité (/simplify) : appliquée, harnais dupliqué mis en commun (3 fichiers)
+- Stabilité : tests ajoutés ou renforcés joués trois fois de suite, 11/11 à chaque fois
+- Suites entières, vertes : application 5 337 (1 ignoré), domain 473, infrastructure 801, api 1 604, integration 2 031 (19 ignorés), soit 0 échec. Aucun `Skip` ajouté. Intégration jouée en cinq lots parallèles.
+- DOD self-check : 10/10 (diff limité à `tests/`, aucune donnée réelle)
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-654 --code
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-654 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 42 s | — | — | — | — |
+| /develop | ok | 31 min 41 s | 4 (2 min 19 s) | 3 (18 min 32 s) | — | api-mail 4B/3T |
+| **Total cycle** | | **32 min 24 s** | **4 (2 min 19 s)** | **3 (18 min 32 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (5.2 s)
