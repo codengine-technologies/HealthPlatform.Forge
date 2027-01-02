@@ -463,7 +463,8 @@ Ordre de merge : dtos-mss, api-mail, puis les deux clients, ensemble. Arbitrages
 | /lint-angular | skipped | 0.1 s | — | — | — | client inchangé depuis le lint sans erreur |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client inchangé depuis le lint sans erreur |
 | /e2e | ok | 4 min 47 s | — | — | — | e2e ×3 (7 min 07 s) |
-| **Total cycle** | | **1 h 10 min** | **24 (15 min 28 s)** | **34 (1 h 42 min)** | **7 (3 min 53 s)** | |
+| /review | ok | 1 min 16 s | 1 (5.1 s) | — | — | dtos-mss 1B/0T |
+| **Total cycle** | | **1 h 11 min** | **25 (15 min 33 s)** | **34 (1 h 42 min)** | **7 (3 min 53 s)** | |
 
 Autres commandes mesurées : lint ×2 (59 s)
 
