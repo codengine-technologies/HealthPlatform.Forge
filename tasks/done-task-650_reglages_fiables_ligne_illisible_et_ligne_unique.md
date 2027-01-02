@@ -283,7 +283,8 @@ Autres survivants (reste des méthodes touchées) : 15.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
 | /e2e | ok | 3 min 40 s | — | — | — | e2e ×2 (3 min 16 s) |
 | /review | ok | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **1 h 34 min** | **4 (4 min 02 s)** | **22 (2 h 01 min)** | **4 (3 min 21 s)** | |
+| /tech-writer | ok | 21 s | — | — | — | — |
+| **Total cycle** | | **1 h 35 min** | **4 (4 min 02 s)** | **22 (2 h 01 min)** | **4 (3 min 21 s)** | |
 
 ## E2E log
 
