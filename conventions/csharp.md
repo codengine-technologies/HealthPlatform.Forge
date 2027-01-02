@@ -4927,21 +4927,45 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 
 **Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.
 
+
+
 ---
 
-## droit-destructeur-a-chaque-porte — un droit refusé sur un bouton l'est sur toutes les routes qui détruisent
+## json-stocke-illisible — une ligne JSON illisible ne bloque ni la lecture ni l'enregistrement
 
-**Occurrences : 1** (task-649)
+**Occurrences : 1** (task-650, épreuve « réglages » E3, E5, E6, E7)
 
-« Vider la Corbeille » était refusé au délégataire (`FolderActionPolicy`), mais la même destruction restait ouverte par la
-suppression d'un message, la suppression groupée et le rejeu d'un geste mis en file : trois portes, aucune ne lisait le rôle.
+Un contenu JSON gardé en base peut être tronqué, vide, ou porter un choix qu'une version précédente ne connaît pas. Lu sans
+garde, il mettait la page des réglages en erreur, retenait l'avis de biologie anormale et empêchait l'accusé de lecture.
+
+- **Lire** : illisible = absent. Les valeurs par défaut viennent d'une seule source, celle qui sert la personne sans ligne.
+  `new Dto()` n'est pas cette source.
+- **Ne pas mettre ces défauts en cache** : la ligne redevenue lisible doit être servie aussitôt.
+- **Journaliser sans le contenu ni l'exception** : le message d'une `JsonException` peut citer la valeur lue.
+- **Ne rien écrire à la lecture** : seule une personne remplace la ligne. Un traitement automatique qui teste
+  « absent » (préremplissage) doit distinguer « absent » de « rangé mais illisible ».
+- **Enregistrer** : une fusion avec l'existant (`JsonNode.Parse`) doit accepter un existant illisible. `JsonObject` lève aussi
+  `ArgumentException` sur une propriété en double.
+- **« Lire puis insérer »** demande un index unique, et `BaseRepository.IsUniqueViolationOn` pour reprendre en modification.
+
+Preuve : un test sur une ligne abîmée après coup démarre un **serveur neuf**. Sinon, la valeur d'avant est servie par le cache
+et le test passe sans la garde (vu sur le préremplissage, mutant resté vert).
+
+---
+
+## interrupteur-lu-par-toutes-ses-routes — un interrupteur se lit à un seul endroit, et l'appelant d'un flux traite le flux vide
+
+**Occurrences : 1** (task-651, constat E1 de l'épreuve « réglages » du 2026-12-31)
+
+`ai_text_correction` coupait `correct-spelling`, mais pas sa voisine `correct-text` : le texte dicté partait quand même chez le
+fournisseur d'IA. Une fois la route coupée, second défaut : côté Blazor, `PostStreamingSseAsync` journalise un refus et rend une
+séquence **vide**, sans exception. Le repli de la dictée, écrit dans un `catch`, ne s'exécutait jamais, et le texte dicté était perdu.
 
 **Consigne** :
-- Un droit qui protège une destruction se pose **là où l'effet se produit** (`ImapService`, avant d'ouvrir le dossier), pas dans une
-  route. Une seule règle (`FolderActionPolicy.MayDestroy`), jamais recopiée.
-- Avant d'écrire, lister toutes les portes qui mènent au même effet : route unitaire, route groupée, action de dossier, recherche,
-  rejeu hors ligne, nettoyage de doublons. La liste va au `## Develop log`, avec le test de chacune.
-- Un refus de droit ne se rejoue pas : une file qui attrape `Exception` et remet l'action en attente la rejouerait sans fin.
-- Un rôle inconnu (`null`, `ToRequalify`) ne détruit rien. Un test d'intégration qui détruit déclare donc un persona titulaire.
+- Une garde d'interrupteur est une méthode partagée (`EnsureTextCorrectionEnabledAsync`), appelée par **chaque** route qui rend la
+  fonction. À l'ajout d'une route d'IA, chercher d'abord quel interrupteur annonce la couper, et aligner sa description.
+- Le refus se décide avant d'ouvrir un flux SSE : après le premier octet, `ProblemDetails` n'est plus possible.
+- Avant de couper une route, lire ce que **chaque client** fait du refus. Un consommateur de flux traite « rien reçu » comme un
+  échec, pas seulement l'exception.
 
-**Preuve** : `FolderOperationsEndToEndTests.TrashDestruction`, 9 tests rouges sur 14 avant le correctif.
+**Preuve** : `DictationCorrectionSwitchIntegrationTests`, `NewMailComponentDictationFallbackTests` (vrai `AiService`, réponse 404).

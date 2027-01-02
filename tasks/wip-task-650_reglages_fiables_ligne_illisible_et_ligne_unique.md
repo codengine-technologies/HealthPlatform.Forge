@@ -129,3 +129,81 @@ Pas de scénario e2e : ces états ne se fabriquent pas depuis un écran.
 - **Référentiels métier** : code d'interprétation posé par le laboratoire (règle existante)
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` (task-647 en done-) → develop @643dc4df ; `client-mobile` (task-647 en done-) → develop @3e83a076 ;
+> `client-angular` (task-647 en done-) → feature/nova-mss-weda-integration @8691cb8e.
+
+- `api-mail` (pushed) : fix/hpf-task-650-reglages-fiables-ligne-illisible-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-650-reglages-fiables-ligne-illisible-et
+
+## Develop log
+
+**Fait** (`api-mail`, 3 commits : `fix(settings)`, `test(settings)`, `refactor(settings)`) :
+- Lecture : ligne illisible, vide ou avec un choix inconnu → valeurs de la personne sans réglage (`DefaultSettings`, source unique),
+  jamais en cache, avertissement sans contenu ni exception. Rien n'est écrit à la lecture.
+- Identité de boîte : mêmes règles. Le préremplissage automatique s'abstient devant une identité rangée mais illisible (règle 3).
+- Écriture : modification, sinon insertion ; sur violation de l'index unique, modification de la ligne du gagnant (dernière écriture gagne).
+- Migration `20270102102200_UniqueUserSettingsRow` : table verrouillée, doubles supprimés (`UpdatedAt`, puis `CreatedAt`, puis `Id`,
+  décroissants), nombre journalisé sans contenu, index unique. **Supprime les seuls doubles, décision de l'owner du 2027-01-01.**
+
+**Règle 7c** : migration relue. FluentMigrator : ni `.Designer.cs` ni instantané. Version postérieure à la dernière de MailDb. L'index du
+modèle EF et celui de la migration partagent la même constante et la même unicité.
+
+**Rouges vus** (code d'`origin/develop` + nouveaux tests, copie jetable) : 18 rouges sur 20, sur les assertions visées. E5 : 500 au lieu de
+200, avis de biologie non reçu. E6 : dossier par défaut vide au lieu d'INBOX. E7 : 500 à la lecture, à l'enregistrement et sur l'accusé. E3 :
+4 lignes au lieu d'une, course forcée 2 lignes au lieu d'une. Les 2 verts d'origine : deux personnes d'une boîte (garde) et le préremplissage,
+prouvé par mutation.
+
+**Mutants** (chacun rouge, sans mutant vert) : garde du préremplissage retirée ; défauts mis en cache ; tri par date de création ; égalité non
+départagée ; reprise après conflit retirée ; `PARTITION BY` retiré ; identifiant de boîte pris pour la personne ; contenu journalisé ; index
+non unique. La garde du préremplissage était d'abord restée **verte** en intégration (valeur servie par le cache) : test corrigé (serveur neuf),
+puis vu rouge, en intégration et en unitaire.
+
+**Tests de la campagne** : E3, E5, E6, E7 intégrés et renommés (`FolderOperationsEndToEndTests.UnreadableSettings.cs`,
+`UserSettingsRepositoryUnreadableRowTests`), plus avis de biologie, accusé de lecture, course forcée et migration.
+
+**Passe qualité `/simplify`** : lecture de ligne unique pour réglages et identité, `IsUniqueViolationOn` remonté dans `BaseRepository`
+(3 copies → 1), capture de journaux commune, 10 essais de course au lieu de 40 (la course est forcée ailleurs). Écartés : écriture « si absente »
+au dépôt (remanie deux interfaces), fusion des défauts du contrat et du service (change le comportement des lignes partielles), harnais
+communs à 16 classes (hors diff).
+
+**Effets à connaître** :
+- Synchronisation de fond : une ligne illisible suit désormais la valeur par défaut (désactivée), comme une personne sans réglage. Avant,
+  l'erreur la laissait active.
+- Base en panne : les avis soumis aux réglages restent retenus, comme avant.
+- Une ligne lisible mais incomplète garde les valeurs du contrat, comme avant. E4 reste au registre.
+
+**Suite complète** : 10 238 tests passés, 0 échec (le reste est ignoré, comme sur `develop`) : domaine 473, infrastructure 817, API 1 600, application 5 314, intégration 2 034 sur 2 056 listés, en six lots parallèles (13 min 30).
+
+- Serena : utilisé (4 recherches)
+- frontend-design : sans objet (aucun écran)
+- Aide : sans objet (fiche `reglages` relue, rien n'y devient faux ; `aide.py check` vert)
+- contract_impact : api-mcp, client-mobile, client-angular sans impact. Aucun DTO changé.
+- Prévention : `conventions/csharp.md`, `json-stocke-illisible`
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail `baf04d837300ad336d7c3922e281ef8340053a95`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (4 recherches).
+- Règle 1b : chaque comportement a son test de bout en bout et son rouge consigné (voir `## Develop log`), aucun manque.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : sans objet.
+- Bloquants : aucun. Arbitrage humain : aucun.
+- Suggestions :
+  1. Tests de migration : viser la version `20270102102200`, pas la dernière (corrigée à l'étape `/sonar`).
+  2. `ContactRepository.cs` : `using Npgsql` inutile (corrigée à l'étape `/sonar`).
+  3. Synchronisation complète : une ligne illisible la lit désactivée, comme la page l'affiche. À dire dans la PR.
+  4. Le nombre de doubles supprimés sort sur la console, sans nom de base. Accepté, même modèle que task-344.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-650 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 46 s | — | — | — | — |
+| /develop | ok | 33 min 16 s | 2 (1 min 46 s) | 1 (13 min 29 s) | — | api-mail 2B/1T |
+| /review-code | ok | 3 min 13 s | — | — | — | — |
+| **Total cycle** | | **37 min 16 s** | **2 (1 min 46 s)** | **1 (13 min 29 s)** | **0 (0.0 s)** | |
