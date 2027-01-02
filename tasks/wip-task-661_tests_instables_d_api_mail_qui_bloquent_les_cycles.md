@@ -1,6 +1,7 @@
 # task-661 — Stabiliser les tests instables d'api-mail qui bloquent les cycles
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: TECHNIQUE
