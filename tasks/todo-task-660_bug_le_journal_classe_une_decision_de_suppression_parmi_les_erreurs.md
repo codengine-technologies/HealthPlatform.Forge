@@ -286,3 +286,13 @@ Après correction, la recherche avec « Statut » sur « Tous » doit montrer un
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-660.md.
 
 Empreinte BugHunter f96e2faaec8aa68c332de52e91c03dd32b4edc121c49af1d49420e55c864587b
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-660 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | en cours | — | — | — | — | — |
+| /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
+| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
