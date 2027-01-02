@@ -1,6 +1,7 @@
 # task-650 — Des réglages illisibles ou en double ne bloquent plus rien
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
