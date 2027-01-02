@@ -1,7 +1,7 @@
 # task-649 — Corbeille : un délégataire ne détruit plus aucun message, et le journal dit vrai
 
 **Repos**: api-mail, client-angular, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
@@ -233,6 +233,28 @@ Aucun.
 - Aide : `aide.py check` vert ; B2 et S3 vus à la lecture.
 - Serena : utilisé (5 recherches).
 
+### Passage 2 (revue anticipée, 2027-01-02) — CHANGES REQUESTED
+
+Relecteur : `reviewer`, verdict APPROVED sur le code (api-mail `582890f4`, client-angular `133b1bae`, client-mobile `da0f2e1`).
+La forge le passe en CHANGES REQUESTED au titre de 4d : une phrase d'aide écrite par la reprise 1 est fausse (S5).
+B1, B2, S1 à S4 corrigés, aucune récidive. La reprise 1 n'a rien cassé.
+
+#### À corriger par la reprise
+
+- **S5** (bloquant, 4d) : `messages-selectionner-deplacer.md:53`, « Un délégataire ne voit que « Restaurer » » est faux : la ligne propose aussi
+  lu et important, la sélection « Déplacer ».
+- **S6** : `mail-pending-delete.service.ts`, `commit()` : même défaut que S4 par glisser-déposer sur deux dossiers.
+- **S7** : `messages-supprimer-restaurer.md` ne cite pas ce libellé web.
+
+#### Arbitrage humain
+
+Aucun.
+
+- Règle 1b : huit comportements reliés à leur test d'intégration, aucun manque.
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : `aide.py check` vert ; S5 et S7 vus à la lecture.
+- Serena : utilisé (3 recherches).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -241,5 +263,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 23 min 42 s | 17 (10 min 05 s) | 53 (3 h 12 min) | — | api-mail 14B/44T, client-mobile 1B/6T, client-angular 2B/3T |
-| /review-code | changes | 4 min 24 s | — | — | — | reprise 1 |
-| **Total cycle** | | **28 min 45 s** | **17 (10 min 05 s)** | **53 (3 h 12 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
+| **Total cycle** | | **27 min 10 s** | **17 (10 min 05 s)** | **53 (3 h 12 min)** | **0 (0.0 s)** | |
