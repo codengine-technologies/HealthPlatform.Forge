@@ -1,6 +1,7 @@
 # task-654 — Tests de l'épreuve « pièces jointes et lecture MIME »
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE

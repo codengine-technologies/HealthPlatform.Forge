@@ -1,6 +1,7 @@
 # task-657 — Répondre à un message avec un tableau garde ses cellules sur le web
 
 **Repos**: client-angular, api-mail, client-mobile
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
