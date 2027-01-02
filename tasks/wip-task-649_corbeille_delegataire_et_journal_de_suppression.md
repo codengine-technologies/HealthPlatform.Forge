@@ -1,6 +1,7 @@
 # task-649 — Corbeille : un délégataire ne détruit plus aucun message, et le journal dit vrai
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
