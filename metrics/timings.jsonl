@@ -21104,3 +21104,7 @@
 {"ts":"2027-01-02T14:44:07+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-654","step":"mutation"}
 {"ts":"2027-01-02T14:44:07+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-654","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"timeout 110 python3 Tools/mutation/mutation.py run --task task-654 --task-file tasks/wip-task-654_tests_de_l_epreuve_pieces_jointes.md","duration_ms":283,"exit_code":3}
 {"ts":"2027-01-02T14:44:12+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-654","step":"mutation","status":"skipped","note":"aucun fichier de production d'api-mail modifié","iterations":null,"duration_ms":4849}
+{"ts":"2027-01-02T14:44:23+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-654","step":"lint-angular"}
+{"ts":"2027-01-02T14:44:23+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-654","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":239}
+{"ts":"2027-01-02T14:44:27+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-654","step":"lint-mobile"}
+{"ts":"2027-01-02T14:44:27+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-654","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":176}
