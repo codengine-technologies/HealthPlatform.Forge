@@ -2,7 +2,7 @@
 
 **Repos**: client-angular, api-mail, client-mobile
 **Couloir**: forge-3
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -173,6 +173,16 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 - **S3** : fiche d'aide précisée.
 - Prévention : `conventions/angular.md`, `tiptap-balise-sans-noeud` (borne de grille).
 
+### Reprise 2 après /review
+
+- **B2** : le critère jugeait la largeur des fusions. La réparation place désormais chaque cellule sur la grille, ne touche pas un tableau régulier, retire
+  sinon les colonnes où rien ne commence, puis comble chaque trou à droite. L'empilement ne sert plus que si les trous dépassent le contenu (ou au-delà de
+  1 000 colonnes utiles). Vus rouges sur `c5fcf1de` : 90 lignes en `colspan=15`, 110 lignes en `colspan=60`, « Conclusion » en `colspan=100`.
+- **S5** : marge infime d'Outlook tenue pour nulle, vu rouge ; `0.5cm` reste une marge.
+- **S6** : même correctif, vu rouge (7 970 cellules pour 200 reçues).
+- Essai jetable : 2 009 tableaux au hasard. Aucune valeur perdue ni changée de ligne, aucun trou, et l'éditeur n'ajoute rien (102 relus dans l'éditeur). 116
+  écarts de colonne ; les exemples examinés ont tous des fusions qui se chevauchent, HTML invalide.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -192,6 +202,20 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 #### Arbitrage humain
 - Aucun. À dire dans la PR (S4) : 30 à 80 ms par frappe sur un tableau cité de 100 à 300 lignes.
 
+### Passage 2 (revue anticipée, reprise 1) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer`. Serena : utilisé (3 recherches, serena-angular). Relu : client-angular `c5fcf1de`, api-mail `31570234`.
+- B1, S1, S2, S3 corrigés. contract_impact : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (`repondre-et-transferer`).
+
+#### À corriger par la reprise
+- **B2 (bloquant, né du correctif de B1)** : `received-table.util.ts`, `isOutOfScale` empile des tableaux réguliers à grands `colspan` (90 lignes de 4 cellules
+  `colspan=15` ; 59 lignes de 4 colonnes et une « Conclusion » `colspan=100`). Juger sur ce que l'éditeur devrait ajouter, tests vus rouges.
+- **S5** : la marge Outlook `0cm 0cm 0.0001pt` n'est plus tenue pour nulle.
+- **S6** : beaucoup de petits tableaux à fusions chevauchées multiplient encore les cellules.
+
+#### Arbitrage humain
+- Aucun. À dire dans la PR : lenteur sur un très long tableau légitime.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -199,6 +223,6 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 11 min 03 s | 5 (3 min 42 s) | 15 (29 min 12 s) | — | client-angular 3B/7T, client-mobile 1B/5T, api-mail 1B/3T |
-| /review-code | changes | 9 min 30 s | — | — | — | reprise 1 |
-| **Total cycle** | | **21 min 10 s** | **5 (3 min 42 s)** | **15 (29 min 12 s)** | **0 (0.0 s)** | |
+| /develop | ok | 10 min 17 s | 6 (4 min 25 s) | 16 (31 min 24 s) | — | client-angular 4B/8T, client-mobile 1B/5T, api-mail 1B/3T |
+| /review-code | changes | 5 min 57 s | — | — | — | reprise 2 |
+| **Total cycle** | | **16 min 52 s** | **6 (4 min 25 s)** | **16 (31 min 24 s)** | **0 (0.0 s)** | |
