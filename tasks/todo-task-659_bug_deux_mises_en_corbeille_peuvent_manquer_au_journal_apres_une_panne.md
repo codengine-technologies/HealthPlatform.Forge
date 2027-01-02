@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **2**
 **Origine**: BugHunter BH-3503be64690cbbbd (P1)
+**Contre-analyse**: à trancher — 2027-01-02 (majeur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -42,6 +43,22 @@ Dans l’essai simulé, les deux messages ont rejoint la Corbeille. Seul un éch
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-3503be64690cbbbd).
+
+## Contre-analyse (2027-01-02)
+
+Code relu sur api-mail `0b3ce618` (`origin/develop`). Le défaut est réel et toujours présent. La fréquence et l'effet à l'écran sont corrigés.
+
+- **Q1, déclencheur : rare.** Dans `ImapService.MoveEmailsToTrashAsync` (`ImapService.cs:4248-4294`), la trace par message n'est écrite qu'après la fermeture du dossier, le contrôle et le retrait local. Il faut un échec dans cette fenêtre, alors que la même base vient de répondre (`GetMailsByUidsAsync`, même appel). Trois entrées possibles, lues dans le code et non rejouées :
+  - panne ou délai de PostgreSQL pendant `PurgeLocalMailsAsync` (cas de la fiche) ;
+  - retrait simultané de la même ligne par une synchronisation ou une autre personne de la boîte (`DeleteMailsByUidsAsync`), entre la lecture et l'effacement de `MailRepository.DeleteMailAsync` (l. 3407) ;
+  - requête abandonnée pendant la seule fermeture du dossier : sur le web, quitter la liste annule l'appel (`mail-list.component.ts`, `perFolder`, `takeUntilDestroyed`).
+  Chaque fenêtre est courte ; elle s'allonge avec la taille de la sélection (une lecture et un effacement par message). Aucun comptage : pas de table d'audit dans les bases e2e de cette VM, et les journaux Seq demandent une connexion. La fiche disait « occasionnel » sans donnée. Même nature que BH-7b20e70671ff2145, BH-317da16481dbc416 et BH-87d3d899f468b902, classés rares.
+- **Q2, écran.** La trace d'échec existe : une ligne en erreur, avec le dossier et le nom de la personne, sans sujet (« - », `audit-list.component.html`). Le nombre de messages n'est que dans le détail technique. « Qui a agi » n'est donc pas perdu ; **quels messages**, et le fait qu'ils sont bien partis, le sont. Suppression différée (web et mobile) : « La suppression a échoué : les messages ont été remis en place », alors qu'ils sont en Corbeille (`mail-pending-delete.service.ts`). Sélection du web : la liste ne retire pas les messages (`mail-list.component.ts`, `bulkDelete`) ; message d'erreur éventuel non vérifié. Aucun courrier perdu.
+- **Q3, voisins de même cause : quatre sites dans `ImapService.cs`.** `MoveEmailsToTrashAsync` (4248), `DeleteEmailsFromTrashAsync` (4216, suppression **définitive**), `MoveToTrashAsync` (3999) et `DeletePermanentlyAsync` (3944) tracent après le retrait local. Les déplacements (`ImapFolderService`) tolèrent déjà l'échec local (`TryRekeyMovedMailsAsync`).
+- **Q4, chemin sensible : trace d'audit (règle 14).** La PR api-mail #481 (task-649, ouverte) réécrit ces mêmes méthodes et leur trace : conflit certain si les deux avancent en parallèle.
+- **Q5, test fourni.** Dépôt et messagerie simulés, appel direct du contrôleur : c'est une preuve, pas le test de non-régression. Il en faut un par la route HTTP, sur vrai PostgreSQL (règle 1b).
+
+**Gravité** : majeur (règle 14, acte réussi non tracé comme tel). **Fréquence** : rare. **Issue de la matrice** : humain. **Verdict** : à trancher.
 
 ## Titre
 [BUG] Deux mises en Corbeille peuvent manquer au journal après une panne
@@ -324,6 +341,8 @@ Le test appelle directement MailController.DeleteEmailsAsync pour INBOX et les U
 Contrat vérifié dans Règle 14 du brief. Dans api-mail, src/Api/Controllers/V1/MailController.cs:41-44 et 1564-1592, src/Api/Audit/AuditAttributes.cs:154-163 et src/Application/Services/Implementation/ImapService.cs:4302-4326 situent la trace de suppression par message. BulkMailActionService.cs:203-215 et tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.BulkActions.cs:145-170 documentent le même attendu par une autre entrée. e2e/scenarios.yml:1804-1831 décrit l’auteur et les actions distinctes au journal. Pour les gestes web, voir docs/aide/conversation.md:11-16, liste-des-messages.md:56-58, messages-selectionner-deplacer.md:11-23, messages-supprimer-restaurer.md:11-22 et journal-d-audit.md:21-46 dans ce même dossier. Invariant — Chaque message effectivement déplacé en Corbeille doit avoir une trace de suppression réussie permettant de retrouver le message et l’auteur du geste, même si le nettoyage de la copie locale échoue.
 
 ## Pistes de correction
+> Contre-analyse du 2027-01-02 : tracer dès que le serveur de messagerie a confirmé, avant la fermeture et le retrait local, puis rendre le nettoyage local non bloquant (la synchronisation le rattrape), sur les quatre sites. Ne jamais tracer deux fois le même message (succès puis échec collectif). Partir de `develop` après le merge de task-649.
+
 Distinguer le résultat du déplacement confirmé de celui du nettoyage local lors du contrôle des traces. Comparer les UID d’origine, les confirmations du serveur et les événements de suppression.
 
 ## Recette après correction
@@ -376,3 +395,13 @@ Sur des jeux fictifs indépendants, appliquer la même recette sans incident pui
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-659.md.
 
 Empreinte BugHunter 3503be64690cbbbde73ab23b73ee3140c66419e1bc7cbaacca825a069f6794cd
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-659 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 20 s | — | — | — | contre-analyse d'abord |
+| /contre-analyse | ok | 2 min 10 s | — | — | — | à trancher, majeur, rare |
+| **Total cycle** | | **2 min 31 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

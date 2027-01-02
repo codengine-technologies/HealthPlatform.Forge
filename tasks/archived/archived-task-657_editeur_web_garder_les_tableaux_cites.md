@@ -343,3 +343,11 @@ Socle + 1 scénario créé + 2 apportés par le rattrapage de `develop` (task-64
 | **Total cycle** | | **2 h 26 min** | **11 (8 min 55 s)** | **29 (1 h 06 min)** | **2 (1 min 21 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
+
+## Merged
+
+- **Date** : 2027-01-02, demandé par l'humain (`/merge task-657 --i-tested`), après recette ok.
+- `api-mail` : `4cb4007c` (#483) — CI develop : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53348130625
+- `client-mobile` : `0c64c05c` (#181) — CI develop : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/53348143247
+- `client-angular` : `f6585405` (PR 13218, squash dans feature/nova-mss-weda-integration)
+- Branche api-mail remise à jour avec `develop` (paquets NuGet, Aspire 17) avant le merge : 10 402 tests verts, 0 échec, 18 ignorés.
