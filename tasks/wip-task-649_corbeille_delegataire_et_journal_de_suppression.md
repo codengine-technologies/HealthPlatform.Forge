@@ -299,6 +299,38 @@ Relecteur : `reviewer`. `approved at` : api-mail `a1d8bae0`, client-angular `8b5
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 88,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `a1d8bae0` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 53 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 534 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/BulkMailActionService.cs` | 4 | 0 | 0 | 100,0 % | 0 |
+| `src/Application/Services/Implementation/FolderActionPolicy.cs` | 19 | 1 | 0 | 95,0 % | 0 |
+| `src/Application/Services/Implementation/ImapService.cs` | 102 | 16 | 0 | 86,4 % | 4 |
+| `src/Application/Services/Implementation/PendingActionService.cs` | 14 | 1 | 1 | 87,5 % | 0 |
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/FolderActionPolicy.cs` (3), `src/Application/Services/Implementation/ImapService.cs` (1), `src/Application/Services/Implementation/PendingActionService.cs` (5).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/ImapService.cs:3956` | Survived | Boolean mutation | `false` → `true` |
+| `src/Application/Services/Implementation/ImapService.cs:3966` | Survived | Boolean mutation | `true` → `false` |
+| `src/Application/Services/Implementation/ImapService.cs:4298` | Survived | Conditional (true) mutation | `verdict.AlreadyGone ? AlreadyGoneMessag…` → `(true?AlreadyGoneMessage :null)` |
+| `src/Application/Services/Implementation/ImapService.cs:4316` | Survived | String mutation | `$"(skipped IMAP, permanent deletion of …` → `$""` |
+
+Autres survivants (reste des méthodes touchées) : 15.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -309,4 +341,5 @@ Relecteur : `reviewer`. `approved at` : api-mail `a1d8bae0`, client-angular `8b5
 | /develop | ok | 6 min 23 s | 19 (12 min 48 s) | 55 (3 h 14 min) | — | api-mail 15B/45T, client-mobile 1B/6T, client-angular 3B/4T |
 | /review-code | ok | 1 min 10 s | — | — | — | — |
 | /sonar | ok | 22 min 07 s | 1 (1 min 06 s) | 11 (59 min 17 s) | 2 (1 min 37 s) | 1 itération(s), api-mail 1B/11T |
-| **Total cycle** | | **30 min 19 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
+| /mutation | ok | 9 min 00 s | — | — | — | mutation ×1 (8 min 55 s) |
+| **Total cycle** | | **39 min 20 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
