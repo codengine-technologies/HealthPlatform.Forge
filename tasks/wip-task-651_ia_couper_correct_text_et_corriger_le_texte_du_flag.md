@@ -129,7 +129,8 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 29 min 33 s | 3 (1 min 26 s) | 12 (50 min 06 s) | — | client-blazor 1B/3T, api-mail 2B/9T |
 | /review-code | ok | 0.1 s | — | — | — | — |
-| **Total cycle** | | **30 min 13 s** | **3 (1 min 26 s)** | **12 (50 min 06 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 18 min 15 s | 1 (1 min 18 s) | 8 (48 min 14 s) | 2 (1 min 26 s) | 1 itération(s), api-mail 1B/8T |
+| **Total cycle** | | **48 min 28 s** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
 
 Autres commandes mesurées : lint ×1 (16 s), restore ×1 (5.0 s)
 
@@ -214,3 +215,26 @@ d'`AiService`, qui écrivait chaque morceau du texte corrigé dans la console, n
 
 #### Arbitrage humain
 - Aucun
+
+## Sonar log
+
+Analyse jouée le 2027-01-02 sur la branche de la task (build Release, couverture OpenCover des cinq projets de tests). Une itération, aucun correctif nécessaire.
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | **OK** |
+| Nouvelles issues | 0 | **0** |
+| Couverture du code nouveau | 97,8 % | 97,9 % |
+| Lignes nouvelles non couvertes | 25 | 23 |
+| Couverture globale | 97,6 % | 97,6 % |
+| Bugs | 11 | 11 |
+| Vulnérabilités | 4 | 4 |
+| Security hotspots | 0 | 0 |
+| Code smells | 9 | 9 |
+| Duplication | 0,2 % | 0,2 % |
+| Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
+
+- **Phase 1 (code nouveau)** : verte d'emblée. L'extension partagée et le service de correction n'ont aucune ligne non couverte.
+- **Phase 2 (dette ancienne)** : non jouée. Les bugs et vulnérabilités restants précèdent la task (sessions IMAP, scripts de mesure) et sont hors de son périmètre.
+- **Suite complète verte sur le code final** : unitaires 473 + 5 313 + 801 + 1 606 (1 ignoré) ; intégration 2 035 cas en quatre lots, dont 19 ignorés, 0 échec. Trois cas à identifiant aléatoire, que le filtre des lots laisse de côté, ont été joués à part avec leur classe (9/9). Le test de débit de l'annuaire, rouge une fois sous charge pendant `/develop`, est vert ici.
+- api-mail marqué vert (`Tools/green/green.py`).
