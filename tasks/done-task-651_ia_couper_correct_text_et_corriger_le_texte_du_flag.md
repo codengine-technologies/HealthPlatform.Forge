@@ -76,15 +76,15 @@ Deux tests existants appellent la route et devront peut-être ouvrir l'interrupt
 
 ## Definition of Done
 
-- [ ] Build sans erreur, suites entières vertes
-- [ ] Le test rouge est intégré, vu rouge, puis vert : interrupteur coupé, refus lu dans la vraie réponse, et **aucun** appel reçu par le
+- [x] Build sans erreur, suites entières vertes
+- [x] Le test rouge est intégré, vu rouge, puis vert : interrupteur coupé, refus lu dans la vraie réponse, et **aucun** appel reçu par le
       faux fournisseur d'IA (règle 1b)
-- [ ] Interrupteur ouvert : le texte corrigé arrive comme avant, test d'intégration
-- [ ] Le refus est identique à celui de `correct-spelling` : statut, code, type de contenu
-- [ ] La description nomme ce qui est coupé et ce qui continue ; `docs/feature-flags.md` est régénéré et `FeatureFlagsDocumentTests` vert
-- [ ] Repli de la dictée Blazor relu, conclusion au `## Develop log`
-- [ ] La PR rappelle la mise à jour à la main de Flagsmith
-- [ ] Aucun texte dicté dans les journaux ; `python Tools/aide/aide.py check --task task-651` vert
+- [x] Interrupteur ouvert : le texte corrigé arrive comme avant, test d'intégration
+- [x] Le refus est identique à celui de `correct-spelling` : statut, code, type de contenu
+- [x] La description nomme ce qui est coupé et ce qui continue ; `docs/feature-flags.md` est régénéré et `FeatureFlagsDocumentTests` vert
+- [x] Repli de la dictée Blazor relu, conclusion au `## Develop log`
+- [x] La PR rappelle la mise à jour à la main de Flagsmith
+- [x] Aucun texte dicté dans les journaux ; `python Tools/aide/aide.py check --task task-651` vert
 
 Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 
@@ -247,6 +247,14 @@ d'`AiService`, qui écrivait chaque morceau du texte corrigé dans la console, n
 #### Arbitrage humain
 - Aucun
 
+### Passage 2 (validation finale) — APPROVED
+
+- Aucun code postérieur à l'approbation : api-mail `0aa98a8f`, client-blazor `2f296d5c`. Les deux branches sont à jour de `develop`.
+- Build + tests : vert de /sonar réutilisé (api-mail), vert de /develop réutilisé (client-blazor)
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+- Aide : sans objet
+- E2E : vert, socle + 0 scénario créé, deux voies jouées
+
 ## Sonar log
 
 Analyse jouée le 2027-01-02 sur la branche de la task (build Release, couverture OpenCover des cinq projets de tests). Une itération, aucun correctif nécessaire.
@@ -305,3 +313,8 @@ Socle + 0 scénario créé.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/479 (`awaiting-human-merge`)
+- client-blazor : https://github.com/codengine-technologies/HealthPlatform.Client/pull/98 (`awaiting-human-merge`), à livrer avant ou avec api-mail
