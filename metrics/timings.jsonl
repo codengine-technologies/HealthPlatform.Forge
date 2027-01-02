@@ -20340,3 +20340,7 @@
 {"ts":"2026-12-31T12:28:33+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":249707}
 {"ts":"2026-12-31T12:31:20+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve"}
 {"ts":"2026-12-31T15:46:47+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-pannes-coupures","step":"epreuve","status":"ok","note":"13 défauts, 1 déjà connu, 2 questions, 0 règle tenue en entier","iterations":null,"duration_ms":11726752}
+{"ts":"2026-12-31T12:29:41+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-reglages-flags","step":"epreuve"}
+{"ts":"2026-12-31T12:31:21+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-reglages-flags","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":99395}
+{"ts":"2026-12-31T12:37:58+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-31-reglages-flags","step":"epreuve"}
+{"ts":"2026-12-31T16:34:07+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-31-reglages-flags","step":"epreuve","status":"ok","note":"7 défauts, 0 question, 3 règles tenues","iterations":null,"duration_ms":14169364}
