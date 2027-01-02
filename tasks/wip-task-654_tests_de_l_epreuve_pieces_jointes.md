@@ -227,6 +227,34 @@ Une analyse, aucun correctif nécessaire (commit analysé `f4c9337c`). La task n
 - `/lint-angular` : sauté, client-angular non touché.
 - `/lint-mobile` : sauté, client-mobile non touché.
 
+## E2E log
+
+Socle + 0 scénario créé.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (tests) | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 04 s |
+| angular | api-mail touché (tests) | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+
+- Phases : mobile — montage 118 s, suite 43 s, parité 1 s, démontage 2 s ; angular — montage commun 120 s, suite 61 s,
+  parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par elle)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune dans le périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-654 --sync` — ne pas éditer à la main)*
@@ -240,6 +268,7 @@ Une analyse, aucun correctif nécessaire (commit analysé `f4c9337c`). La task n
 | /mutation | skipped | 4.8 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production d'api-mail modifié |
 | /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **58 min 16 s** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
+| /e2e | ok | 3 min 23 s | — | — | — | e2e ×2 (3 min 05 s) |
+| **Total cycle** | | **1 h 01 min** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
 
 Autres commandes mesurées : restore ×1 (5.2 s)
