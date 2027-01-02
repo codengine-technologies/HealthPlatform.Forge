@@ -154,16 +154,16 @@ Méthode : copie `git worktree` jetable, chaque défaut derrière une variable d
 
 ### Partie C — verdicts
 
-| Mutant | Verdict |
-|---|---|
-| MC:830, rang 0 refusé | vu par `FilesInMessageBodyEndToEndTests.APdfPlacedInTheBody_IsListed_AndDownloadsByteForByte` |
-| SI:190, toujours la première | vu par `MailAttachmentDownloadIntegrationTests.DownloadAttachment_WithOccurrenceOne_ReturnsTheSecondHomonym` |
-| SI:190, condition inversée | vu par le même test |
-| SI:190, toujours l'appel avec rang | invisible en intégration (l'appel sans rang délègue au rang 0, même résultat), vu en unitaire par `MailControllerTests.DownloadAttachment_HappyPath_ReturnsFileStream` |
-| IS:3730, dossier non ouvert | vu par `APdfPlacedInTheBody_IsListed_AndDownloadsByteForByte` |
-| IS:3802, aucun message demandé | vu par le même test |
-| IS:3803, structure non demandée | vu par le même test |
-| IS:3813, nom différent | sans objet tel quel : task-647 a fondu les deux recherches en une. Sur le filtre restant, vu par `DownloadAttachment_WithoutOccurrence_ReturnsTheFirstHomonym` |
+| Mutant | Verdict | Assertion échouée |
+|---|---|---|
+| MC:830, rang 0 refusé | vu par `FilesInMessageBodyEndToEndTests.APdfPlacedInTheBody_IsListed_AndDownloadsByteForByte` | attendu 200, reçu 400 « occurrence must be zero or positive » |
+| SI:190, toujours la première | vu par `MailAttachmentDownloadIntegrationTests.DownloadAttachment_WithOccurrenceOne_ReturnsTheSecondHomonym` | le contenu reçu est celui de la première |
+| SI:190, condition inversée | vu par le même test | même assertion |
+| SI:190, toujours l'appel avec rang | sans effet pour le médecin : l'appel sans rang délègue au rang 0. Vu en unitaire par `MailControllerTests.DownloadAttachment_HappyPath_ReturnsFileStream` | le substitut ne répond qu'à l'appel sans rang : `NullReferenceException` dans l'action |
+| IS:3730, dossier non ouvert | vu par `APdfPlacedInTheBody_IsListed_AndDownloadsByteForByte` | attendu 200, reçu 500 |
+| IS:3802, aucun message demandé | vu par le même test | attendu 200, reçu 404 |
+| IS:3803, structure non demandée | vu par le même test | attendu 200, reçu 404 |
+| IS:3813, nom différent | sans objet tel quel : task-647 a fondu les deux recherches en une. Sur le filtre restant, vu par `DownloadAttachment_WithoutOccurrence_ReturnsTheFirstHomonym` | attendu OK, reçu NotFound |
 
 Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Depuis task-647, S5 et S7 sont aussi vus par des tests existants ; les tests de la partie A sont intégrés quand même, comme la DOD le demande.
 
@@ -180,6 +180,19 @@ Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Dep
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-654 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail `f4c9337c`
+- Relecteur : sous-agent `reviewer`, aucun bloquant, trois suggestions. Serena : utilisé (3 recherches), complété par git grep.
+- Règle 1b : aucun comportement de production ne change. Chaque défaut des parties A et B a son test et sa preuve rouge (table du `## Develop log`).
+- Contrats : api-mcp, client-mobile et client-angular, aucun impact. Aide : sans objet.
+- Suggestions :
+  - PdfPig 0.1.16 dans le projet d'intégration, 0.1.13 (transitif) dans `src/` : signalé dans la PR, demandé par la task ;
+  - `AForwardedPart_KeepsItsType` garde le type **annoncé** par le client, pas celui de l'original : le commentaire du test le dit, nom gardé ;
+  - assertions échouées de la partie C : ajoutées à la table.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-654 --sync` — ne pas éditer à la main)*
@@ -188,6 +201,7 @@ Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Dep
 |---|---|---|---|---|---|---|
 | /start | ok | 42 s | — | — | — | — |
 | /develop | ok | 31 min 41 s | 4 (2 min 19 s) | 3 (18 min 32 s) | — | api-mail 4B/3T |
-| **Total cycle** | | **32 min 24 s** | **4 (2 min 19 s)** | **3 (18 min 32 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 47 s | — | — | — | — |
+| **Total cycle** | | **35 min 12 s** | **4 (2 min 19 s)** | **3 (18 min 32 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (5.2 s)
