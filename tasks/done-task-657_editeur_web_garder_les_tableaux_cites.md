@@ -76,19 +76,19 @@ l'autre voie.
 
 ## Definition of Done
 
-- [ ] Étape 1 faite dans l'application entière, résultat et message reçu décrits au `## Develop log`
-- [ ] Build et tests verts sur chaque dépôt touché
-- [ ] Tests unitaires de l'éditeur, vus rouges : tableau simple, avec en-têtes, cellules fusionnées, cellule vide, tableau imbriqué ; après une
+- [x] Étape 1 faite dans l'application entière, résultat et message reçu décrits au `## Develop log`
+- [x] Build et tests verts sur chaque dépôt touché
+- [x] Tests unitaires de l'éditeur, vus rouges : tableau simple, avec en-têtes, cellules fusionnées, cellule vide, tableau imbriqué ; après une
       frappe, chaque cellule est retrouvée à sa place
-- [ ] Même preuve pour répondre, transférer et rouvrir un brouillon
-- [ ] Un script ou une image distante placés dans une cellule sont toujours neutralisés
-- [ ] Scénario **E2E-QUOTE-004** ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, vu rouge sur le web : répondre
+- [x] Même preuve pour répondre, transférer et rouvrir un brouillon
+- [x] Un script ou une image distante placés dans une cellule sont toujours neutralisés
+- [x] Scénario **E2E-QUOTE-004** ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, vu rouge sur le web : répondre
       à un message qui porte un tableau de résultats fictifs, taper une ligne, envoyer ; relu du serveur, le message garde le tableau et
       chaque valeur dans sa cellule
-- [ ] Trou du filet noté dans `conventions/e2e.md` : aucun scénario ne citait de tableau
-- [ ] Nouvelle dépendance, si elle existe : version, licence et poids dans la PR
-- [ ] Fiche d'aide sur la réponse relue ; `python Tools/aide/aide.py check --task task-657` vert
-- [ ] Aucune donnée de santé réelle dans les tests : résultats fictifs
+- [x] Trou du filet noté dans `conventions/e2e.md` : aucun scénario ne citait de tableau
+- [x] Nouvelle dépendance, si elle existe : version, licence et poids dans la PR
+- [x] Fiche d'aide sur la réponse relue ; `python Tools/aide/aide.py check --task task-657` vert
+- [x] Aucune donnée de santé réelle dans les tests : résultats fictifs
 
 ## Manual Test Plan
 
@@ -183,6 +183,38 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 - Essai jetable : 2 009 tableaux au hasard. Aucune valeur perdue ni changée de ligne, aucun trou, et l'éditeur n'ajoute rien (102 relus dans l'éditeur). 116
   écarts de colonne ; les exemples examinés ont tous des fusions qui se chevauchent, HTML invalide.
 
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, aucun problème nouveau. C# touché : l'outil e2e seulement (`tests/mss.mail.e2e`), aucun code de production.
+- Phase 2 (dette ancienne) : non jouée (best-effort), aucun fichier de la task concerné. Correctifs : 0. Analyses : 1.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (code nouveau) | OK | OK | = |
+| New coverage | 97,9 % | 97,9 % | = |
+| Problèmes nouveaux | 0 | 0 | = |
+| Bugs / Vulnérabilités / Smells | 11 / 4 / 9 | 11 / 4 / 9 | = |
+| Hotspots à revoir | 0 | 0 | = |
+| Coverage projet | 97,6 % | 97,6 % | = |
+| Duplication | 0,2 % | 0,2 % | = |
+| Fiabilité / Sécurité / Maintenabilité | C / D / A | C / D / A | = |
+
+La baseline est la dernière analyse présente sur ce serveur, celle d'une task précédente.
+
+**Deux rouges pendant la passe instrumentée, hors du diff**, verts ensuite dans la suite complète rejouée sur `31570234` (8 215 unitaires, 2 044 d'intégration, 0 échec) :
+- `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` : budget de temps, quatre suites avec couverture jouées ensemble ;
+- `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` : instable connu (tasks 457, 648, 650). Une task dédiée reste à ouvrir.
+
+## Lint log
+
+- ESLint `mss`, `mss-lib`, `mss-e2e` : 0 erreur, aucun avertissement sur les lignes de la task (`max-lines` de l'éditeur est antérieur). Stylelint : 0. Itérations : 0.
+
+## Lint mobile log
+
+- `ng lint` : tous les fichiers passent. Les fichiers e2e touchés sont hors de la configuration ESLint ; `tsc` e2e : 0 erreur. Itérations : 0.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -227,6 +259,58 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 #### Arbitrage humain
 - Aucun.
 
+### Passage 4 (validation finale) — APPROVED
+
+- Build et tests : verts marqués sur les trois dépôts avant le rattrapage. Aucun commit depuis l'approbation du passage 3 : pas de diff à relire.
+- Rattrapage sans conflit : api-mail `289b68b3`, client-mobile `3b1ff13e`, client-angular `5cca2a52`. Il apporte task-648 (signature), qui touche aussi la
+  rédaction web. Tout a donc été rejoué sur le code fusionné : builds 0 erreur ; web 13 projets Nx ; mobile 2 738 tests ; api-mail 8 326 unitaires et
+  2 093 d'intégration, 0 échec (20 ignorés : IA sans fournisseur, mesures, un test CDA ; 3 explicites non joués).
+- Essai jetable, signature en tableau dans l'éditeur : reconnue, intacte, remplaçable ; un texte tapé dans une de ses cellules est gardé hors du bloc,
+  dans un petit tableau d'une cellule.
+- E2E rejoué sur le code fusionné, avec les scénarios apportés par task-648 : vert.
+- contract_impact : aucun impact ×3. Aide : fiche mise à jour (`repondre-et-transferer`). DOD : complète. Règle 1b : aucun comportement d'endpoint changé.
+
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
+## E2E log
+
+Socle + 1 scénario créé + 2 apportés par le rattrapage de `develop` (task-648) — E2E-QUOTE-004 ; E2E-SIGNATURE-002, E2E-SIGNATURE-003.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 43 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 5 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 41 s |
+
+- Code joué : api-mail 289b68b3, client-mobile 3b1ff13e, client-angular 5cca2a52 (fusionnés). Un premier passage, avant le rattrapage, était vert aussi
+  (socle + E2E-QUOTE-004, 2 min 34 s).
+- Phases (mobile) : montage 85 s, suite 98 s, parité 0,4 s, démontage 2 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes sur ce périmètre : aucune. Parcours touchés sans spec e2e modifié : aucun
+- Démontage : ports 5052, 3993, 3465 et 3143 signalés occupés juste après l'arrêt, libres au contrôle suivant ; aucun conteneur e2e résiduel
+- `E2E-QUOTE-001` à `003` sont hors de ce périmètre : verts sur les deux clients avant les reprises 1 et 2, non rejoués depuis. La nuit les rejoue.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SIGNATURE-002 | 1 | headless | Choisir « Aucune signature » envoie le message sans signature | ✅ | ✅ |
+| E2E-SIGNATURE-003 | 1 | headless | Un brouillon préparé par la délégataire part avec la seule signature du titulaire | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-QUOTE-004 | 1 | headless | Répondre à un message qui porte un tableau de résultats garde chaque valeur dans sa cellule | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/483 — `awaiting-human-merge`, à merger d'abord
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/181 — `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13218 — `awaiting-human-merge`, cible feature/nova-mss-weda-integration
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -236,4 +320,13 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 10 min 17 s | 6 (4 min 25 s) | 16 (31 min 24 s) | — | client-angular 4B/8T, client-mobile 1B/5T, api-mail 1B/3T |
 | /review-code | ok | 7 min 59 s | — | — | — | — |
-| **Total cycle** | | **18 min 54 s** | **6 (4 min 25 s)** | **16 (31 min 24 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 33 min 48 s | 2 (2 min 05 s) | 9 (18 min 38 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 2B/9T |
+| /mutation | skipped | 1.1 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | ok | 46 s | — | — | — | — |
+| /lint-mobile | ok | 33 s | — | — | — | — |
+| /e2e | ok | 2 min 57 s | — | — | — | e2e ×3 (6 min 19 s) |
+| /review | ok | 23 min 25 s | 3 (2 min 24 s) | 4 (16 min 10 s) | — | client-mobile 1B/1T, client-angular 1B/1T, api-mail 1B/2T, e2e ×1 (0.4 s) |
+| /tech-writer | ok | 20 s | — | — | — | — |
+| **Total cycle** | | **1 h 20 min** | **11 (8 min 55 s)** | **29 (1 h 06 min)** | **2 (1 min 21 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 02 s)

@@ -156,13 +156,15 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| /develop | ok | 38 min 18 s | 8 (4 min 17 s) | 31 (1 h 40 min) | — | api-mail 8B/31T, reprise 1 |
+| /develop | ok | 38 min 18 s | 8 (4 min 17 s) | 32 (1 h 42 min) | — | api-mail 8B/32T, reprise 1 |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
 | /sonar | ok | 20 min 40 s | 1 (1 min 57 s) | 11 (1 h 03 min) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/11T |
 | /mutation | skipped | 6.2 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
-| **Total cycle** | | **1 h 01 min** | **9 (6 min 14 s)** | **42 (2 h 43 min)** | **2 (1 min 19 s)** | |
+| /e2e | ok | 7 min 43 s | 1 (1 min 32 s) | — | — | api-mail 1B/0T, e2e ×2 (3 min 29 s), socle + 2 apportés par develop |
+| /review | failed | 17 min 18 s | 1 (6.6 s) | 11 (57 min 01 s) | — | api-mail 1B/11T, suite non verte, question posée |
+| **Total cycle** | | **1 h 26 min** | **11 (7 min 54 s)** | **54 (3 h 42 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -297,6 +299,16 @@ Aucun sur le diff.
   classe ; après le merge de task-650, réunir ses aides du banc avec celles-ci.
 - À porter par la validation finale : le test instable du registre, et le tableau défaut → test → preuve dans la PR.
 
+### Passage 3 (validation finale) — ARRÊT, décision humaine attendue
+
+- Code : api-mail `e134ee52`. Depuis l'approbation (`de918e0e`), seule la fusion d'`origin/develop` s'est ajoutée, sans conflit ni résolution
+  (`git show --remerge-diff` vide) : pas de code nouveau à relire, relecteur non relancé.
+- Build : 0 erreur, 0 avertissement. Suite complète : 1 rouge, hors du diff, et deux tests instables rouges sur `develop`.
+  Détail et décision attendue : `questions/task-655.md`. **Aucune PR ouverte.**
+- DOD : tout est coché sauf « suites entières vertes » et le tableau de la PR, qui part avec elle (tables du `## Develop log`).
+- E2E vert (socle + 2 apportés par `develop`, aucun scénario ajouté par la task). Contrats : aucun impact pour les trois consommateurs. Aide : sans objet.
+- Le rouge d'`infrastructure` vient de dix lots de tests lancés en parallèle : ce projet a un délai réel de 3 s, il se joue sans charge.
+
 ## Sonar log
 
 - Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage = 98,0 % (118 lignes à couvrir, toutes venues de `develop` : la task n'a pas de
@@ -326,3 +338,37 @@ La baseline est la dernière analyse de ce serveur, celle de la branche de task-
 - `MailClientSessionManagerCoverageTests.Lock…_WhenCancelledAsTheLockIsGranted_…` (deux variantes) : ils libèrent le verrou **puis** annulent
   l'attente, et attendent toujours une annulation. L'attente peut finir avant : rien ne l'en empêche. Lancés seuls : rouge 4 fois sur 5. Suite
   `application` entière : vert 4 fois sur 5. Déjà signalés par les tasks 376, 530, 532, 537, 627, 630, 635, 643 et 644.
+
+## E2E log
+
+Socle + 0 scénario créé + 2 apportés par la fusion de `develop` — E2E-SIGNATURE-002, E2E-SIGNATURE-003 (task-648).
+
+> **Fusion avant les voies** : `develop` a reçu task-648 pendant le cycle, et les deux clients portaient déjà ses scénarios. Le catalogue de la
+> branche ne les connaissait pas encore. `origin/develop` (`f1b3279f`) a donc été fusionné ici, sans conflit, et non à l'étape 8 de `/review` :
+> api-mail `de918e0e` → `e134ee52`. Build vert, 63 tests d'intégration ciblés verts. La suite entière est rejouée par `/review`.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 28 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 4 scénarios verts, 0 rouge | 3 min 26 s |
+
+- Phases : mobile — montage 91 s, suite 91 s, parité 0,4 s, démontage 2 s ; angular — attente du backend 92 s, suite 113 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (aucun changement de la task)
+- Quarantaines : aucune. Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; quatre ports encore occupés à la fin du démontage, libres au contrôle suivant)
+
+Socle + 2 scénarios créés : E2E-SIGNATURE-002, E2E-SIGNATURE-003
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SIGNATURE-002 | 1 | headless | Choisir « Aucune signature » envoie le message sans signature | ✅ | ✅ |
+| E2E-SIGNATURE-003 | 1 | headless | Un brouillon préparé par la délégataire part avec la seule signature du titulaire | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.

@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2027-01-02 (v1.136)
+> **Dernière mise à jour** : 2027-01-02 (v1.137)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,20 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.137 — Un tableau cité garde ses cellules dans l'éditeur web — task-657
+
+- PR (`awaiting-human-merge`) : [api-mail #483](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/483), [client-mobile #181](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/181), [client-angular 13218](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13218). Aucun contrat, aucune migration, aucun code de production côté api-mail.
+- **Origine** : épreuve « rédaction » du 2026-12-31, observation hors règles ; confirmée dans l'application entière avant le correctif.
+- **Défaut** : l'éditeur web (tiptap) n'avait aucun nœud de tableau ; les cellules étaient collées en un paragraphe dès la première frappe.
+- **Correctif** (`quoted-table.extension.ts`, `received-table.util.ts`) : tableaux, en-têtes, fusions et cellules vides gardés ; tableau mal formé réparé ou, si les trous dépassent le contenu, empilé. Styles en liste fermée, image distante d'une cellule non chargée en rédaction.
+- **Dépendance** : `@tiptap/extension-table` 3.32.2 (MIT).
+- **Preuves** : `E2E-QUOTE-004` v1, rouge sur le web d'avant, rouge par mutation sur le mobile ; 18 tests d'éditeur sur 21 rouges avant le branchement.
+- **Revue** : approuvée après 2 reprises (B1 grille non bornée, éditeur figé ; B2 tableaux réguliers empilés à tort, né du correctif de B1).
+- **Rattrapage de `develop`** (task-648) sans conflit ; suites complètes et e2e rejoués sur le code fusionné, 0 échec : web 13 projets, mobile 2 738, api-mail 8 326 unitaires et 2 093 d'intégration.
+- **Qualité** : Quality Gate OK, 0 issue nouvelle, KPI inchangés. Mutation sautée, aucun fichier de production api-mail modifié.
+- **Conventions** : `tiptap-balise-sans-noeud`, `vitest-ne-type-pas` (`conventions/angular.md`) ; trou du filet (`conventions/e2e.md`).
+- **Limites** : largeurs de `<col>` et mise en forme d'une légende perdues ; environ 1,7 s à l'ouverture pour 300 lignes de 8 colonnes ; au-delà de 100 colonnes, cellules vides ajoutées à la réouverture d'un brouillon ; hors tableau, une image distante citée est toujours chargée par l'éditeur (antérieur).
 
 ### v1.136 — Des réglages illisibles ou en double ne bloquent plus rien — task-650
 
@@ -2316,6 +2330,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 |------|------------------|-----------------|
 | task-635 | La notification « biologie anormale » est envoyée, un seul avis par message et par personne, sans patient ni valeur ; réglages affichés tels qu'ils s'appliquent. [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003). | Aucune règle clôturée |
 | task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
+| task-657 | Sur le web, un tableau cité garde ses cellules en répondant, transférant ou rouvrant un brouillon ; scénario `E2E-QUOTE-004` sur les deux clients. [api-mail #483](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/483), [client-mobile #181](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/181), [client-angular 13218](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13218) | Aucune règle clôturée |
 | task-650 | Réglages illisibles : valeurs par défaut, avis et accusé de lecture envoyés ; une seule ligne par personne et par boîte, doubles supprimés. [api-mail #480](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/480) | Aucune règle clôturée |
 | task-651 | `ai_text_correction` coupé coupe aussi la correction de la dictée, insérée telle quelle ; description d'`ai_pipeline` corrigée. [api-mail #479](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/479), [client-blazor #98](https://github.com/codengine-technologies/HealthPlatform.Client/pull/98) | Aucune règle clôturée |
 | task-648 | Une seule signature part, celle de la personne qui envoie, au-dessus du message cité, ou aucune si elle l'a choisi ; choix gardé dans le brouillon. [dtos-mss #89](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/89), [api-mail #478](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/478), [client-mobile #179](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/179), [client-angular 13199](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13199). | Aucune règle clôturée |
