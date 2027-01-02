@@ -261,6 +261,30 @@ Suggestions :
 - S2 : ligne ajoutée aux preuves rouges.
 - S4 : à préciser dans la PR. Deux boîtes **différentes** rattachées ou réactivées en même temps se heurtent sur l'index « une boîte par défaut ».
 
+## Sonar log
+
+- Phase 1 (new code) : **aucun constat introduit par task-661**. `PostgresTenantRegistryClient.cs` : new_coverage 100 %, 0 ligne et 0 condition nouvelles non couvertes.
+- **Quality Gate ERROR, non imputable à task-661** : `new_violations` = 15, toutes de niveau INFO, toutes dans `tests/mss.mail.integration.tests/Epreuves/`
+  (CA1861, SYSLIB1045, CA1822, CA1859, CA1869, CA1826, CA1827), entrées par task-645. Déjà signalées par task-660. Hors périmètre
+  (règle 6), non corrigées : à reprendre par une task dédiée.
+- Phase 1 : 0 constat corrigé, 0 test ajouté. Phase 2 (dette ancienne) : non jouée, optionnelle.
+- Build Release et suites entières sous couverture : verts au premier passage (10 403 joués verts, 20 sautés), machine chargée par plusieurs lots
+  en parallèle. Les tests HTML, dont `Sanitize_AParseWithinTheBudget_IsAnalysed` qui rougissait sous couverture à chaque cycle, passent.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | ERROR | hérité de task-645 (15 constats INFO hors diff) |
+| New coverage | 96,9 % | 97,0 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 27 | +18 (0 dans le diff) |
+| Coverage (projet) | 97,6 % | 97,6 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-661 --sync` — ne pas éditer à la main)*
@@ -270,4 +294,5 @@ Suggestions :
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 1 h 14 min | 3 (2 min 48 s) | 9 (54 min 58 s) | — | api-mail 3B/9T |
 | /review-code | ok | 5 min 29 s | — | — | — | — |
-| **Total cycle** | | **1 h 20 min** | **3 (2 min 48 s)** | **9 (54 min 58 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 20 min 45 s | 1 (2 min 10 s) | 10 (56 min 16 s) | 3 (1 min 33 s) | 1 itération(s), api-mail 1B/10T |
+| **Total cycle** | | **1 h 41 min** | **4 (4 min 59 s)** | **19 (1 h 51 min)** | **3 (1 min 33 s)** | |
