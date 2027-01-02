@@ -398,6 +398,7 @@ Label `awaiting-human-merge` sur les trois.
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (4 min 09 s) |
 | /review | ok | 1 min 07 s | — | — | — | — |
-| **Total cycle** | | **46 min 43 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
+| /tech-writer | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **47 min 16 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 13 s)
