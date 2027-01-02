@@ -153,8 +153,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 38 min 18 s | 8 (4 min 17 s) | 24 (1 h 37 min) | — | api-mail 8B/24T, reprise 1 |
-| /review-code | changes | 3 min 34 s | — | — | — | reprise 1 |
-| **Total cycle** | | **42 min 50 s** | **8 (4 min 17 s)** | **24 (1 h 37 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 54 s | — | — | — | — |
+| **Total cycle** | | **41 min 10 s** | **8 (4 min 17 s)** | **24 (1 h 37 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -277,3 +277,14 @@ n'est donc toujours **pas** marqué.
 #### Arbitrage humain
 
 Aucun sur le diff.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- approved at : api-mail `de918e0e` (diff de la reprise `1e73ba8a..de918e0e` lu en premier)
+- Relecteur : agent `reviewer`. Serena : utilisé (3 recherches), `git grep` pour les branches non mergées et le SDK.
+- Contrats : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
+- B1, B2, B3, S1, S2 corrigés, aucune récidive. Règle 1b : aucun comportement de production ne change ; chaque défaut a son test et sa preuve
+  rouge, tables du `## Develop log`.
+- Suggestions non bloquantes : `AssertServedByTheCacheAsync` est privée à la classe, à porter par `HitRecordingCache` au prochain test d'une autre
+  classe ; après le merge de task-650, réunir ses aides du banc avec celles-ci.
+- À porter par la validation finale : le test instable du registre, et le tableau défaut → test → preuve dans la PR.
