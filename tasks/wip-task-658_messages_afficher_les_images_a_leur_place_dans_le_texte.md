@@ -116,3 +116,18 @@ Afficher dans le texte les images **embarquées dans le message et citées par s
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — les images restent sur le serveur de messagerie et dans la base de la boîte
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle, aucun appel à un site extérieur
+
+## Branches
+- `api-mail` (pushed) : feat/hpf-task-658-messages-afficher-les-images-a-leur — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-658-messages-afficher-les-images-a-leur
+- `dtos-mss` (pushed) : feat/hpf-task-658-messages-afficher-les-images-a-leur
+- `client-mobile` (pushed) : feat/hpf-task-658-messages-afficher-les-images-a-leur
+- `client-angular` (pushed, TFS) : feat/hpf-task-658-messages-afficher-les-images-a-leur — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-658 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 56 s | — | — | — | — |
+| **Total cycle** | | **1 min 56 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
