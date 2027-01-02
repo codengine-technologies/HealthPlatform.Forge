@@ -163,7 +163,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
 | /e2e | ok | 7 min 43 s | 1 (1 min 32 s) | — | — | api-mail 1B/0T, e2e ×2 (3 min 29 s), socle + 2 apportés par develop |
-| **Total cycle** | | **1 h 09 min** | **10 (7 min 47 s)** | **43 (2 h 45 min)** | **2 (1 min 19 s)** | |
+| /review | failed | 17 min 18 s | 1 (6.6 s) | 11 (57 min 01 s) | — | api-mail 1B/11T, suite non verte, question posée |
+| **Total cycle** | | **1 h 26 min** | **11 (7 min 54 s)** | **54 (3 h 42 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -297,6 +298,16 @@ Aucun sur le diff.
 - Suggestions non bloquantes : `AssertServedByTheCacheAsync` est privée à la classe, à porter par `HitRecordingCache` au prochain test d'une autre
   classe ; après le merge de task-650, réunir ses aides du banc avec celles-ci.
 - À porter par la validation finale : le test instable du registre, et le tableau défaut → test → preuve dans la PR.
+
+### Passage 3 (validation finale) — ARRÊT, décision humaine attendue
+
+- Code : api-mail `e134ee52`. Depuis l'approbation (`de918e0e`), seule la fusion d'`origin/develop` s'est ajoutée, sans conflit ni résolution
+  (`git show --remerge-diff` vide) : pas de code nouveau à relire, relecteur non relancé.
+- Build : 0 erreur, 0 avertissement. Suite complète : 1 rouge, hors du diff, et deux tests instables rouges sur `develop`.
+  Détail et décision attendue : `questions/task-655.md`. **Aucune PR ouverte.**
+- DOD : tout est coché sauf « suites entières vertes » et le tableau de la PR, qui part avec elle (tables du `## Develop log`).
+- E2E vert (socle + 2 apportés par `develop`, aucun scénario ajouté par la task). Contrats : aucun impact pour les trois consommateurs. Aide : sans objet.
+- Le rouge d'`infrastructure` vient de dix lots de tests lancés en parallèle : ce projet a un délai réel de 3 s, il se joue sans charge.
 
 ## Sonar log
 
