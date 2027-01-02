@@ -294,6 +294,44 @@ Empreinte BugHunter f96e2faaec8aa68c332de52e91c03dd32b4edc121c49af1d49420e55c864
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | en cours | — | — | — | — | — |
+| /start | ok | 1 min 37 s | — | — | — | — |
 | /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
-| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 23 min 59 s | 3 (2 min 05 s) | 12 (18 min 53 s) | — | api-mail 3B/12T |
+| **Total cycle** | | **26 min 31 s** | **3 (2 min 05 s)** | **12 (18 min 53 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (19 s)
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` et `client-mobile` fix/hpf-task-657-editeur-web-garder-les-tableaux-cites (task-657 en done-) → develop @0b3ce618 et @86595f1b ;
+> `client-angular` même branche → feature/nova-mss-weda-integration @9fe2542c.
+- `api-mail` (pushed) : fix/hpf-task-660-bug-le-journal-classe-une-decision-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-660-bug-le-journal-classe-une-decision-de
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change ; Interop published : no interop change
+- Cause : `PatientService.RecordSuppressionDecisionAsync` ne posait pas `Success` sur la trace (défaut `false`). Correctif : `Success = true` après l'enregistrement, pour l'acceptation et le refus. Type, auteur et nombre de traces inchangés.
+- Commits :
+  - api-mail : fix(audit): une décision de suppression enregistrée est tracée en succès
+  - api-mail : refactor(audit): simplify pass (/simplify)
+- Preuve déplacée : tests/mss.mail.api.tests/BugHunterTraceSuppressionAccepteeTests.cs → tests/mss.mail.api.tests/Controllers/V1/SuppressionDecisionTraceTests.cs (`mss.mail.api.tests.Controllers.V1.SuppressionDecisionTraceTests.UneSuppressionAccepteeEstTraceeEnSucces`)
+
+| Comportement | Test | Rouge vu |
+|---|---|---|
+| Accepter et refuser : 204, une seule trace au nom du délégataire, relue en succès par `GET /audit/traces`, absente de `Success=false` | `AuditImputationIntegrationTests.ASuppressionDecisionOfTheDelegate_IsReadAsASuccess_AndLeavesTheErrorsFilter` (2 cas) | oui, sur le code d'avant : « La décision enregistrée doit être relue en succès » |
+| Document inconnu : 404 `problem+json`, aucune décision ajoutée au journal | `ASuppressionDecisionOnAnUnknownDocument_Is404_AndLeavesNoDecisionInTheJournal` (2 cas) | oui, par mutation (trace émise même sans enregistrement) : 2 lignes au lieu d'une |
+| Preuve BugHunter | `UneSuppressionAccepteeEstTraceeEnSucces` | oui, sur le code d'avant |
+| Service : `Success` et document portés par la trace | `PatientServiceTests.RecordSuppressionDecisionAsyncWhen{Accepting,Refusing}…` | oui, sur le code d'avant |
+| Prévention : toute trace dit son résultat | `EveryTraceStatesItsOutcomeScanTests` | oui, sur le code d'avant (`PatientService.cs:326`, seul site) |
+
+- Local build / test : api-mail 0 erreur, 0 avertissement ; unitaires 8 332 verts (1 ignoré), intégration 2 109 joués, 0 échec, 19 ignorés (4 lots parallèles, 1 692 méthodes)
+- Passe qualité (/simplify) : appliquée, 2 fichiers de tests (tableau littéral CA1861, ligne trop longue S103). Relue en ligne, sans sous-agents : le brief du worker les exclut.
+- Serena : utilisé (1 recherche)
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact (avertissement : 14 champs lus absents de develop, antérieurs) ; client-angular aucun impact (avertissement : 13 champs, antérieurs)
+- frontend-design : sans objet (aucun gabarit, style ni libellé touché)
+- Aide : sans objet (aucune fiche périmée ; `journal-d-audit.md` décrit déjà « Succès » et « ✗ Erreurs »)
+- E2E : aucun parcours ni client modifié, pas de nouveau scénario
+- Prévention : `conventions/csharp.md`, « trace-dit-son-resultat », et la garde ci-dessus
+- Limite : les décisions tracées avant le correctif restent en erreur au journal, qui ne se réécrit pas
+- Green marked : api-mail
+- Next step : /review task-660 --code
