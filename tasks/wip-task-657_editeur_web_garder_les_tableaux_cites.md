@@ -251,6 +251,10 @@ La baseline est la dernière analyse présente sur ce serveur, celle d'une task 
 #### Arbitrage humain
 - Aucun.
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -261,4 +265,5 @@ La baseline est la dernière analyse présente sur ce serveur, celle d'une task 
 | /develop | ok | 10 min 17 s | 6 (4 min 25 s) | 16 (31 min 24 s) | — | client-angular 4B/8T, client-mobile 1B/5T, api-mail 1B/3T |
 | /review-code | ok | 7 min 59 s | — | — | — | — |
 | /sonar | ok | 33 min 48 s | 2 (2 min 05 s) | 9 (18 min 38 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 2B/9T |
-| **Total cycle** | | **52 min 42 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
+| /mutation | skipped | 1.1 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| **Total cycle** | | **52 min 44 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
