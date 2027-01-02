@@ -87,17 +87,17 @@ MC:830 ; SI:190 (trois mutants) ; IS:3730, 3802, 3803 et 3813. Chacun reçoit un
 
 ## Definition of Done
 
-- [ ] Partie A : les 4 tests verts sont intégrés, chacun rejoué sur son défaut (R1, R5, S5, S7)
-- [ ] Partie B : les 4 lignes sont couvertes
-- [ ] Partie C : les 8 mutants ont chacun un verdict
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y compris ceux « déjà vus
+- [x] Partie A : les 4 tests verts sont intégrés, chacun rejoué sur son défaut (R1, R5, S5, S7)
+- [x] Partie B : les 4 lignes sont couvertes
+- [x] Partie C : les 8 mutants ont chacun un verdict
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] La PR porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y compris ceux « déjà vus
       par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`, projet de tests compris
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/`, projet de tests compris
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] Build sans erreur, et suites entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -165,7 +165,18 @@ Méthode : copie `git worktree` jetable, chaque défaut derrière une variable d
 | IS:3803, structure non demandée | vu par le même test | attendu 200, reçu 404 |
 | IS:3813, nom différent | sans objet tel quel : task-647 a fondu les deux recherches en une. Sur le filtre restant, vu par `DownloadAttachment_WithoutOccurrence_ReturnsTheFirstHomonym` | attendu OK, reçu NotFound |
 
-Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Depuis task-647, S5 et S7 sont aussi vus par des tests existants ; les tests de la partie A sont intégrés quand même, comme la DOD le demande.
+### Défauts déjà vus avant cette task — rejoués pour nommer le test
+
+| Défaut | Vu par (test existant) | Rouge constaté |
+|---|---|---|
+| S2, MC:864, rang demandé ignoré | `MailAttachmentDownloadIntegrationTests.DownloadAttachment_WithOccurrenceOne_ReturnsTheSecondHomonym` | le contenu reçu est celui de la première |
+| S3, MC:948, trace du téléchargement retirée | `AttachmentsAndRemoteContentEndToEndTests.ADelegateDownloadsThePdf_TheTraceNamesTheDelegate` | aucune trace `AttachmentDownload` (liste vide) |
+| S4, EAH:111, nom toujours vide | `FilesInMessageBodyEndToEndTests.TheDisplayedText_IsNeverListed_EvenNamed` | attendu `lettre de sortie.pdf`, reçu un nom vide |
+| S6, IS:3819, relit toujours la première homonyme | `AttachmentsAndRemoteContentEndToEndTests.AHtmlPartNamedLikeTheDocumentPdf_IsServedAsOctetStream_AndThePdfIsReachedByItsIdentifier` | une seule pièce attendue dans ce type, deux reçues |
+| S8, IS:3856, pièce vide mise en base | `AttachmentBytesReadEndToEndTests.TheWholePatientFolder_ListsTheAttachments_WithoutReadingTheirContent` | le contrôle du montage échoue : aucune pièce n'a son contenu en base |
+| S10, OMS:173, pièce présente relue comme une référence | `DraftingEndToEndTests.SendMail_WithAPdf_DeliversItWithItsType` | attendu 200, reçu 400 « Une pièce jointe n'a pas de contenu » |
+
+Depuis task-647, S5 et S7 sont aussi vus par des tests existants ; les tests de la partie A sont intégrés quand même, comme la DOD le demande.
 
 - Constats (tests qui échouent sur le code actuel) : aucun.
 - À savoir : PdfPig passe de 0.1.13 (transitif) à 0.1.16 dans le seul projet d'intégration, comme dans `mss.mail.application.tests`.
@@ -192,6 +203,13 @@ Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Dep
   - PdfPig 0.1.16 dans le projet d'intégration, 0.1.13 (transitif) dans `src/` : signalé dans la PR, demandé par la task ;
   - `AForwardedPart_KeepsItsType` garde le type **annoncé** par le client, pas celui de l'original : le commentaire du test le dit, nom gardé ;
   - assertions échouées de la partie C : ajoutées à la table.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (api-mail `f4c9337c`, Release, suites entières).
+- Aucun commit depuis l'approbation du passage 1 : rien de nouveau à relire. Branche à jour avec `develop`, aucun conflit.
+- DOD : 10/10. La ligne « déjà vus par {test} » n'était pas tenue : la fiche citait `mutants.md` sans nommer de test. Les six défauts ont été rejoués et leurs tests nommés (table du `## Develop log`).
+- E2E : vert, socle + 0 scénario créé. Contrats : aucun impact pour api-mcp, client-mobile et client-angular. Aide : sans objet.
 
 ## Sonar log
 
@@ -255,6 +273,10 @@ Socle + 0 scénario créé.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/482 — label `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-654 --sync` — ne pas éditer à la main)*
@@ -269,6 +291,7 @@ Socle + 0 scénario créé.
 | /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 23 s | — | — | — | e2e ×2 (3 min 05 s) |
-| **Total cycle** | | **1 h 01 min** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
+| /review | ok | 8 min 06 s | — | — | — | — |
+| **Total cycle** | | **1 h 09 min** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
 
 Autres commandes mesurées : restore ×1 (5.2 s)

@@ -21123,3 +21123,5 @@
 {"ts":"2027-01-02T15:05:37+01:00","run_id":"-","type":"cmd","task":"task-657","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":43037,"exit_code":0}
 {"ts":"2027-01-02T15:07:49+01:00","run_id":"-","type":"cmd","task":"task-657","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":131978,"exit_code":0}
 {"ts":"2027-01-02T15:07:58+01:00","run_id":"-","type":"step","task":"task-657","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":617903}
+{"ts":"2027-01-02T14:48:09+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-654","step":"review"}
+{"ts":"2027-01-02T14:56:16+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-654","step":"review","status":"ok","note":"","iterations":null,"duration_ms":486689}
