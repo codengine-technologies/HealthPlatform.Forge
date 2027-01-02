@@ -172,6 +172,74 @@ Données : aucune à préparer, tout est synthétique.
 
 - `api-mail` (pushed) : fix/hpf-task-661-tests-instables-d-api-mail-qui-bloquent
 
+## Develop log
+
+### api-mail — correctif (partie A) et tests stables (parties B et C)
+
+**Partie A, règle Q1 (refus 409) et Q2 (un seul rattachement réussi au journal)**
+- Une demande qui perd à l'écriture est refusée « déjà rattachée », comme une demande faite plus tard (`RefuseAfterLostRaceAsync`).
+- Réactivation d'une boîte détachée : aucun index unique ne départage deux `UPDATE`. Le passage « détachée » → « active » est un
+  ordre conditionnel (`SaveAttachmentAsync`).
+- **Troisième cause, trouvée en rejouant le test de bout en bout** (2 tirs rouges sur 11) : pour une adresse neuve, la demande
+  perdante pouvait heurter l'index unique du nom de base avant celui de l'adresse. `ON CONFLICT (address)` ne l'absorbait pas, et le
+  médecin recevait un 503 « registre indisponible ». L'ordre ne nomme plus de colonne.
+- Documentation du test, d'`AttachMailboxAsync` et de `SaveIdempotentAsync` alignée sur le code.
+
+**Partie B** : `HeldReturn` retient la reprise de l'attente entre l'octroi et l'appelant. L'annulation tombe toujours entre les deux.
+**Partie C** : temps linéaire comparé à cent contenus cent fois plus petits ; budget sur une horloge simulée ; budget du registre retiré
+du test du flux. Budgets de production (2 s, 3 s) inchangés.
+
+### Preuves rouges
+
+| Test | Défaut réinjecté | Résultat |
+|---|---|---|
+| `AttachMailboxAsync_UnderConcurrency…` et bout en bout (2 cas) | la perdante rend la ligne du gagnant (code d'avant) | rouge : 8 succès ; quatre 201 |
+| Bout en bout, boîte détachée | réactivation sans ordre conditionnel | rouge sur ce seul cas |
+| `AttachMailboxAsync_FirstAttachesOfANewAddressAtOnce…` | `ON CONFLICT (address)` (code d'avant) | rouge 3 fois sur 3 : registre « injoignable » |
+| Trois tests d'annulation | verrou, place d'envoi ou dossier non rendu ; annulation non signalée | rouge, chacun sur son seul défaut |
+| `LeFluxDeLaBoiteDetachee…` | refus d'accès rendu comme vide | rouge |
+| `Sanitize_AHtmlNestedBeyondTheBound…` | la borne n'arrête plus l'estimation | rouge (18,4 s contre 0,57 s) |
+| `ExceedsDepth_ManyComments…` | fin de commentaire recherchée à chaque fois | rouge (4,7 s contre 0,10 s) |
+| `Sanitize_AFlatBodyOfManySiblings…` (3 cas) | frères parcourus pour chaque nœud | rouge (16 s contre 0,9 à 1,6 s ; 64 s contre 2,3 s) |
+| `Sanitize_AnElementOfManyAttributes…` | attributs parcourus pour chaque attribut | rouge (36,8 s contre 0,56 s) |
+| `Sanitize_AnEstimateOfMillions…` | l'estimation ignore le budget, ou le lit trop rarement | rouge |
+| `Sanitize_AParseWithinTheBudget…` | budget par défaut réduit, ou jugé épuisé à tort | rouge |
+
+Retirer entièrement l'estimation de profondeur ne rougit **pas** le test d'imbrication : l'AngleSharp actuel ne coûte plus un temps
+quadratique à cet endroit. Le test garde donc la borne de l'estimation, pas la lenteur d'origine de la bibliothèque.
+
+### Tirs (rouges / tirs)
+
+| Groupe | Avant, seul | Avant, chargé | Après, seul | Après, chargé |
+|---|---|---|---|---|
+| `AttachMailboxAsync_UnderConcurrency…` | 9 / 9 | 5 / 5 | 0 / 20 | 0 / 5 |
+| Bout en bout (2 cas) | — | — | 0 / 20 | 0 / 5 |
+| Premiers rattachements d'une adresse neuve | — | — | 0 / 20 | 0 / 5 |
+| Trois tests d'annulation | 16 / 20 | 2 / 5 | 0 / 20 | 0 / 5 |
+| Six tests HTML (9 cas) | 0 / 9 | 0 / 5 | 0 / 20 | 0 / 5 |
+| Flux de la boîte détachée | 0 / 20 | 0 / 5 | 0 / 20 | 0 / 5 |
+
+- « Seul » : un seul test par processus, mais 4 à 6 groupes tournaient en même temps. « Chargé » : pendant les cinq lots de la suite
+  d'intégration, charge 29 pour 8 cœurs à la fin des tirs d'après, 24 à la fin des tirs d'avant (quatre lots restants).
+- Les groupes HTML et flux n'ont **pas** rougi ici sur le code d'avant : leur instabilité vient du constat de task-613, sous
+  couverture. Leur gain se vérifiera donc à l'étape `/sonar`.
+
+### Validation
+- Build de la solution : 0 erreur, 0 avertissement. Suites : `domain` 473, `application` 5 451 (+ 1 sauté), `infrastructure` 801, `api` 1 604,
+  `integration` 2 074 (+ 19 sautés), 0 échec. Intégration jouée en cinq lots ; les 15 cas listés en plus sont les tests `Explicit`.
+- `contract_impact.py check` : aucun impact. Aide : sans objet (`aide.py check --task task-661` vert).
+- Serena : non utilisé, repli git grep. frontend-design : sans objet.
+- Passe qualité : relectures faites en ligne, sans sous-agents (consigne du pilotage). Deux nettoyages : une seule construction du
+  client de test du registre, minuterie de `FakeTimeProvider` au lieu d'une minuterie écrite à la main.
+
+### À signaler dans la PR (hors périmètre, non corrigé)
+- Deux **premières** boîtes **différentes** rattachées au même instant par le même compte : la perdante heurte l'index « une boîte par
+  défaut par compte » et reçoit « déjà rattachée », à tort. Lu dans le code, non mesuré.
+- Autres tests jugés au chronomètre : `SignedBodyTests` (temps linéaire), `SearchTextIndexIntegrationTests`, `SearchVectorIndexIntegrationTests`,
+  `SyncControlPlaneIntegrationTests`, `AttachmentsAndRemoteContentEndToEndTests`, `SmtpConnectionFactoryTlsIntegrationTests`,
+  `DirectorySearchEndpointIntegrationTests`, `AuditServiceCoverageTests`, `ReadListLockContentionTests`, `ReadListNonBlockingTests`.
+- Aucun autre test construit sur « libérer puis annuler ».
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-661 --sync` — ne pas éditer à la main)*
@@ -179,4 +247,5 @@ Données : aucune à préparer, tout est synthétique.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 14 min | 3 (2 min 48 s) | 9 (54 min 58 s) | — | api-mail 3B/9T |
+| **Total cycle** | | **1 h 15 min** | **3 (2 min 48 s)** | **9 (54 min 58 s)** | **0 (0.0 s)** | |
