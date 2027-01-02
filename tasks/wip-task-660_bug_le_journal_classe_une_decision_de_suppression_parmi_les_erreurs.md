@@ -288,6 +288,24 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter f96e2faaec8aa68c332de52e91c03dd32b4edc121c49af1d49420e55c864587b
 
+## Mutation log
+
+**Mutation : 83,3 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `d8688bfc` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 3 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 220 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/PatientService.cs` | 5 | 1 | 0 | 83,3 % | 0 |
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des méthodes touchées) : 1.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-660 --sync` — ne pas éditer à la main)*
@@ -299,7 +317,8 @@ Empreinte BugHunter f96e2faaec8aa68c332de52e91c03dd32b4edc121c49af1d49420e55c864
 | /develop | ok | 23 min 59 s | 3 (2 min 05 s) | 12 (18 min 53 s) | — | api-mail 3B/12T |
 | /review-code | ok | 3 min 11 s | — | 1 (56 s) | — | api-mail 0B/1T |
 | /sonar | ok | 20 min 15 s | 1 (1 min 21 s) | 5 (5 min 34 s) | 2 (1 min 20 s) | api-mail 1B/5T |
-| **Total cycle** | | **49 min 58 s** | **4 (3 min 26 s)** | **18 (25 min 24 s)** | **2 (1 min 20 s)** | |
+| /mutation | ok | 9 min 16 s | — | — | — | mutation ×1 (3 min 40 s) |
+| **Total cycle** | | **59 min 14 s** | **4 (3 min 26 s)** | **18 (25 min 24 s)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×1 (19 s)
 
