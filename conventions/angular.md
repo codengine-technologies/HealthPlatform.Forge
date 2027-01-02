@@ -1710,6 +1710,7 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   tiptap recopie l'attribut de rôle sur chaque paragraphe du bloc, donc le texte sorti le perd explicitement ;
   le même repère existe dans le message **cité**, qu'on exclut toujours ; un choix de la personne (« Aucune signature ») se
   **transmet** au serveur, retirer le bloc ne dit rien. Un test passe par l'éditeur réel, pas seulement par du HTML écrit à la main.
+  Le même repère est donc **imbriqué** : ne traiter que le bloc extérieur, et tester avec le rôle sur chaque paragraphe (N2).
   Ce qui n'est **pas reconnu** comme signature est du texte de la personne : il sort, il n'est jamais jeté. Tester avec **deux retouches
   à la fois** (un message tapé en tête, un caractère corrigé dans la signature). Un brouillon rouvert peut porter le bloc sans dire
   lequel a été choisi : l'effacer reste un choix à transmettre.

@@ -217,6 +217,55 @@ Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 da
   **vert** dans la suite et rouge rejoué seul : il dépend de l'ordonnancement. api-mail n'est **pas** marqué vert.
 
 
+### Reprise 2 après /review
+
+- **N1** — À l'écriture, le bloc de signature ne change plus : l'auteur envoie ce qu'il voit. Ses signatures, passées comprises et sans
+  leurs images, sont gardées avec le brouillon (`DraftEntry.AuthorSignatures`, jamais rendues à un client), et le texte tapé sort du bloc
+  quand une **autre** personne reprend le brouillon. Tests d'intégration sur le message reçu, HTML et texte :
+  `ADraftWhoseSignatureIsNoLongerTheSavedOne_LeavesAsItsAuthorSeesIt` (3 cas) et
+  `ADraftTakenOver_AfterItsAuthorChangedHerSignature_CarriesTheSenderSignatureOnly`, **4 rouges** sur le code d'avant.
+  `ADraftTakenOver_WhoseSignatureWasRewritten_KeepsThatText_AndTheSenderSignatureOnce` garde le cas indécidable : une signature réécrite en
+  entier ne se distingue pas d'un texte tapé à sa place. Elle reste visible au-dessus de la nouvelle signature, rien n'est perdu
+  (règle 10). Même choix sur les écrans quand la personne change de signature.
+- **N2** — Web et mobile : seul le bloc de signature extérieur compte. Test au rôle recopié sur chaque paragraphe, rouge sur les deux.
+- **N3** — Une ligne de plus de 200 caractères n'est jamais rapprochée. Serveur, web, mobile ; rouge sans la borne (6 s pour 50 lignes).
+- **N4** — Web : `REPLY_HEADER` exige l'espace avant « a écrit ». Test rouge : la phrase du médecin et sa suite étaient retirées.
+- **Preuves ajoutées** — B3 : sans la borne des signatures distinctes, les motifs refermés dépassent 280 s. S1 serveur : sans `IsElided`,
+  `Sign_APhraseOfTheDoctor_IsNotAQuoteHeader` est rouge (2 cas).
+- **Validation** : api-mail `ab88faa2`, suite complète verte. Un test de temps sans lien (`HtmlBodySanitizerAllowlistTests`) est tombé
+  pendant les lots parallèles ; suite application rejouée seule : 5 393 verts. Le test concurrent du registre, rouge aussi sur `develop`,
+  est vert cette fois : il dépend de l'ordonnancement, donc api-mail n'est pas marqué. client-angular vert. client-mobile : un délai
+  dépassé sur `ContactsPage` (hors task), puis 2 738 verts au second passage. Les deux clients sont marqués.
+
+### Après l'approbation du passage 3
+
+- **S5, S6** — Les signatures gardées avec le brouillon partent quand l'auteur change, et suivent un second POST. Deux tests rouges sur le
+  code d'avant : `Write_KeepsThePastSignaturesOfItsAuthor…` et `ADraftTakenOver_AfterItsAuthorChangedHerSignature…(savedAgainByPost: True)`.
+- **S8** — Seuil du test de N3 ramené à 1 s (39 ms mesurés, 6 s sans la borne). **S10** — Fiche `signatures.md` complétée.
+
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage = 97,8 %. Deux analyses.
+- Phase 1 — Constats corrigés : 4 `INFO`. 2 de la task (`SYSLIB1044`, `CA1859`) ; 2 `CA1859` de task-640 repris par la fusion de `develop`
+  (task-644). La fusion, sans conflit, apporte task-643, 644 et 646 (`20eb9c53`).
+- Phase 2 (dette existante) : non jouée (facultative).
+- Build vert. Suite complète en lots avec couverture sur l'état fusionné : intégration 2 057 verts. Trois tests de temps rouges **sous
+  couverture**, dont un de la task : son entrée est réduite à 200 ko, puis suite application rejouée sans couverture, 5 420 verts.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 98,3 % | 97,8 % | −0,5 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,8 % | 97,6 % | −0,2 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -269,6 +318,25 @@ B1, B2, B3, B4, S1, S3 et S4 sont corrigés. Aucune récidive : N1 et N2 sont n�
 
 - **A1** reste ouvert (passage 1), à trancher au merge.
 
+### Passage 3 (revue anticipée) — APPROVED
+
+`approved at` : dtos-mss `0013506`, api-mail `ab88faa2`, client-mobile `92bf3a7`, client-angular `627e2a01`.
+Relecteur : agent `reviewer`. `Serena : utilisé (3 recherches)` sur api-mail, `git grep` côté clients.
+contract_impact : aucun impact sur les trois consommateurs. `Aide : fiche mise à jour (signatures, brouillons)`.
+Règle 1b : chaque comportement de la reprise a son test sur le message reçu, vu rouge. N1 à N4 et les deux preuves sont corrigés.
+
+Suggestions : **S5** (signatures d'une autre personne gardées avec le brouillon), **S6** (perdues sur un second POST), **S8** (seuil du test
+de N3), **S10** (fiches d'aide) : corrigées avant `/sonar`, relues en validation finale. **S7** (texte tapé dans le bloc, replié dans la vue
+chat du destinataire : comportement d'avant la task) et **S9** (« le patient a écrit : » pris pour la citation d'une réponse web, défaut
+de task-488) : hors de cette task, à porter dans la PR.
+
+#### Arbitrage humain
+
+- **A1** — Un brouillon « Aucune signature » dont l'assistant réécrit le texte avec une signature redevient signé. Recommandation : garder.
+- **A2** — Une signature réécrite en entier à la main, ou changée dans les réglages puis remplacée à l'écran, reste comme texte au-dessus de
+  la nouvelle : les règles 5 et 10 se contredisent. Recommandation : garder, rien n'est perdu et l'écran le montre, sauf pour un brouillon
+  envoyé sans être rouvert.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
@@ -276,6 +344,7 @@ B1, B2, B3, B4, S1, S3 et S4 sont corrigés. Aucune récidive : N1 et N2 sont n�
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| /develop | ok | 34 min 58 s | 17 (9 min 26 s) | 14 (56 min 38 s) | — | dtos-mss 2B/0T, api-mail 8B/7T, client-mobile 3B/4T, client-angular 4B/3T |
-| /review-code | changes | 7 min 06 s | — | — | — | reprise 2 |
-| **Total cycle** | | **42 min 39 s** | **17 (9 min 26 s)** | **14 (56 min 38 s)** | **0 (0.0 s)** | |
+| /develop | ok | 34 min 29 s | 19 (11 min 06 s) | 19 (1 h 13 min) | — | dtos-mss 2B/0T, api-mail 8B/9T, client-mobile 4B/6T, client-angular 5B/4T |
+| /review-code | ok | 2 min 58 s | — | — | — | — |
+| /sonar | ok | 53 min 50 s | 3 (2 min 18 s) | 9 (8 min 55 s) | 5 (2 min 36 s) | 2 itération(s), api-mail 3B/9T |
+| **Total cycle** | | **1 h 31 min** | **22 (13 min 24 s)** | **28 (1 h 22 min)** | **5 (2 min 36 s)** | |
