@@ -145,6 +145,10 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 
 - `api-mail` (pushed) : chore/hpf-task-655-tests-de-l-epreuve-reglages — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-655-tests-de-l-epreuve-reglages
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-655 --sync` — ne pas éditer à la main)*
@@ -155,6 +159,9 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /develop | ok | 38 min 18 s | 8 (4 min 17 s) | 31 (1 h 40 min) | — | api-mail 8B/31T, reprise 1 |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
 | /sonar | ok | 20 min 40 s | 1 (1 min 57 s) | 11 (1 h 03 min) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/11T |
+| /mutation | skipped | 6.2 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
 | **Total cycle** | | **1 h 01 min** | **9 (6 min 14 s)** | **42 (2 h 43 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log

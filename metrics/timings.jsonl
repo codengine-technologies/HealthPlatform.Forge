@@ -21173,3 +21173,10 @@
 {"ts":"2027-01-02T15:30:38+01:00","run_id":"-","type":"cmd","task":"task-655","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --no-build --logger console;verbosity=minimal","duration_ms":58230,"exit_code":0}
 {"ts":"2027-01-02T15:31:41+01:00","run_id":"-","type":"cmd","task":"task-655","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --no-build --logger console;verbosity=minimal","duration_ms":63374,"exit_code":0}
 {"ts":"2027-01-02T15:31:56+01:00","run_id":"-","type":"step","task":"task-655","step":"sonar","status":"ok","note":"","iterations":1,"duration_ms":1240133}
+{"ts":"2027-01-02T15:32:10+01:00","run_id":"-","type":"step_start","task":"task-655","step":"mutation"}
+{"ts":"2027-01-02T15:32:11+01:00","run_id":"-","type":"cmd","task":"task-655","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-655 --task-file tasks/wip-task-655_tests_de_l_epreuve_reglages.md","duration_ms":205,"exit_code":3}
+{"ts":"2027-01-02T15:32:16+01:00","run_id":"-","type":"step","task":"task-655","step":"mutation","status":"skipped","note":"aucun fichier de production modifié","iterations":null,"duration_ms":6243}
+{"ts":"2027-01-02T15:32:17+01:00","run_id":"-","type":"step_start","task":"task-655","step":"lint-angular"}
+{"ts":"2027-01-02T15:32:17+01:00","run_id":"-","type":"step","task":"task-655","step":"lint-angular","status":"skipped","note":"client non touché","iterations":null,"duration_ms":131}
+{"ts":"2027-01-02T15:32:18+01:00","run_id":"-","type":"step_start","task":"task-655","step":"lint-mobile"}
+{"ts":"2027-01-02T15:32:18+01:00","run_id":"-","type":"step","task":"task-655","step":"lint-mobile","status":"skipped","note":"client non touché","iterations":null,"duration_ms":128}
