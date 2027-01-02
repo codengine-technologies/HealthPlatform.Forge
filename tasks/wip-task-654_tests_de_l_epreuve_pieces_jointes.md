@@ -193,6 +193,31 @@ Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Dep
   - `AForwardedPart_KeepsItsType` garde le type **annoncé** par le client, pas celui de l'original : le commentaire du test le dit, nom gardé ;
   - assertions échouées de la partie C : ajoutées à la table.
 
+## Sonar log
+
+Une analyse, aucun correctif nécessaire (commit analysé `f4c9337c`). La task ne change que des tests.
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | **OK** |
+| Nouvelles violations | 0 | 0 |
+| Couverture du nouveau code | 99,1 % | 96,9 % (cible 95 %) |
+| Duplication du nouveau code | — | 0,0 % |
+| Bugs | 11 | 11 |
+| Vulnérabilités | 4 | 4 |
+| Points de sécurité à revoir | 0 | 0 |
+| Code smells | 9 | 9 |
+| Couverture globale | 97,6 % | 97,6 % |
+| Duplication globale | 0,2 % | 0,2 % |
+| Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
+
+- **Couverture du nouveau code en baisse, sans lien avec la task** : la période « nouveau code » du serveur est une
+  fenêtre glissante d'un jour. Elle ne contient plus que 56 lignes de production à couvrir, toutes venues de tasks déjà
+  mergées : 0 ligne découverte, 3 branches sur 40 (`MedicalSourceParts.cs`, `MessageBodyFiles.cs`).
+- Suites jouées en Release avec couverture (11 rapports sur 11) : application 5337 verts (1 ignoré), domain 473,
+  infrastructure 801, api 1604, intégration 2031 verts (19 ignorés). Aucun rouge.
+- Dette ancienne (11 bugs, 4 vulnérabilités, 9 smells) non traitée : hors du périmètre de cette task de tests.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-654 --sync` — ne pas éditer à la main)*
@@ -202,6 +227,7 @@ Déjà vus avant cette task, selon `mutants.md` : S2, S3, S4, S6, S8 et S10. Dep
 | /start | ok | 42 s | — | — | — | — |
 | /develop | ok | 31 min 41 s | 4 (2 min 19 s) | 3 (18 min 32 s) | — | api-mail 4B/3T |
 | /review-code | ok | 2 min 47 s | — | — | — | — |
-| **Total cycle** | | **35 min 12 s** | **4 (2 min 19 s)** | **3 (18 min 32 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 22 min 58 s | 1 (1 min 50 s) | 1 (18 min 13 s) | 2 (1 min 34 s) | 1 itération(s), api-mail 1B/1T |
+| **Total cycle** | | **58 min 10 s** | **5 (4 min 09 s)** | **4 (36 min 46 s)** | **2 (1 min 34 s)** | |
 
 Autres commandes mesurées : restore ×1 (5.2 s)
