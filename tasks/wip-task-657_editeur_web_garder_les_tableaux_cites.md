@@ -2,6 +2,7 @@
 
 **Repos**: client-angular, api-mail, client-mobile
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -159,6 +160,25 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 - contract_impact : api-mcp, client-mobile, client-angular sans impact
 - Prévention : `conventions/angular.md` (`tiptap-balise-sans-noeud`, `vitest-ne-type-pas`), `conventions/e2e.md` (trou du filet)
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer`. Serena : utilisé (2 recherches, serena-angular), git grep pour le reste.
+- Relu : client-angular `c8fc2454`, api-mail `a1a4e977`, client-mobile `458ebdde`.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : fiche mise à jour (`repondre-et-transferer`). Règle 1b : aucun comportement d'endpoint changé ; parcours prouvé par E2E-QUOTE-004, rouges vus.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : `received-table.util.ts`, la largeur totale du tableau n'est pas bornée. Des fusions qui se chevauchent (`colspan=100 rowspan=2000`
+  répété) donnent des milliers de colonnes : 50 lignes = 7 s de chargement, 100 lignes = plus de 30 s. Borner la grille, tests rouges sur les deux formes.
+- **S1** : le logo distant d'une signature ou d'un modèle en tableau n'est plus affiché ; limiter le blocage au contenu cité.
+- **S2** : `margin: 0 0 10px` lu comme une marge nulle ; comparer les quatre marges.
+- **S3** : fiche d'aide, « il est cité en entier » ambigu.
+
+#### Arbitrage humain
+- Aucun. À dire dans la PR (S4) : 30 à 80 ms par frappe sur un tableau cité de 100 à 300 lignes.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -167,4 +187,5 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 44 min 13 s | 4 (2 min 53 s) | 13 (26 min 05 s) | — | client-angular 2B/6T, client-mobile 1B/5T, api-mail 1B/2T |
-| **Total cycle** | | **44 min 50 s** | **4 (2 min 53 s)** | **13 (26 min 05 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 9 min 30 s | — | — | — | reprise 1 |
+| **Total cycle** | | **54 min 20 s** | **4 (2 min 53 s)** | **13 (26 min 05 s)** | **0 (0.0 s)** | |
