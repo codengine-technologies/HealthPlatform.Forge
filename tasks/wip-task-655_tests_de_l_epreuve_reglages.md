@@ -1,6 +1,7 @@
 # task-655 — Tests de l'épreuve « réglages et fonctions coupables par la plateforme »
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: chore
 **Catégorie**: TECHNIQUE
