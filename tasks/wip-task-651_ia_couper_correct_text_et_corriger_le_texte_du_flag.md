@@ -109,3 +109,20 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : amélioré — aucun texte ne part au fournisseur d'IA quand la fonction est coupée
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-648-signature-envoyer-celle-que-la-personne (task-648 en done-) → develop @643dc4df ;
+> `client-mobile` même branche → develop @3e83a076 ; `dtos-mss` même branche → develop @ec92661a ;
+> `client-angular` même branche → feature/nova-mss-weda-integration @8691cb8e.
+
+- `api-mail` (pushed) : fix/hpf-task-651-ia-couper-correct-text-et-corriger-le — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-651-ia-couper-correct-text-et-corriger-le
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-651 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
