@@ -21019,3 +21019,9 @@
 {"ts":"2027-01-02T12:21:44+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-649","step":"mutation"}
 {"ts":"2027-01-02T12:30:40+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-649","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-649 --task-file tasks/wip-task-649_corbeille_delegataire_et_journal_de_suppression.md","duration_ms":535205,"exit_code":0}
 {"ts":"2027-01-02T12:30:45+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-649","step":"mutation","status":"ok","note":"","iterations":null,"duration_ms":540918}
+{"ts":"2027-01-02T12:30:50+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-649","step":"lint-angular"}
+{"ts":"2027-01-02T12:31:41+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-649","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss","duration_ms":46204,"exit_code":0}
+{"ts":"2027-01-02T12:32:11+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-649","step":"lint-angular","status":"ok","note":"","iterations":0,"duration_ms":81209}
+{"ts":"2027-01-02T12:32:17+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-649","step":"lint-mobile"}
+{"ts":"2027-01-02T12:32:45+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-649","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":27670,"exit_code":0}
+{"ts":"2027-01-02T12:32:45+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-649","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":28219}

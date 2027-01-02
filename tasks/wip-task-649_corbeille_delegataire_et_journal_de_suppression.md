@@ -331,6 +331,15 @@ Changements non vus par `mss.mail.application.tests`, chacun joué contre le seu
 
 Autres survivants (reste des méthodes touchées) : 15.
 
+## Lint log
+
+- `nx affected -t lint` (base `origin/feature/nova-mss-weda-integration`, `tag:scope:mss`) : 0 erreur. 19 avertissements dans les fichiers
+  touchés, aucun sur une ligne de la task. Aucune correction, 0 itération. Vert de `/develop` inchangé (`8b5edee0`).
+
+## Lint mobile log
+
+- `ng lint` : lint propre, 0 erreur, 0 avertissement. Aucune correction. Vert de `/develop` inchangé (`da0f2e1`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -342,4 +351,8 @@ Autres survivants (reste des méthodes touchées) : 15.
 | /review-code | ok | 1 min 10 s | — | — | — | — |
 | /sonar | ok | 22 min 07 s | 1 (1 min 06 s) | 11 (59 min 17 s) | 2 (1 min 37 s) | 1 itération(s), api-mail 1B/11T |
 | /mutation | ok | 9 min 00 s | — | — | — | mutation ×1 (8 min 55 s) |
-| **Total cycle** | | **39 min 20 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
+| /lint-angular | ok | 1 min 21 s | — | — | — | — |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **41 min 09 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 13 s)
