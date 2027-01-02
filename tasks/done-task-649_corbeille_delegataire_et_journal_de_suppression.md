@@ -88,24 +88,24 @@ rejeu après un passage hors ligne.
 
 ## Definition of Done
 
-- [ ] Build et tests verts sur chaque dépôt touché
-- [ ] Les 2 tests rouges sont intégrés, le second durci, vus rouges puis verts (règle 1b)
-- [ ] Refus prouvé par rôle : délégataire 403 et messages toujours sur le serveur ; titulaire et membre réussissent
-- [ ] Un seul message de la Corbeille, par un délégataire : test d'intégration vu rouge sur la route d'un message **et** sur la route
+- [x] Build et tests verts sur chaque dépôt touché
+- [x] Les 2 tests rouges sont intégrés, le second durci, vus rouges puis verts (règle 1b)
+- [x] Refus prouvé par rôle : délégataire 403 et messages toujours sur le serveur ; titulaire et membre réussissent
+- [x] Un seul message de la Corbeille, par un délégataire : test d'intégration vu rouge sur la route d'un message **et** sur la route
       groupée ; 403, et le message relu sur le serveur y est toujours. Titulaire et membre réussissent
-- [ ] Geste mis en file hors ligne par un délégataire : test d'intégration vu rouge, rien n'est détruit au retour, la file se vide
-- [ ] Un délégataire met encore un message à la Corbeille et l'en ressort : test d'intégration
-- [ ] La liste des portes de la règle 3 est dans le `## Develop log`, chacune avec son test ou son test existant
-- [ ] Sélection mixte (un message présent, un déjà parti) : une trace de succès, une d'échec, au bon nom ; à la mise à la Corbeille et
+- [x] Geste mis en file hors ligne par un délégataire : test d'intégration vu rouge, rien n'est détruit au retour, la file se vide
+- [x] Un délégataire met encore un message à la Corbeille et l'en ressort : test d'intégration
+- [x] La liste des portes de la règle 3 est dans le `## Develop log`, chacune avec son test ou son test existant
+- [x] Sélection mixte (un message présent, un déjà parti) : une trace de succès, une d'échec, au bon nom ; à la mise à la Corbeille et
       à la suppression définitive
-- [ ] Web et mobile, tests unitaires vus rouges : action absente et raison dite pour un délégataire, en sélection, sur la ligne et dans le
+- [x] Web et mobile, tests unitaires vus rouges : action absente et raison dite pour un délégataire, en sélection, sur la ligne et dans le
       message ouvert ; présente pour le titulaire et le membre ; un 403 garde les messages dans la liste
-- [ ] Scénario **E2E-SHARED-006** ajouté, `mobile: requis`, `angular: requis`, vu rouge : une délégataire sélectionne deux messages de
+- [x] Scénario **E2E-SHARED-006** ajouté, `mobile: requis`, `angular: requis`, vu rouge : une délégataire sélectionne deux messages de
       la Corbeille, puis en ouvre un seul : la suppression définitive n'est proposée dans aucun cas ; relus du serveur, les deux messages
       y sont
-- [ ] Fiches d'aide `messages-supprimer-restaurer.md`, `dossiers-traiter-en-une-fois.md` et celle de la boîte partagée à jour ;
+- [x] Fiches d'aide `messages-supprimer-restaurer.md`, `dossiers-traiter-en-une-fois.md` et celle de la boîte partagée à jour ;
       `python Tools/aide/aide.py check --task task-649` vert
-- [ ] Aucune donnée de santé dans les traces ajoutées
+- [x] Aucune donnée de santé dans les traces ajoutées
 
 ## Manual Test Plan
 
@@ -208,6 +208,17 @@ rejeu après un passage hors ligne.
 - **Leçon** : `conventions/aide.md`, `droit-restreint-dans-toutes-les-fiches`.
 - **Validation** : api-mail unitaires 8 194 verts, intégration 2 025 verts (5 parts) ; web, build et toutes les bibliothèques verts. Commits : api-mail `582890f4`, client-angular `133b1bae`. client-mobile inchangé (`da0f2e1`).
 
+### Reprise 2 après /review
+
+- **S5** : la fiche de la sélection décrit les gestes réels de la Corbeille sur mobile (ligne, sélection), relus dans les gabarits.
+- **S6** : un glisser de plusieurs messages qui échoue en partie affiche le même message que la sélection. Spec vu rouge, vert ensuite.
+- **S7** : le libellé du glisser d'un seul message est cité dans la fiche de la suppression.
+- Aide : fiche mise à jour (`messages-selectionner-deplacer`, `messages-supprimer-restaurer`), `aide.py check` vert.
+- frontend-design : appliqué (un libellé d'erreur). Serena : non utilisé, recherches par git grep.
+- **Leçon** : `conventions/aide.md`, `droit-restreint-dans-toutes-les-fiches` (phrase réécrite sans relire le gabarit).
+- **Validation** : web, build et toutes les bibliothèques verts. api-mail : fiches seules, build et 26 tests des fiches verts ; la
+  suite complète n'a pas été rejouée (pas de marqueur vert), `/sonar` la rejoue. Commits : api-mail `a1d8bae0`, client-angular `8b5edee0`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée, 2027-01-02) — CHANGES REQUESTED
@@ -255,6 +266,123 @@ Aucun.
 - Aide : `aide.py check` vert ; S5 et S7 vus à la lecture.
 - Serena : utilisé (3 recherches).
 
+### Passage 3 (revue anticipée, 2027-01-02) — APPROVED
+
+Relecteur : `reviewer`. `approved at` : api-mail `a1d8bae0`, client-angular `8b5edee0`, client-mobile `da0f2e1`.
+
+- S5, S6 et S7 corrigés, aucune récidive ; la reprise 2 n'a rien cassé.
+- Règle 1b : aucun comportement serveur changé par la reprise 2, la table du passage 2 tient.
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : fiche mise à jour, `aide.py check` vert.
+- Serena : non utilisé (un libellé et deux fiches), git grep.
+
+### Passage 4 (validation finale, 2027-01-02) — APPROVED
+
+- Aucun commit depuis l'approbation du passage 3 (api-mail `a1d8bae0`, client-angular `8b5edee0`, client-mobile `da0f2e1`), branches à
+  jour de leur intégration.
+- Build + tests : verts réutilisés (`/sonar` pour api-mail, `/develop` pour les deux clients). E2E vert sur les deux clients.
+- DOD : tous les points tenus. Contrat : aucun impact sur api-mcp, client-mobile et client-angular. Aide : fiche mise à jour.
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,1 %, aucune issue nouvelle, aucune ligne nouvelle non couverte
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Le reste (S8949 et S6966 sur les sessions IMAP, scripts de charge) est hors du périmètre de la task
+- Phase 2 — Issues restantes : 24
+- Build / tests : verts, 10 rapports de couverture sur 10. Un rouge de durée sous charge,
+  `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` (flaky connu, sans lien), vert sur le projet entier rejoué seul
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 99,0 % | 99,1 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 11 | 9 | -2 |
+| Coverage (projet) | 97,6 % | 97,6 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Mutation log
+
+**Mutation : 88,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `a1d8bae0` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 53 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 534 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/BulkMailActionService.cs` | 4 | 0 | 0 | 100,0 % | 0 |
+| `src/Application/Services/Implementation/FolderActionPolicy.cs` | 19 | 1 | 0 | 95,0 % | 0 |
+| `src/Application/Services/Implementation/ImapService.cs` | 102 | 16 | 0 | 86,4 % | 4 |
+| `src/Application/Services/Implementation/PendingActionService.cs` | 14 | 1 | 1 | 87,5 % | 0 |
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/FolderActionPolicy.cs` (3), `src/Application/Services/Implementation/ImapService.cs` (1), `src/Application/Services/Implementation/PendingActionService.cs` (5).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/ImapService.cs:3956` | Survived | Boolean mutation | `false` → `true` |
+| `src/Application/Services/Implementation/ImapService.cs:3966` | Survived | Boolean mutation | `true` → `false` |
+| `src/Application/Services/Implementation/ImapService.cs:4298` | Survived | Conditional (true) mutation | `verdict.AlreadyGone ? AlreadyGoneMessag…` → `(true?AlreadyGoneMessage :null)` |
+| `src/Application/Services/Implementation/ImapService.cs:4316` | Survived | String mutation | `$"(skipped IMAP, permanent deletion of …` → `$""` |
+
+Autres survivants (reste des méthodes touchées) : 15.
+
+## Lint log
+
+- `nx affected -t lint` (base `origin/feature/nova-mss-weda-integration`, `tag:scope:mss`) : 0 erreur. 19 avertissements dans les fichiers
+  touchés, aucun sur une ligne de la task. Aucune correction, 0 itération. Vert de `/develop` inchangé (`8b5edee0`).
+
+## Lint mobile log
+
+- `ng lint` : lint propre, 0 erreur, 0 avertissement. Aucune correction. Vert de `/develop` inchangé (`da0f2e1`).
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-SHARED-006.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 8 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 0 s |
+
+- Phases : mobile — montage 150 s, suite 95 s, parité 1 s, démontage 2 s ; angular — suite 88 s, parité 1 s
+- Code joué : api-mail `a1d8bae0`, client-mobile `da0f2e1`, client-angular `8b5edee0`
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun (specs modifiés sur les deux clients)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-SHARED-006 | 1 | headless | Le délégataire ne peut pas supprimer définitivement un message de la Corbeille | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/481
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/180
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13215
+
+Label `awaiting-human-merge` sur les trois.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -262,6 +390,15 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 23 min 42 s | 17 (10 min 05 s) | 53 (3 h 12 min) | — | api-mail 14B/44T, client-mobile 1B/6T, client-angular 2B/3T |
-| /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
-| **Total cycle** | | **27 min 10 s** | **17 (10 min 05 s)** | **53 (3 h 12 min)** | **0 (0.0 s)** | |
+| /develop | ok | 6 min 23 s | 19 (12 min 48 s) | 55 (3 h 14 min) | — | api-mail 15B/45T, client-mobile 1B/6T, client-angular 3B/4T |
+| /review-code | ok | 1 min 10 s | — | — | — | — |
+| /sonar | ok | 22 min 07 s | 1 (1 min 06 s) | 11 (59 min 17 s) | 2 (1 min 37 s) | 1 itération(s), api-mail 1B/11T |
+| /mutation | ok | 9 min 00 s | — | — | — | mutation ×1 (8 min 55 s) |
+| /lint-angular | ok | 1 min 21 s | — | — | — | — |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (4 min 09 s) |
+| /review | ok | 1 min 07 s | — | — | — | — |
+| /tech-writer | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **47 min 16 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 13 s)
