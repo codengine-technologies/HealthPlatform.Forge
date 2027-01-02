@@ -1,6 +1,7 @@
 # task-649 — Corbeille : un délégataire ne détruit plus aucun message, et le journal dit vrai
 
 **Repos**: api-mail, client-angular, client-mobile
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
@@ -189,6 +190,31 @@ rejeu après un passage hors ligne.
   `conventions/angular.md` (`regle-css-inseree-relue-dans-son-voisinage`, dette de `dossier-cherche-dans-l-arbre` soldée).
 - Étape suivante : `/review task-649 --code`
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée, 2027-01-02) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. api-mail `c95bbdfb`, client-mobile `da0f2e1`, client-angular `5ffdcbba`.
+Le cœur est juste : aucune porte d'api-mail ne détruit plus un message de la Corbeille pour un délégataire.
+
+#### À corriger par la reprise
+
+- **B1** (bloquant, règle 1b) : `BulkMailActionService`, refus depuis la recherche quand le type du dossier en base diffère de celui du
+  serveur : couvert seulement par un test unitaire simulé. Écrire le test d'intégration, vu rouge, et corriger la ligne « recherche » des portes.
+- **B2** (bloquant, 4d) : `messages-selectionner-deplacer.md:53` annonce « Supprimer définitivement » sur mobile à tous.
+- **S1** : le `catch (ForbiddenException)` du rejeu vaut pour toutes les actions ; le borner à la suppression.
+- **S2** : la suppression d'un dossier manque au tableau des portes.
+- **S3** : le rôle « À requalifier » n'est pas expliqué dans l'aide.
+- **S4** : web, « les messages sont conservés » peut être faux sur une sélection de plusieurs dossiers.
+
+#### Arbitrage humain
+
+Aucun.
+
+- Contrat (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : `aide.py check` vert ; B2 et S3 vus à la lecture.
+- Serena : utilisé (5 recherches).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -197,4 +223,5 @@ rejeu après un passage hors ligne.
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 1 h 02 min | 12 (8 min 15 s) | 41 (2 h 10 min) | — | api-mail 10B/33T, client-mobile 1B/6T, client-angular 1B/2T |
-| **Total cycle** | | **1 h 03 min** | **12 (8 min 15 s)** | **41 (2 h 10 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 24 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 07 min** | **12 (8 min 15 s)** | **41 (2 h 10 min)** | **0 (0.0 s)** | |

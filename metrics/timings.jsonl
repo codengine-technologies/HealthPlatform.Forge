@@ -20868,3 +20868,5 @@
 {"ts":"2027-01-02T11:19:22+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-649","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build","duration_ms":47814,"exit_code":0}
 {"ts":"2027-01-02T11:19:40+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-649","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --no-build","duration_ms":65920,"exit_code":0}
 {"ts":"2027-01-02T11:19:51+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-649","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":3760157}
+{"ts":"2027-01-02T11:19:59+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-649","step":"review-code"}
+{"ts":"2027-01-02T11:24:24+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-649","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":264833}
