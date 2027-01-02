@@ -224,6 +224,42 @@ Il dit que deux rattachements simultanés d'une même adresse peuvent se croire 
   3. Synchronisation complète : une ligne illisible la lit désactivée, comme la page l'affiche. À dire dans la PR.
   4. Le nombre de doubles supprimés sort sur la console, sans nom de base. Accepté, même modèle que task-344.
 
+## Mutation log
+
+**Mutation : 77,2 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `a41c5554` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 16 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 547 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Mailboxes/MailboxPrefillService.cs` | 22 | 1 | 2 | 88,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/BaseRepository.cs` | 1 | 0 | 0 | 100,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/ContactRepository.cs` | 8 | 2 | 4 | 57,1 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs` | 40 | 9 | 3 | 76,9 % | 6 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Mailboxes/MailboxSenderIdentityService.cs`, `src/Application/Services/Repository/IUserSettingsRepository.cs`, `src/Infrastructure/Persistance/MailDataContext.cs`, `src/Infrastructure/Repositories/MailDb/MailRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/BaseRepository.cs` (2), `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs` (14).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:158` | Survived | String mutation | `"settings"` → `""` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:228` | Survived | String mutation | `"sender identity"` → `""` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:246` | Survived | Statement mutation | `await CacheService.RemoveAsync(MailboxS…` → `;` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:255` | Survived | Conditional (false) mutation | `stored is null ? null : JsonNode.Parse(…` → `(false?null :JsonNode.Parse(stored) as …` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:305` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!await TryUpdateRowAsync(db, userId, co…` → `await TryUpdateRowAsync(db, userId, con…` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:307` | NoCoverage | Statement mutation | `throw;` → `;` |
+
+Autres survivants (reste des méthodes touchées) : 15.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-650 --sync` — ne pas éditer à la main)*
@@ -234,4 +270,7 @@ Il dit que deux rattachements simultanés d'une même adresse peuvent se croire 
 | /develop | ok | 33 min 16 s | 2 (1 min 46 s) | 1 (13 min 29 s) | — | api-mail 2B/1T |
 | /review-code | ok | 3 min 13 s | — | — | — | — |
 | /sonar | ok | 43 min 29 s | 2 (2 min 15 s) | 21 (1 h 47 min) | 4 (3 min 21 s) | 2 itération(s), api-mail 2B/21T |
-| **Total cycle** | | **1 h 20 min** | **4 (4 min 02 s)** | **22 (2 h 01 min)** | **4 (3 min 21 s)** | |
+| /mutation | ok | 9 min 13 s | — | — | — | mutation ×1 (9 min 08 s) |
+| /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
+| **Total cycle** | | **1 h 29 min** | **4 (4 min 02 s)** | **22 (2 h 01 min)** | **4 (3 min 21 s)** | |
