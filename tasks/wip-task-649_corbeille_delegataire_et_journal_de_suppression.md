@@ -266,6 +266,16 @@ Aucun.
 - Aide : `aide.py check` vert ; S5 et S7 vus à la lecture.
 - Serena : utilisé (3 recherches).
 
+### Passage 3 (revue anticipée, 2027-01-02) — APPROVED
+
+Relecteur : `reviewer`. `approved at` : api-mail `a1d8bae0`, client-angular `8b5edee0`, client-mobile `da0f2e1`.
+
+- S5, S6 et S7 corrigés, aucune récidive ; la reprise 2 n'a rien cassé.
+- Règle 1b : aucun comportement serveur changé par la reprise 2, la table du passage 2 tient.
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : fiche mise à jour, `aide.py check` vert.
+- Serena : non utilisé (un libellé et deux fiches), git grep.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -274,5 +284,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 6 min 23 s | 19 (12 min 48 s) | 55 (3 h 14 min) | — | api-mail 15B/45T, client-mobile 1B/6T, client-angular 3B/4T |
-| /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
-| **Total cycle** | | **9 min 50 s** | **19 (12 min 48 s)** | **55 (3 h 14 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 10 s | — | — | — | — |
+| **Total cycle** | | **8 min 12 s** | **19 (12 min 48 s)** | **55 (3 h 14 min)** | **0 (0.0 s)** | |
