@@ -107,11 +107,11 @@ portée et les contrôles de null.
 - [x] Partie B : les 8 lignes ont chacune un verdict, ainsi que AAR:38 et URS:214
 - [x] Consigne sur le cache ajoutée dans `conventions/csharp.md`
 - [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
-- [ ] La PR porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y compris ceux « déjà vus
+- [x] La PR porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y compris ceux « déjà vus
       par {test} » ou « sans objet »
 - [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/` (dépôt api-mail)
 - [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
-- [ ] Build sans erreur, et suites entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
+- [x] Build sans erreur, et suites entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
 - [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
 - [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
@@ -149,6 +149,10 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 
 **Mutation : sautée** — aucun fichier de production d'api-mail modifié.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/486 (`awaiting-human-merge`)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-655 --sync` — ne pas éditer à la main)*
@@ -163,8 +167,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
 | /e2e | ok | 7 min 43 s | 1 (1 min 32 s) | — | — | api-mail 1B/0T, e2e ×2 (3 min 29 s), socle + 2 apportés par develop |
-| /review | failed | 17 min 18 s | 1 (6.6 s) | 11 (57 min 01 s) | — | api-mail 1B/11T, suite non verte, question posée |
-| **Total cycle** | | **1 h 26 min** | **11 (7 min 54 s)** | **54 (3 h 42 min)** | **2 (1 min 19 s)** | |
+| /review | ok | 39 min 53 s | 2 (1 min 21 s) | 30 (2 h 44 min) | — | api-mail 2B/30T |
+| **Total cycle** | | **1 h 49 min** | **12 (9 min 09 s)** | **73 (5 h 30 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -308,6 +312,18 @@ Aucun sur le diff.
 - DOD : tout est coché sauf « suites entières vertes » et le tableau de la PR, qui part avec elle (tables du `## Develop log`).
 - E2E vert (socle + 2 apportés par `develop`, aucun scénario ajouté par la task). Contrats : aucun impact pour les trois consommateurs. Aide : sans objet.
 - Le rouge d'`infrastructure` vient de dix lots de tests lancés en parallèle : ce projet a un délai réel de 3 s, il se joue sans charge.
+
+### Passage 4 (validation finale) — APPROVED
+
+- Décision humaine du 2027-01-02 : option 1 (`questions/task-655.md`). La PR nomme en tête les trois tests rouges hors du diff.
+- Code : api-mail `3eea5d57`, seconde fusion d'`origin/develop` (`8abcec2d`, task-645, tests seulement), sans conflit. `src/` et `e2e/` inchangés
+  depuis `/e2e` : son vert tient. Pas de code nouveau de la task, relecteur non relancé.
+- Build : 0 erreur, 0 avertissement. Suites, 0 rouge au dernier tir : `domain` 473, `application` 5 448, `infrastructure` 801, `api` 1 604,
+  `integration` 2 082 (19 ignorés).
+- `integration` jouée deux fois : au premier tir, un quatrième test rouge, `SearchBiologyFilterFromCda…FiltersOnly_NotBiology_…`, causé par les
+  lots parallèles de la forge qui partageaient un dossier de sortie. Reproduit en dossier partagé, jamais en dossiers séparés. Dit dans la PR.
+- Le vert n'est pas marqué (`green.py`) : deux tests restent instables.
+- Contrats : aucun impact pour les trois consommateurs. Aide : sans objet. Nuit e2e du 2027-01-02 : verte.
 
 ## Sonar log
 

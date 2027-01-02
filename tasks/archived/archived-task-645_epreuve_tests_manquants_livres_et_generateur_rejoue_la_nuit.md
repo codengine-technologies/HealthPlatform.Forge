@@ -142,7 +142,7 @@ l'application, et ses règles sont rejouées chaque nuit. Rien ne change à l'é
 **Livraison**
 - [x] `python -m unittest Tools/epreuve/test_epreuve.py Tools/mutation/test_mutation.py Tools/e2e/test_nightly.py` vert
 - [x] api-mail : build et suites existantes verts, diff limité à `tests/`, PR ouverte avec le label `awaiting-human-merge`
-- [ ] **L'humain a relu le diff du plan de contrôle avant le push** (règle d'or 7), quand aucun couloir n'a de task en `wip-` ni
+- [x] **L'humain a relu le diff du plan de contrôle avant le push** (règle d'or 7), quand aucun couloir n'a de task en `wip-` ni
       `review-`
 - [ ] Mesure (règle d'or 5) : durée des épreuves de nuit, écarts nouveaux, faux écarts, relus après 14 nuits. Sans écart utile, la
       forge propose de réduire ou de retirer le rejeu (règle d'or 6)
@@ -263,4 +263,11 @@ Sonar, mutation et lint : sans objet, aucun code de production changé. Règle 1
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 3 h 11 min | 1 (19 s) | 31 (1 h 05 min) | — | api-mail 1B/31T |
-| **Total cycle** | | **3 h 11 min** | **1 (19 s)** | **31 (1 h 05 min)** | **0 (0.0 s)** | |
+| /merge | ok | 1 min 23 s | — | — | — | — |
+| **Total cycle** | | **3 h 13 min** | **1 (19 s)** | **31 (1 h 05 min)** | **0 (0.0 s)** | |
+
+## Merged
+
+- **2027-01-02**, demande humaine `/merge 645 --i-tested`. api-mail : PR #485, squash `8abcec2d`. Forge : `a7b23b09`, relu par l'humain avant le push.
+- Nuit e2e : verte au moment du merge.
+- Mesure des épreuves de nuit : à relire après 14 nuits.
