@@ -4997,9 +4997,10 @@ passe. Un accès retiré à l'assistant restait ainsi ouvert 30 s sans qu'aucune
   la **même** instance. Ne pas recopier ce montage.
 - `UseRealCache` couvre les dépôts que l'hôte compose et celui des réglages. Un service pris à la fixture (messages, patients,
   dossiers) garde le substitut : brancher sa clé (`KeepFolderListInCache`, `UseTheRealPatientCache`).
-- Affirmer la prémisse : la lecture vient bien du cache (`AssertServedByTheCacheAsync`, qui lit `TotalHits`). Sinon, « cache compris »
-  est un vert qui ment.
-- Deux mutants à voir rouges : l'effacement retiré après l'écriture, et la clé vidée de son propriétaire.
+- Affirmer la prémisse **sur la clé éprouvée** : `AssertServedByTheCacheAsync(cache, préfixe, lecture)`, avec un `HitRecordingCache`.
+  `TotalHits` ne prouve rien : chaque requête résout d'abord la personne par le même cache, et il monte même quand la donnée éprouvée vient de
+  la base (task-655, trouvé en revue). Voir la prémisse rouge, en retirant l'écriture au cache (`SetAsync`) du dépôt.
+- Deux mutants de plus à voir rouges : l'effacement retiré après l'écriture, et la clé vidée de son propriétaire.
 
 **Preuve** : `FolderOperationsEndToEndTests.SettingsIsolation.cs`, rouge sur ces deux mutants pour le niveau de l'assistant et pour
 l'identité d'expéditeur.
