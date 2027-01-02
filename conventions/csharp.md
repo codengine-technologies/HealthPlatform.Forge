@@ -4494,7 +4494,7 @@ fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 
 
 ## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
 
-**Occurrences : 2** (task-597, BugHunter BH-7f5ac197bd80231b ; task-621, BugHunter BH-482dbfd0981eca3b)
+**Occurrences : 3** (task-597, BugHunter BH-7f5ac197bd80231b ; task-621, BugHunter BH-482dbfd0981eca3b ; task-649, la suppression)
 
 `ImapFolderService.BulkMoveEmailsAsync` traçait en succès **chaque UID demandé**, et `PrepareMoveGestureAsync` rangeait
 chaque message relevé avant le MOVE, sans lire la correspondance `COPYUID` que Dovecot rendait. Un message rangé
@@ -4506,6 +4506,9 @@ rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
 **Récidive task-621** : la mise à la Corbeille depuis la recherche passe par le même bilan (`BulkMailActionService`), et
 task-597 l'avait laissée. `ImapService.DeleteEmailsAsync` cherchait pourtant les UID sur le serveur et mettait les absents
 de côté, mais rendait `Result<int>` = nombre demandé : le verdict existait et se perdait dans le type de retour.
+
+**Récidive task-649** : les routes de suppression connaissaient l'absent (`AlreadyGoneUids`) et le traçaient quand même « supprimé,
+succès ». La suppression définitive d'un seul message ne cherchait rien : `STORE` sur un UID absent réussit sans rien dire.
 
 **Consigne** :
 - Une commande IMAP qui agit sur un ensemble d'UID (MOVE, COPY, STORE, EXPUNGE) rend **son** verdict : avec UIDPLUS,
@@ -4523,7 +4526,8 @@ de côté, mais rendait `Result<int>` = nombre demandé : le verdict existait et
   (`DeleteOutcome.AlreadyGoneUids`, `MoveOutcome.NotMovedUids`).
 - Corriger un geste d'un bilan groupé oblige à lire **tous** les gestes du même `switch` : chacun doit pouvoir nommer ses
   absents, ou dire pourquoi il n'en a pas.
-- Une route idempotente (`DELETE …/emails/bulk`) garde l'absent en succès ; seul le bilan montré à la personne le nomme.
+- Une route idempotente (`DELETE …/emails/bulk`) garde l'absent en succès ; le bilan montré à la personne le nomme, et **sa trace
+  d'audit est un échec** : la personne n'a pas supprimé ce message.
 
 **Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
 move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
@@ -4922,3 +4926,22 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 - L'identifiant s'écrit avec ou sans chevrons, et la liste peut contenir des retours à la ligne : tester aussi qu'un vrai fil reste entier.
 
 **Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.
+
+---
+
+## droit-destructeur-a-chaque-porte — un droit refusé sur un bouton l'est sur toutes les routes qui détruisent
+
+**Occurrences : 1** (task-649)
+
+« Vider la Corbeille » était refusé au délégataire (`FolderActionPolicy`), mais la même destruction restait ouverte par la
+suppression d'un message, la suppression groupée et le rejeu d'un geste mis en file : trois portes, aucune ne lisait le rôle.
+
+**Consigne** :
+- Un droit qui protège une destruction se pose **là où l'effet se produit** (`ImapService`, avant d'ouvrir le dossier), pas dans une
+  route. Une seule règle (`FolderActionPolicy.MayDestroy`), jamais recopiée.
+- Avant d'écrire, lister toutes les portes qui mènent au même effet : route unitaire, route groupée, action de dossier, recherche,
+  rejeu hors ligne, nettoyage de doublons. La liste va au `## Develop log`, avec le test de chacune.
+- Un refus de droit ne se rejoue pas : une file qui attrape `Exception` et remet l'action en attente la rejouerait sans fin.
+- Un rôle inconnu (`null`, `ToRequalify`) ne détruit rien. Un test d'intégration qui détruit déclare donc un persona titulaire.
+
+**Preuve** : `FolderOperationsEndToEndTests.TrashDestruction`, 9 tests rouges sur 14 avant le correctif.
