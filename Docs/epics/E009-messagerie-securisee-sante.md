@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-29 (un résultat signalé par le laboratoire prévient le praticien — task-635)
+> **Dernière mise à jour** : 2027-01-02 (des réglages illisibles ne bloquent plus la messagerie — task-650)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -60,7 +60,7 @@
 - [Annexes](#annexes)
   - [A. Sources documentaires](#a-sources-documentaires)
   - [B. Table de correspondance REM Ségur ↔ Ref#2](#b-table-de-correspondance-rem-ségur--ref2)
-- [État de couverture (2026-12-29)](#état-de-couverture-2026-12-29)
+- [État de couverture (2027-01-02)](#état-de-couverture-2027-01-02)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -1003,7 +1003,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 ---
 
-## État de couverture (2026-12-29)
+## État de couverture (2027-01-02)
 
 > Photographie de l'état actuel de l'EPIC, feature par feature. Le détail ingénierie de chaque task contributive (numéros de PR, NuGet, tests, audit grep) est dans [`E009-Changelogs.md`](./E009-Changelogs.md), annexe C.
 
@@ -1014,7 +1014,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F003 | 🟢 Implémenté | 100% — tags urgence, tagging IA, détection biologie anormale, acquittement médico-légal | task-005, task-028 |
 | E009-F004 | 🟢 Implémenté | 100% — Vue temporelle patient, Timeline biologie horizontale, Synthèse clinique livrées sur les deux frontends ; widget Patient sur le dashboard ; dossier et biologie définis par la fiche (document rattaché visible, identités d'un même matricule séparées) — task-331 | task-035, task-331 |
 | E009-F005 | 🟢 Implémenté | 100% — canaux temps réel + préférences | — |
-| E009-F006 | 🟢 Implémenté | 100% — composition + envoi + accusés + annule et remplace ; « Corriger l'orthographe » avec aperçu et validation, sur les trois fronts (flag `ai_text_correction`, désactivé en production) — task-349 ; un seul chemin d'envoi : brouillon complet, transfert par référence, trace dans « Envoyés » — task-329 | task-002, task-006, task-008, task-009, task-349, task-329 |
+| E009-F006 | 🟢 Implémenté | 100% — composition + envoi + accusés + annule et remplace ; « Corriger l'orthographe » avec aperçu et validation, sur les trois fronts (flag `ai_text_correction`, désactivé en production) — task-349 ; un seul chemin d'envoi : brouillon complet, transfert par référence, trace dans « Envoyés » — task-329 | task-002, task-006, task-008, task-009, task-349, task-329, task-651 |
 | E009-F007 | 🔴 Non impl. | 10% — paquet IHE_XDM possible, intégration envoi à confirmer, opposition implémentée, bounces/fin d'échange à ajouter | task-003 |
 | E009-F008 | 🟢 Implémenté | 100% — service d'annuaire avec 5 stratégies de recherche | — |
 | E009-F009 | 🟢 Implémenté | 100% — CRUD complet, favoris, groupes, fusion | — |
@@ -1022,8 +1022,16 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F011 | 🟡 Partiel | 30% — MDN / DSN OK, suivi complet à faire | — |
 | E009-F012 | 🔴 Non impl. | 0% — Workflow d'attribution d'un message à un autre praticien | — |
 | E009-F013 | 🟢 Implémenté | 100% — chat multi-emails avec contexte, résumés, tags, recherche sémantique, plugin 5 actions ; recherche exhaustive et fiable : pannes signalées, chaque filtre appliqué — task-338 | task-192, task-338 |
-| E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
+| E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | task-648 |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
+
+**Paramètres (5.3)** — Un réglage enregistré est gardé. Si vos réglages deviennent illisibles, l'application reprend ses valeurs par défaut et vous laisse régler de nouveau (task-650).
+
+**Signature (E009-F014)** — Le message reçu porte une seule signature, celle de la personne qui l'envoie, ou aucune si elle l'a choisi (task-648).
+
+**Pièces jointes reçues (E009-F001)** — Un fichier placé par l'expéditeur dans le texte du message apparaît dans les pièces jointes, comme les autres (task-647).
+
+**Conversations (E009-F001)** — Chaque échange garde sa ligne, ses messages et ses destinataires, même quand deux correspondants numérotent leurs messages de façon proche (task-646).
 
 **Alerte de biologie anormale (E009-F005)** — Quand le laboratoire signale une valeur, le praticien connecté reçoit un avis distinct des autres, sans nom de patient ni valeur. Il est actif tant que le praticien ne l'a pas coupé (task-635).
 
@@ -1066,6 +1074,29 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.136 — Des réglages abîmés ne bloquent plus votre messagerie** (task-650) : la page des paramètres pouvait rester en erreur, sans moyen de la réparer, et l'avis de résultat anormal n'arrivait plus.
+  - **Vous gardez la main.** L'application reprend ses valeurs par défaut, et votre prochain réglage est enregistré.
+  - **L'avis de résultat anormal part**, comme pour une personne qui n'a rien réglé.
+  - **Votre réglage ne revient plus en arrière.** Deux premiers réglages faits en même temps, sur deux appareils, ne se contredisent plus : le dernier l'emporte.
+  - **L'accusé de lecture part** même si l'identité enregistrée pour la boîte est illisible. Elle est alors à saisir de nouveau.
+  - **À la mise à jour**, s'il existait plusieurs versions de vos réglages, seule la plus récemment modifiée est gardée.
+  - **Limite actuelle** : aucun message ne signale que les valeurs par défaut ont été reprises. Si vous aviez activé la synchronisation complète, réactivez-la.
+- **v1.134 — La signature envoyée est celle que vous voyez** (task-648) : un courrier préparé par une secrétaire pouvait partir avec sa signature, et un message sans signature à l'écran partait quand même signé.
+  - **Une seule signature.** Elle se place au-dessus du message cité, sur le web et sur le mobile.
+  - **« Aucune signature » est respecté.** Le choix vaut pour tous les envois. Il est gardé dans le brouillon, même si une autre personne l'envoie.
+  - **Un brouillon repris prend votre signature.** Elle s'affiche dès l'ouverture, avant l'envoi. Sans signature enregistrée, le message part sans.
+  - **Le texte saisi dans la zone de signature n'est pas perdu** quand la signature change.
+  - **Limite actuelle** : les brouillons enregistrés avant cette version gardent leur signature d'origine. Vérifiez-la avant l'envoi.
+- **v1.133 — Aucun fichier reçu ne passe inaperçu** (task-647) : certains logiciels placent un compte rendu ou une photo dans le texte du message. Rien ne le signalait au praticien.
+  - **Le fichier est dans la liste.** Il apparaît dans les pièces jointes, s'ouvre et part avec un transfert, sur le web et sur le mobile.
+  - **Une image déjà visible dans le texte n'est pas répétée.** Une image que le texte n'affiche pas, comme certains logos de signature, apparaît dans la liste.
+  - **Limite actuelle** : un fichier sans nom ou un message joint est signalé, mais ne s'ouvre pas encore. Un message qui en contient un ne peut pas être transféré tel quel.
+  - **Ce qui ne change pas** : les messages déjà reçus gardent leur liste d'origine.
+- **v1.132 — Deux échanges sans lien ne se mélangent plus** (task-646) : dans de rares cas, deux correspondances sur deux patients différents pouvaient être réunies en une seule.
+  - **La réponse part aux bons correspondants.** Répondre à un échange n'écrit plus au correspondant d'un autre patient.
+  - **Chaque échange a sa ligne.** La liste montre les deux échanges, avec leur nombre de messages juste, connecté ou hors ligne.
+  - **Un message non ouvert reste non lu.** Ouvrir un échange ne marque plus comme lu le message d'un autre correspondant.
+  - **Ce qui ne change pas** : un échange réel reste entier. Les réponses déjà envoyées ne sont pas modifiées.
 - **v1.131 — Un résultat anormal prévient vraiment le praticien** (task-635) : le réglage existait, mais aucun avis ne partait.
   - **Un avis qui se reconnaît.** « Résultat biologique anormal », ou « critique », s'affiche avec un signe distinctif et le nom de l'expéditeur, sur le web et sur le mobile. Il ne montre ni le patient, ni l'objet, ni la valeur.
   - **Un seul avis par message.** Le praticien qui a coupé ces alertes reçoit l'avis ordinaire, s'il l'a activé. « Uniquement les messages urgents » ne retient jamais un résultat anormal.
@@ -1887,6 +1918,10 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Sécurité — défense en profondeur
 
+- **v1.135 — Correction coupée, aucun texte dicté ne part à l'IA** (task-651) : quand l'établissement coupait la correction de texte, un message dicté partait quand même chez le fournisseur d'IA pour être corrigé.
+  - **La coupure vaut partout.** La correction du message rédigé et celle du texte dicté s'arrêtent ensemble.
+  - **La dictée n'est pas perdue.** Le texte s'insère tel que le praticien l'a dicté, sans correction. À lui de le relire.
+  - **L'administrateur sait ce qu'il coupe.** La description de l'interrupteur « traitement par l'IA » nomme ce qui continue : la conversation avec l'IA, l'aide à la rédaction et la recherche sémantique.
   Le journal d’audit conserve la trace de votre action.
 
 - **v1.99 — Le contenu affiché est toujours celui du mail sélectionné** (task-371) : quand le

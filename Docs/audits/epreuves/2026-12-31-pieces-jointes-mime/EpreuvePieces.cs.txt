@@ -1,0 +1,643 @@
+using System.Collections.Concurrent;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using HealthPlatform.Dtos.Mss;
+using MailKit;
+using MailKit.Net.Imap;
+using MailKit.Security;
+using MimeKit;
+using MimeKit.Utils;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Psc;
+using mss.mail.application.Services.Repository;
+using mss.mail.integration.tests.Fixtures;
+using mss.mail.integration.tests.Harness;
+using mss.mail.integration.tests.LoadTest;
+using mss.mail.integration.tests.UseCases;
+using mss.mail.testing.shared;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using UglyToad.PdfPig;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Épreuve « pieces-jointes-mime » du 2026-12-31, règles R1 à R7 : un message au contenu connu, déposé sur le vrai Dovecot,
+/// lu par les vraies routes HTTP et le vrai PostgreSQL. L'attendu vient du message fabriqué, jamais du code éprouvé.
+/// </summary>
+[Collection("UseCases")]
+public sealed class EpreuvePieces(UseCaseFixture fixture)
+{
+    private const string Inbox = "INBOX";
+    private const string Racine = $"/api/v1/mail/folders/{Inbox}/emails";
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+    private static readonly string[] Simples =
+        ["compte-rendu.pdf", "ordonnance.pdf", "radio thorax.jpg", "bilan.pdf", "courrier.docx", "resultats.csv", "ECG.png", "synthese.xlsx"];
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    /// <summary>Un fichier envoyé : son nom, ses octets, et la forme sous laquelle il a été placé dans le message.</summary>
+    private sealed record Piece(string? Nom, byte[] Octets, string Forme, MimeEntity Partie, string Type)
+    {
+        public bool Servie { get; set; }
+        public bool EstMessage => Partie is MessagePart;
+        public string? Cid { get; init; }
+        public string? Encodage { get; init; }
+    }
+
+    private sealed record Lue(HttpStatusCode Statut, byte[] Octets, string? Type, string? Csp, string? Sniff, string? Disposition, string Detail);
+
+    [Fact]
+    public async Task PiecesJointes()
+    {
+        await using var boite = await ArchiveMailboxServer.StartAsync(fixture, 8800 + Epreuve.Graine,
+            [typeof(ISentArchiveDispatcher), typeof(IDraftService), typeof(IOutgoingMailService),
+             typeof(IMailHandlingService), typeof(IConversationService), typeof(IMailSignatureRepository)],
+            s =>
+            {
+                s.AddSingleton(Substitute.For<ISendConfirmationGate>());
+                s.AddSingleton<IHtmlBodySanitizer, HtmlBodySanitizer>();
+                s.AddSingleton<MountSecurityHeaders>();
+            });
+        await boite.ListFoldersAsync();
+        var user = LoadTestPlanGenerator.GenerateUsers(8800 + Epreuve.Graine)[^1];
+        using var depot = BenchImap.NewTrustingClient();
+        await depot.ConnectAsync(fixture.Dovecot.Host, fixture.Dovecot.ImapsPort, SecureSocketOptions.SslOnConnect, Ct);
+        await depot.AuthenticateAsync(user.Email, user.Password, Ct);
+        await depot.Inbox.OpenAsync(FolderAccess.ReadWrite, Ct);
+        await new Epreuve("pieces").JouerAsync(cas => UnCasAsync(cas, boite, depot));
+    }
+
+    // ───────────── le cas ─────────────
+
+    private async Task UnCasAsync(Cas cas, ArchiveMailboxServer boite, ImapClient depot)
+    {
+        LoggedErrorSentinel.BeginScope();
+        var (message, pieces, piege) = Fabriquer(cas, boite.Email);
+        var uid = (await depot.Inbox.AppendAsync(message, MessageFlags.None, Ct))!.Value.Id;
+        var http = boite.Client;
+
+        // La liste arrive d'abord, puis le médecin ouvre le message ; ou l'analyse de fond passe avant lui.
+        // Comme les clients : le dossier d'abord, qui rend les UID et fait voir les nouveaux messages à la session.
+        var dossier = await LireAsync(http, $"/api/v1/mail/folders/{Inbox}");
+        if (dossier.Statut != HttpStatusCode.OK) { throw new InvalidOperationException($"dossier : {(int)dossier.Statut} {dossier.Detail}" + Journal()); }
+        var avant = await ListeAsync(http, uid);
+        if (cas.Hasard.Next(2) == 0)
+        {
+            cas.Raconter("l'analyse de fond passe avant l'ouverture");
+            using var analyse = await boite.EnrichAsync(uid);
+            if (!analyse.IsSuccessStatusCode) { throw new InvalidOperationException($"analyse : {(int)analyse.StatusCode} {await analyse.Content.ReadAsStringAsync(Ct)}" + Journal()); }
+        }
+
+        var ouverture = await LireAsync(http, $"{Racine}/content/{uid}");
+        if (!cas.Verifier("R2", ouverture.Statut == HttpStatusCode.OK, $"le message ne s'ouvre pas : {(int)ouverture.Statut}, {string.Join(" + ", pieces.Select(p => p.Forme).Distinct().Order(StringComparer.Ordinal))}",
+                () => ouverture.Detail + Journal()))
+        {
+            return;
+        }
+
+        var contenu = JsonSerializer.Deserialize<MailContentDto>(ouverture.Octets, Web);
+        var liste = await ListeAsync(http, uid);
+
+        var formes = string.Join(" + ", pieces.Select(p => p.Forme).Where(f => f != "ordinaire").Distinct().Order(StringComparer.Ordinal).DefaultIfEmpty("ordinaire"));
+        MemeListe(cas, "entre la réception et l'ouverture", formes, avant, liste);
+        VerifierListe(cas, pieces, liste);
+        VerifierCorps(cas, piege, contenu!.BodyHtml);
+
+        // Le geste courant : une seule pièce ouverte, au hasard, puis le message relu et toutes ses pièces téléchargées.
+        if (liste.Count > 1 && cas.Hasard.Next(2) == 0)
+        {
+            var i = cas.Hasard.Next(liste.Count);
+            await LireAsync(http, $"{Racine}/{uid}/download/attachment/{Uri.EscapeDataString(liste[i].FileName)}?occurrence={Rang(liste, i)}");
+            var relue = await ListeAsync(http, uid);
+            cas.Raconter($"une seule pièce ouverte (la n° {i + 1}), puis message relu");
+            MemeListe(cas, "après une première ouverture", formes, liste, relue);
+            liste = relue;
+        }
+
+        var servies = await VerifierTelechargementsAsync(cas, http, uid, pieces, liste, "premier téléchargement");
+        await VerifierTelechargementsAsync(cas, http, uid, pieces, liste, "second téléchargement");
+        VerifierTailles(cas, liste, servies);
+        await VerifierZipAsync(cas, http, uid, pieces, liste);
+        MemeListe(cas, "après les téléchargements", formes, liste, await ListeAsync(http, uid));
+
+        switch (cas.Hasard.Next(3))
+        {
+            case 0: await VerifierExportsAsync(cas, http, uid, pieces, liste); break;
+            case 1: await VerifierTransfertAsync(cas, boite, uid, pieces, liste); break;
+            default: await VerifierConversationAsync(cas, http, message, formes, pieces, liste); break;
+        }
+
+        await depot.Inbox.AddFlagsAsync(new UniqueId(uid), MessageFlags.Deleted, true, Ct);
+    }
+
+    private static async Task<List<AttachmentDto>> ListeAsync(HttpClient http, uint uid)
+    {
+        var mails = await http.GetFromJsonAsync<List<MailDto>>($"{Racine}/{uid}", Web, Ct);
+        return mails is [var seul] ? seul.Attachments : throw new InvalidOperationException($"liste de {mails!.Count} message(s) pour l'UID {uid}" + Journal());
+    }
+
+    private static string Journal() => "\n" + string.Join('\n', LoggedErrorSentinel.EndScope().TakeLast(3).Select(x => x.ToString()![..Math.Min(900, x.ToString()!.Length)]));
+
+    // ───────────── R1 ─────────────
+
+    private static void VerifierListe(Cas cas, List<Piece> pieces, List<AttachmentDto> liste)
+    {
+        var restantes = liste.Select(a => a.FileName).ToList();
+        foreach (var p in pieces.Where(p => p.Nom is not null))
+        {
+            cas.Verifier("R1", restantes.Remove(p.Nom!), p.Forme, () => $"« {p.Nom} » absent de la liste [{Noms(liste)}]");
+        }
+
+        foreach (var p in pieces.Where(p => p.Nom is null))
+        {
+            var remplacant = restantes.FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+            var listeeVide = restantes.Any(string.IsNullOrWhiteSpace);
+            if (remplacant is not null) { restantes.Remove(remplacant); }
+            cas.Verifier("R1", remplacant is not null, p.Forme + (listeeVide ? " : listée avec un nom vide" : " : pas listée du tout"),
+                () => $"pièce sans nom, liste [{Noms(liste)}]");
+        }
+    }
+
+    private static string Noms(IEnumerable<AttachmentDto> liste) => string.Join(" | ", liste.Select(a => $"{a.FileName} ({a.Size} o)"));
+
+    // ───────────── R2 ─────────────
+
+    private static async Task<Lue> LireAsync(HttpClient http, string url)
+    {
+        using var r = await http.GetAsync(url, Ct);
+        var octets = await r.Content.ReadAsByteArrayAsync(Ct);
+        return new Lue(r.StatusCode, octets, r.Content.Headers.ContentType?.MediaType,
+            r.Headers.TryGetValues("Content-Security-Policy", out var csp) ? string.Join(",", csp) : null,
+            r.Headers.TryGetValues("X-Content-Type-Options", out var sniff) ? string.Join(",", sniff) : null,
+            r.Content.Headers.ContentDisposition?.DispositionType,
+            r.IsSuccessStatusCode ? "" : Encoding.UTF8.GetString(octets));
+    }
+
+    // Comme les deux clients : le nom encodé et le rang parmi les pièces listées du même nom.
+    private static int Rang(List<AttachmentDto> liste, int i) => liste.Take(i).Count(a => a.FileName == liste[i].FileName);
+
+    private static async Task<Lue[]> VerifierTelechargementsAsync(
+        Cas cas, HttpClient http, uint uid, List<Piece> pieces, List<AttachmentDto> liste, string quand)
+    {
+        foreach (var p in pieces) { p.Servie = false; }
+        var lues = new Lue[liste.Count];
+        for (var i = 0; i < liste.Count; i++)
+        {
+            var nom = liste[i].FileName;
+            var lue = lues[i] = await LireAsync(http, $"{Racine}/{uid}/download/attachment/{Uri.EscapeDataString(nom)}?occurrence={Rang(liste, i)}");
+            var candidates = pieces.Where(p => (p.Nom ?? "") == nom).ToList();
+            if (candidates.Count == 0) { continue; }
+            var forme = candidates[0].Forme;
+            if (!cas.Verifier("R2", lue.Statut == HttpStatusCode.OK, $"{quand}, {forme} : {(int)lue.Statut}",
+                    () => $"« {nom} » rang {Rang(liste, i)} → {(int)lue.Statut} {lue.Detail}"))
+            {
+                continue;
+            }
+
+            var exacte = candidates.Find(p => !p.Servie && Pareil(p, lue.Octets));
+            if (exacte is not null) { exacte.Servie = true; }
+            var deja = candidates.Exists(p => p.Servie && Pareil(p, lue.Octets));
+            cas.Verifier("R2", exacte is not null, $"{quand}, {forme} : {(deja ? "contenu d'une homonyme déjà servie" : "contenu différent")}",
+                () => $"« {nom} » rang {Rang(liste, i)} → {lue.Octets.Length} o, attendu {string.Join(" ou ", candidates.Select(c => c.Octets.Length))} o");
+            var servi = lue.Type ?? "";
+            cas.Verifier("R6", lue.Csp?.Contains("sandbox", StringComparison.Ordinal) == true && lue.Sniff == "nosniff" && lue.Disposition == "attachment"
+                    && !Actif(servi), "pièce servie sous un type ou des en-têtes qui la laissent s'exécuter",
+                () => $"« {nom} » servie {servi}, csp {lue.Csp}, nosniff {lue.Sniff}, {lue.Disposition}");
+        }
+
+        return lues;
+    }
+
+    private static bool Actif(string type) =>
+        type.Contains("html", StringComparison.Ordinal) || type.Contains("svg", StringComparison.Ordinal)
+        || type.Contains("xml", StringComparison.Ordinal) || type.Contains("script", StringComparison.Ordinal);
+
+    // Un message joint se compare sur ce qu'il porte : son sujet et ses fichiers ; l'encodage des lignes peut changer.
+    private static bool Pareil(Piece p, byte[] octets)
+    {
+        if (!p.EstMessage) { return p.Octets.AsSpan().SequenceEqual(octets); }
+        try
+        {
+            var lu = MimeMessage.Load(new MemoryStream(octets));
+            var attendu = ((MessagePart)p.Partie).Message!;
+            return lu.Subject == attendu.Subject
+                && lu.BodyParts.OfType<MimePart>().Select(Empreinte).SequenceEqual(attendu.BodyParts.OfType<MimePart>().Select(Empreinte));
+        }
+        catch (FormatException) { return false; }
+    }
+
+    // Le transport d'un texte peut changer ses fins de ligne (CRLF ou LF) : le texte, lui, doit rester le même.
+    private static string Lignes(byte[] o) => Encoding.UTF8.GetString(o).Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n');
+
+    private static string Empreinte(MimePart part) =>
+        part.ContentType.MediaType == "text" ? Lignes(Decoder(part)) : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Decoder(part)));
+
+    private static byte[] Decoder(MimePart part)
+    {
+        using var m = new MemoryStream();
+        part.Content?.DecodeTo(m, Ct);
+        return m.ToArray();
+    }
+
+    // ───────────── R7 ─────────────
+
+    private static void MemeListe(Cas cas, string quand, string formes, List<AttachmentDto> a, List<AttachmentDto> b) =>
+        cas.Verifier("R7", Cle(a) == Cle(b), $"liste changée {quand}, {formes}", () => $"[{Noms(a)}] puis [{Noms(b)}]");
+
+    private static string Cle(IEnumerable<AttachmentDto> l) => string.Join('\n', l.Select(x => x.FileName).Order(StringComparer.Ordinal));
+
+    private static void VerifierTailles(Cas cas, List<AttachmentDto> liste, Lue[] lues)
+    {
+        for (var i = 0; i < liste.Count; i++)
+        {
+            if (lues[i].Statut != HttpStatusCode.OK) { continue; }
+            var (affichee, reelle) = (liste[i].Size, (long)lues[i].Octets.Length);
+            var tolerance = Math.Max(1024, reelle * 5 / 100);
+            var nature = liste[i].ContentType?.StartsWith("text/", StringComparison.Ordinal) == true ? "texte" : "binaire";
+            cas.Verifier("R7", Math.Abs(affichee - reelle) <= tolerance, nature == "binaire" ? "la pièce servie n'est pas celle affichée (taille)" : $"taille {(affichee > reelle ? "surestimée" : "sous-estimée")}, fichier texte",
+                () => $"« {liste[i].FileName} » affichée {affichee} o, réelle {reelle} o");
+        }
+    }
+
+    // ───────────── R3 ─────────────
+
+    private static async Task VerifierZipAsync(Cas cas, HttpClient http, uint uid, List<Piece> pieces, List<AttachmentDto> liste)
+    {
+        if (liste.Count == 0) { return; }
+        var lue = await LireAsync(http, $"{Racine}/{uid}/attachments/download/zip");
+        if (lue.Statut != HttpStatusCode.OK)
+        {
+            // Un ZIP refusé avec un motif tient la règle (décision Q3).
+            cas.Verifier("R3", lue.Detail.Contains("\"detail\"", StringComparison.Ordinal), "ZIP refusé sans motif", () => lue.Detail);
+            return;
+        }
+
+        using var zip = new ZipArchive(new MemoryStream(lue.Octets));
+        var entrees = new List<(string Nom, byte[] Octets)>();
+        foreach (var e in zip.Entries)
+        {
+            await using var s = await e.OpenAsync(Ct);
+            using var m = new MemoryStream();
+            await s.CopyToAsync(m, Ct);
+            entrees.Add((e.FullName, m.ToArray()));
+        }
+
+        // Aucun avertissement n'existe dans le contrat : s'il en apparaît un (fichier ou en-tête), le lire ici.
+        var restantes = entrees.ToList();
+        foreach (var a in liste.GroupBy(x => x.FileName))
+        {
+            foreach (var p in pieces.Where(p => (p.Nom ?? "") == a.Key).Take(a.Count()))
+            {
+                var i = restantes.FindIndex(e => Pareil(p, e.Octets));
+                if (i >= 0) { restantes.RemoveAt(i); }
+                cas.Verifier("R3", i >= 0, $"absente du ZIP sans avertissement, {p.Forme}",
+                    () => $"« {p.Nom} » ({p.Octets.Length} o) ; ZIP [{string.Join(" | ", entrees.Select(e => $"{e.Nom} ({e.Octets.Length} o)"))}]");
+            }
+        }
+
+        cas.Verifier("R3", !restantes.Exists(e => pieces.Exists(p => Pareil(p, e.Octets))) && entrees.Select(e => e.Nom).Distinct(StringComparer.OrdinalIgnoreCase).Count() == entrees.Count,
+            "une pièce en double, ou deux entrées de même nom", () => string.Join(" | ", entrees.Select(e => e.Nom)));
+    }
+
+    // ───────────── R5 ─────────────
+
+    private static async Task VerifierExportsAsync(Cas cas, HttpClient http, uint uid, List<Piece> pieces, List<AttachmentDto> liste)
+    {
+        const string Export = $"/api/v1/mail-export/folders/{Inbox}/emails";
+        var eml = await LireAsync(http, $"{Export}/{uid}/export/eml");
+        if (cas.Verifier("R5", eml.Statut == HttpStatusCode.OK, $"export EML : {(int)eml.Statut}", () => eml.Detail))
+        {
+            Comparer(cas, "R5", "export EML, pièce absente ou changée", pieces, MimeMessage.Load(new MemoryStream(eml.Octets)));
+        }
+
+        var pdf = await LireAsync(http, $"{Export}/{uid}/export/pdf");
+        if (!cas.Verifier("R5", pdf.Statut == HttpStatusCode.OK, $"export PDF : {(int)pdf.Statut}", () => pdf.Detail)) { return; }
+        using var doc = PdfDocument.Open(pdf.Octets);
+        var texte = Serrer(string.Concat(doc.GetPages().Select(p => p.Text)));
+        foreach (var a in liste)
+        {
+            var forme = pieces.Find(p => (p.Nom ?? "") == a.FileName)?.Forme ?? "autre";
+            cas.Verifier("R5", a.FileName.Length > 0 && texte.Contains(Serrer(a.FileName), StringComparison.Ordinal), $"export PDF, pièce non citée, {forme}",
+                () => $"« {a.FileName} » absent du PDF : {texte[..Math.Min(400, texte.Length)]}");
+        }
+    }
+
+    private static string Serrer(string s) =>
+        new([.. s.Normalize(NormalizationForm.FormKC).Where(c => !char.IsWhiteSpace(c) && !char.IsControl(c) && c != '\u200B' && c != '\u00AD')]);
+
+    private static void Comparer(Cas cas, string regle, string quoi, List<Piece> pieces, MimeMessage lu)
+    {
+        var parties = lu.BodyParts.ToList();
+        foreach (var p in pieces)
+        {
+            var i = parties.FindIndex(e => (NomDe(e) ?? "") == (p.Nom ?? "")
+                && (e is MimePart m ? !p.EstMessage && (Pareil(p, Decoder(m)) || (p.Encodage is "QuotedPrintable" or "SevenBit" or "EightBit" && Lignes(p.Octets) == Lignes(Decoder(m)))) : p.EstMessage && Pareil(p, Octets(((MessagePart)e).Message!))));
+            if (i >= 0) { parties.RemoveAt(i); }
+            cas.Verifier(regle, i >= 0, $"{quoi}, {p.Forme}",
+                () => $"« {p.Nom} » ({p.Octets.Length} o) ; reçu [{string.Join(" | ", lu.BodyParts.Select(e => $"{NomDe(e)} {e.ContentType.MimeType} {(e is MimePart m ? Decoder(m).Length : 0)} o"))}]");
+        }
+    }
+
+    private static string? NomDe(MimeEntity e) => e.ContentDisposition?.FileName ?? e.ContentType.Name;
+
+    private static byte[] Octets(MimeMessage m)
+    {
+        using var s = new MemoryStream();
+        m.WriteTo(s, Ct);
+        return s.ToArray();
+    }
+
+    // ───────────── R4 ─────────────
+
+    private async Task VerifierTransfertAsync(Cas cas, ArchiveMailboxServer boite, uint uid, List<Piece> pieces, List<AttachmentDto> liste)
+    {
+        // Les deux clients n'offrent que les pièces listées : le médecin transfère ce qu'il voit.
+        var destinataire = $"epreuve-{cas.Numero}@{LoadTestPlanGenerator.DefaultDomain}";
+        var mail = new MailDto
+        {
+            FolderPath = "Sent", Subject = $"TR: epreuve {cas.Numero}",
+            From = new MailAddressDto { Address = boite.Email }, To = [new MailAddressDto { Address = destinataire }],
+            Content = new MailContentDto { FolderPath = "Sent", Body = "Voir les pieces.", BodyHtml = "<p>Voir les pieces.</p>" },
+            Attachments = [.. liste.Select((a, i) => new AttachmentDto
+            {
+                FileName = a.FileName, ContentType = a.ContentType, Size = a.Size,
+                SourceFolderPath = Inbox, SourceUid = uid, SourceOccurrence = Rang(liste, i),
+            })],
+        };
+        using var r = await boite.Client.PostAsJsonAsync("/api/v1/mail/sendmail", mail, Ct);
+        var corps = await r.Content.ReadAsStringAsync(Ct);
+        if (!r.IsSuccessStatusCode)
+        {
+            cas.Raconter($"transfert refusé : {(int)r.StatusCode}");
+            var dit = (int)r.StatusCode < 500 && corps.Contains("\"detail\"", StringComparison.Ordinal);
+            cas.Verifier("R4", dit, $"transfert refusé sans dire pourquoi : {(int)r.StatusCode}", () => corps);
+            return;
+        }
+
+        var recus = await fixture.GreenMail.ReadDeliveredAsync(destinataire, 1, TimeSpan.FromSeconds(10), Ct);
+        if (cas.Verifier("R4", recus.Count == 1, "transfert accepté mais pas arrivé", () => $"{recus.Count} message(s) reçu(s)"))
+        {
+            Comparer(cas, "R4", "partie sans la pièce, sous un autre nom ou changée", pieces, recus[0]);
+        }
+    }
+
+    // ───────────── conversation (R7) ─────────────
+
+    private static async Task VerifierConversationAsync(
+        Cas cas, HttpClient http, MimeMessage message, string formes, List<Piece> pieces, List<AttachmentDto> liste)
+    {
+        var fil = await http.GetFromJsonAsync<MailConversationDto>($"/api/v1/Mail/conversation/{Uri.EscapeDataString(message.MessageId!)}", Web, Ct);
+        var bulle = fil!.Messages.Find(m => m.MessageId.Contains(message.MessageId!, StringComparison.Ordinal));
+        if (!cas.Verifier("R7", bulle is not null, "message absent de la conversation", () => message.MessageId!)) { return; }
+        // Le paquet IHE_XDM.ZIP est remplacé par son document : voulu (ConversationRepository). Le reste doit être la même liste.
+        var fichiers = bulle!.Attachments.Where(a => a.Kind != ConversationAttachmentKind.Cda).ToList();
+        var attendus = liste.Select(a => a.FileName).Where(n => n != CdaSampleCorpus.AttachmentFileName).ToList();
+        var enPlus = fichiers.Select(f => f.FileName).ToList();
+        var manquants = attendus.Where(n => !enPlus.Remove(n)).ToList();
+        cas.Verifier("R7", manquants.Count == 0, $"pièce absente de la conversation, {formes}", () => string.Join(" | ", manquants));
+        cas.Verifier("R7", enPlus.Count == 0, enPlus.TrueForAll(n => n == Archive.Value.NomPdf) ? "la conversation montre en plus le PDF extrait d'un document médical" : "la conversation montre un fichier de plus",
+            () => $"[{Noms(liste)}] ; conversation [{string.Join(" | ", fichiers.Select(f => f.FileName))}]");
+
+        // Le geste de l'écran de conversation : le rang se compte sur la liste de la conversation, documents compris.
+        for (var i = 0; i < fichiers.Count; i++)
+        {
+            var f = fichiers[i];
+            var place = bulle.Attachments.IndexOf(f);
+            var rang = bulle.Attachments.Take(place).Count(x => x.FileName == f.FileName);
+            var candidates = pieces.Where(p => (p.Nom ?? "") == f.FileName).ToList();
+            if (candidates.Count == 0) { continue; }
+            var extrait = f.FileName == Archive.Value.NomPdf;
+            var lue = await LireAsync(http, $"{Racine}/{bulle.Uid}/download/attachment/{Uri.EscapeDataString(f.FileName)}?occurrence={rang}");
+            cas.Verifier("R2", lue.Statut == HttpStatusCode.OK && (candidates.Exists(p => Pareil(p, lue.Octets)) || (extrait && PdfExtrait.AsSpan().SequenceEqual(lue.Octets))),
+                $"depuis la conversation, {candidates[0].Forme} : {(int)lue.Statut}", () => $"« {f.FileName} » rang {rang} → {(int)lue.Statut}, {lue.Octets.Length} o");
+            var tolerance = Math.Max(1024, lue.Octets.Length * 5 / 100);
+            if (lue.Statut == HttpStatusCode.OK)
+            {
+                cas.Verifier("R7", Math.Abs(f.Size - lue.Octets.Length) <= tolerance, f.ContentType.StartsWith("text/", StringComparison.Ordinal) ? "taille surestimée, fichier texte" : $"la pièce servie n'est pas celle affichée dans la conversation (taille){(extrait ? ", homonyme du PDF d'un document médical" : "")}",
+                    () => $"« {f.FileName} » affichée {f.Size} o, servie {lue.Octets.Length} o, rang {rang}");
+            }
+        }
+    }
+
+    // ───────────── R6 : le corps ─────────────
+
+    private static void VerifierCorps(Cas cas, string? piege, string html)
+    {
+        if (piege is null) { return; }
+        var defaut = LecteurDeCorps.Danger(html);
+        cas.Verifier("R6", defaut is null, $"corps rendu avec un contenu actif : {defaut}", () => $"{piege} → {html[..Math.Min(300, html.Length)]}");
+    }
+
+    // ───────────── le message ─────────────
+
+    private static (MimeMessage, List<Piece>, string?) Fabriquer(Cas cas, string a)
+    {
+        var h = cas.Hasard;
+        var nombre = cas.Parmi(1, 1, 1, 2, 2, 3, 4, 5);
+        var noms = Simples.OrderBy(_ => h.Next()).Take(nombre).ToList();
+        var pieces = new List<Piece>();
+        // Un ou deux défauts plausibles au plus ; un cas sur six n'en a aucun.
+        var defauts = Enumerable.Range(0, h.Next(6) == 0 ? 0 : h.Next(3) == 0 ? 2 : 1).Select(_ => cas.Parmi(Defauts)).ToList();
+        for (var i = 0; i < nombre; i++)
+        {
+            pieces.Add(Former(cas, noms[i], i < defauts.Count ? defauts[i] : "ordinaire", pieces));
+        }
+
+        if (h.Next(12) == 0)
+        {
+            // Une archive médicale réelle (kit de l'ANS), et une pièce du nom exact du PDF que l'analyse en tire.
+            pieces.Add(Joindre(CdaSampleCorpus.AttachmentFileName, Archive.Value.Octets, "application/zip", "archive médicale IHE_XDM"));
+            if (h.Next(2) == 0) { pieces.Add(Joindre(Archive.Value.NomPdf, Tirer(h, 4000), "application/pdf", "homonyme du PDF d'un document médical")); }
+        }
+
+        var html = new StringBuilder("<p>Bonjour, voici les pièces du dossier.</p>");
+        foreach (var c in pieces.Where(p => p.Cid is not null)) { html.Append($"<p><img src=\"cid:{c.Cid}\" alt=\"image\"></p>"); }
+        var piege = h.Next(4) == 0 ? cas.Parmi(LecteurDeCorps.Pieges) : null;
+        if (piege is not null) { html.Append(piege); }
+
+        MimeEntity corps = new TextPart("html") { Text = html.ToString() };
+        var alternatif = h.Next(3) > 0;
+        if (alternatif) { corps = new MultipartAlternative(new TextPart("plain") { Text = "Bonjour, voici les pièces du dossier." }, corps); }
+        var liees = pieces.Where(p => p.Cid is not null).ToList();
+        if (liees.Count > 0)
+        {
+            var lie = new MultipartRelated { corps };
+            foreach (var p in liees) { lie.Add(p.Partie); }
+            corps = lie;
+        }
+
+        var mixte = new Multipart("mixed") { corps };
+        var structure = "plate";
+        var autres = pieces.Where(p => p.Cid is null).ToList();
+        if (autres.Count > 1 && h.Next(5) == 0)
+        {
+            structure = "parties imbriquées";
+            var interne = new Multipart("mixed");
+            foreach (var p in autres.Skip(1)) { interne.Add(p.Partie); }
+            mixte.Add(autres[0].Partie);
+            mixte.Add(interne);
+        }
+        else
+        {
+            foreach (var p in autres) { mixte.Add(p.Partie); }
+        }
+
+        MimeEntity racine = mixte;
+        if (h.Next(12) == 0)
+        {
+            structure += ", message signé";
+            var octets = Tirer(h, 1500);
+            var sceau = new MimePart("application", "pkcs7-signature")
+            {
+                FileName = "smime.p7s", ContentTransferEncoding = ContentEncoding.Base64, Content = new MimeContent(new MemoryStream(octets)),
+                ContentDisposition = new ContentDisposition("attachment") { FileName = "smime.p7s" },
+            };
+            var signe = new Multipart("signed") { mixte, sceau };
+            signe.ContentType.Parameters.Add("protocol", "application/pkcs7-signature");
+            pieces.Add(new Piece("smime.p7s", octets, "sceau d'un message signé", sceau, "application/pkcs7-signature"));
+            racine = signe;
+        }
+
+        var message = new MimeMessage { Subject = $"epreuve {cas.Numero}", Body = racine, MessageId = $"ep-{cas.Numero}-{Guid.NewGuid():N}@essai.test" };
+        message.From.Add(MailboxAddress.Parse($"expediteur@{LoadTestPlanGenerator.DefaultDomain}"));
+        message.To.Add(MailboxAddress.Parse(a));
+        cas.Raconter($"message : structure {structure}, {(alternatif ? "texte et HTML" : "HTML seul")}");
+        foreach (var p in pieces)
+        {
+            cas.Raconter($"pièce « {p.Nom ?? "(sans nom)"} », {p.Type}, {p.Octets.Length} o, {p.Partie.ContentDisposition?.Disposition ?? "sans mention"}, {p.Encodage ?? "base64"} : {p.Forme}");
+        }
+
+        return (message, pieces, piege);
+    }
+
+    private static readonly byte[] PdfExtrait = "%PDF-1.4\n%epreuve\n%%EOF\n"u8.ToArray();
+
+    private static readonly Lazy<(byte[] Octets, string NomPdf)> Archive = new(() =>
+    {
+        var octets = CdaSampleCorpus.WithAssociatedPdf(CdaSampleCorpus.Cardiology.ReadBytes(), PdfExtrait);
+        var chemin = Path.Combine(Path.GetTempPath(), $"epreuve-{Guid.NewGuid():N}.zip");
+        File.WriteAllBytes(chemin, octets);
+        try { return (octets, new CdaParsingService(NullLogger<CdaParsingService>.Instance, new HtmlBodySanitizer()).ParseIheXdmZip(chemin)[0].PdfFileName!); }
+        finally { File.Delete(chemin); }
+    });
+
+    private static Piece Joindre(string nom, byte[] octets, string type, string forme) =>
+        new(nom, octets, forme, new MimePart(ContentType.Parse(type))
+        {
+            FileName = nom, ContentTransferEncoding = ContentEncoding.Base64, Content = new MimeContent(new MemoryStream(octets)),
+            ContentDisposition = new ContentDisposition("attachment") { FileName = nom },
+        }, type);
+
+    private static readonly string[] Defauts =
+    [
+        "fichier dans le corps (inline)", "fichier dans le corps (inline)", "fichier sans mention de pièce jointe", "image citée dans le texte (cid)",
+        "message joint", "message joint", "pièce sans nom", "nom donné par le type seul", "nom accentué", "nom accentué", "nom long",
+        "homonyme exacte", "homonyme exacte", "homonyme exacte", "homonyme à la casse près", "nom avec un code %XX", "nom avec un signe de ponctuation",
+        "type mal déclaré", "pièce vide", "texte en quoted-printable", "texte en 7 ou 8 bits", "pièce de plus de 5 Mio",
+    ];
+
+    private static byte[] Tirer(Random h, int taille)
+    {
+        var o = new byte[taille];
+        h.NextBytes(o);
+        return o;
+    }
+
+    private static byte[] Texte(Random h, int lignes, bool accents)
+    {
+        string[] mots = accents ? ["hémoglobine", "créatinine", "élevée", "prélèvement", "résultat", "à", "contrôler"] : ["sodium", "potassium", "normal", "bilan", "patient", "12.5", "g/L"];
+        var s = new StringBuilder();
+        for (var i = 0; i < lignes; i++) { s.Append(string.Join(' ', Enumerable.Range(0, 6).Select(_ => mots[h.Next(mots.Length)]))).Append("\r\n"); }
+        return Encoding.UTF8.GetBytes(s.ToString());
+    }
+
+    private static string TypeDe(string nom) => Path.GetExtension(nom) switch
+    {
+        ".pdf" => "application/pdf", ".jpg" => "image/jpeg", ".png" => "image/png", ".csv" => "text/csv", ".txt" => "text/plain",
+        ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        _ => "application/octet-stream",
+    };
+
+    private static Piece Former(Cas cas, string nomSimple, string defaut, List<Piece> deja)
+    {
+        var h = cas.Hasard;
+        string? nom = nomSimple;
+        var octets = Tirer(h, h.Next(200, 60_000));
+        var type = TypeDe(nom);
+        var disposition = "attachment";
+        var encodage = ContentEncoding.Base64;
+        string? cid = null;
+        var methode = ParameterEncodingMethod.Default;
+        var parLeType = false;
+        switch (defaut)
+        {
+            case "fichier dans le corps (inline)": (nom, disposition) = (cas.Parmi("lettre de sortie.pdf", "photo plaie.jpg", "scan 2.pdf", "protocole.docx"), "inline"); type = TypeDe(nom); defaut += Nature(type); break;
+            case "fichier sans mention de pièce jointe": (nom, disposition) = (cas.Parmi("lettre de liaison.pdf", "photo cicatrice.jpg", "scan 3.pdf"), ""); type = TypeDe(nom); defaut += Nature(type); break;
+            case "image citée dans le texte (cid)": nom = cas.Parmi("image001.png", "logo.png", "photo collée.jpg"); type = TypeDe(nom); disposition = "inline"; cid = $"{MimeUtils.GenerateMessageId("essai.test")}"; break;
+            case "message joint":
+                var interne = new MimeMessage { Subject = $"Message d'origine {h.Next(1000)}", MessageId = $"int-{Guid.NewGuid():N}@essai.test" };
+                interne.From.Add(MailboxAddress.Parse("confrere@essai.test"));
+                interne.To.Add(MailboxAddress.Parse("cabinet@essai.test"));
+                var b = new BodyBuilder { TextBody = "Voir le document joint." };
+                if (h.Next(2) == 0) { b.Attachments.Add("annexe.pdf", octets, new ContentType("application", "pdf")); }
+                interne.Body = b.ToMessageBody();
+                var mention = h.Next(3) > 0;
+                var joint = new MessagePart { Message = interne };
+                nom = "Message d'origine.eml";
+                joint.ContentType.Name = nom;
+                if (mention) { joint.ContentDisposition = new ContentDisposition("attachment") { FileName = nom }; }
+                return new Piece(nom, Octets(interne), mention ? defaut : defaut + " sans mention de pièce jointe", joint, "message/rfc822") { Encodage = "7bit" };
+            case "pièce sans nom": nom = null; break;
+            case "nom donné par le type seul": parLeType = true; break;
+            case "nom accentué":
+                nom = cas.Parmi("Échographie pelvienne été.pdf", "Synthèse – hôpital n° 2.pdf", "Œdème « gauche ».pdf", "Résultats d’analyse.pdf");
+                methode = cas.Parmi(ParameterEncodingMethod.Rfc2231, ParameterEncodingMethod.Rfc2047);
+                break;
+            case "nom long": nom = string.Join(' ', Enumerable.Repeat("compte rendu de consultation spécialisée", h.Next(3, 6))) + ".pdf"; methode = cas.Parmi(ParameterEncodingMethod.Rfc2231, ParameterEncodingMethod.Rfc2047); break;
+            case "homonyme exacte" when deja.Find(p => p.Nom is not null && !p.EstMessage) is { } d: nom = d.Nom; type = TypeDe(nom!); break;
+            case "homonyme à la casse près" when deja.Find(p => p.Nom is not null && !p.EstMessage) is { } d: nom = d.Nom!.ToUpperInvariant(); type = TypeDe(d.Nom); break;
+            case "homonyme exacte" or "homonyme à la casse près": defaut = "ordinaire"; break;
+            case "nom avec un code %XX": nom = cas.Parmi("Compte%20rendu%20consultation.pdf", "bilan%2B12.pdf", "r%C3%A9sultat.pdf"); break;
+            case "nom avec un signe de ponctuation": nom = cas.Parmi("Bilan 12/03/2026.pdf", "taux 50 % + suivi.pdf", "dossier #12 & suite.pdf", "note \"urgente\".pdf", "a;b=c?.pdf", "CR\\scan.pdf"); break;
+            case "type mal déclaré": (nom, type) = cas.Parmi(("compte-rendu.pdf", "application/octet-stream"), ("page.pdf", "text/html"), ("schema.svg", "image/svg+xml"), ("note.html", "text/html"), ("scan.pdf", "application/x-pdf")); break;
+            case "pièce vide": octets = []; break;
+            case "texte en quoted-printable": (nom, type, encodage) = ($"resultats {h.Next(100)}.txt", cas.Parmi("text/plain", "text/csv"), ContentEncoding.QuotedPrintable); octets = Texte(h, h.Next(5, 700), true); break;
+            case "texte en 7 ou 8 bits":
+                var huit = h.Next(2) == 0;
+                (nom, type, encodage) = ($"releve {h.Next(100)}.txt", "text/plain", huit ? ContentEncoding.EightBit : ContentEncoding.SevenBit);
+                octets = Texte(h, h.Next(5, 700), huit);
+                break;
+            case "pièce de plus de 5 Mio":
+                if (h.Next(3) != 0) { defaut = "ordinaire"; } else { octets = Tirer(h, 5_300_000); }
+                break;
+        }
+
+        var ct = ContentType.Parse(type);
+        var partie = new MimePart(ct) { ContentTransferEncoding = encodage, Content = new MimeContent(new MemoryStream(octets)) };
+        if (disposition.Length > 0) { partie.ContentDisposition = new ContentDisposition(disposition); }
+        if (nom is not null)
+        {
+            // Comme la plupart des logiciels : le nom dans les deux en-têtes, ou dans un seul.
+            if (parLeType || disposition.Length == 0 || h.Next(2) == 0) { Nommer(partie.ContentType.Parameters, "name", nom, methode); }
+            if (!parLeType && partie.ContentDisposition is { } cd) { Nommer(cd.Parameters, "filename", nom, methode); }
+        }
+
+        if (cid is not null) { partie.ContentId = cid; }
+        return new Piece(nom, octets, defaut, partie, type) { Cid = cid, Encodage = encodage.ToString() };
+    }
+
+    private static string Nature(string type) => type.StartsWith("image/", StringComparison.Ordinal) ? ", photo" : ", document";
+
+    private static void Nommer(ParameterList parametres, string cle, string nom, ParameterEncodingMethod methode)
+    {
+        parametres.Add(new Parameter(cle, nom) { EncodingMethod = methode });
+    }
+}

@@ -214,8 +214,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   l'écran de lecture, comme l'aperçu de pièce jointe d'Outlook : il n'entre ni
   dans la citation, ni dans un aperçu de rédaction. (Un aperçu sous l'éditeur a
   été essayé puis retiré le jour même, car aucune messagerie ne fait ça.) Il
-  s'afficherait mal de toute façon : tiptap n'a pas d'extension Table et
-  retire `<div>`, `<details>` et `<style>`, et le serveur retire `<style>`.
+  s'afficherait mal de toute façon : tiptap ne garde que les tableaux
+  (`QuotedTables`, task-657), retire `<div>`, `<details>` et `<style>`, et le serveur retire `<style>`.
 - **Origine** : correctif direct `client-angular` du 2026-09-30, sur la
   branche `feature/nova-rewriting-mss`, hors chaîne. Constat humain : un
   transfert citait le Markdown base64 du CDA et partait sans l'IHE_XDM.ZIP.
@@ -278,6 +278,29 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   seul (nouveau message avec signature par défaut).
 - **Origine** : task-349 (/review, 2^e^ passe : le correctif B2 a cassé la correction de tout
   nouveau message signé)
+- **Occurrences** : 1
+
+### tiptap-balise-sans-noeud — Une balise que l'éditeur ne connaît pas perd sa structure sans un mot
+- **Règle** : comportement tiptap / ProseMirror (défaut fonctionnel, invisible au lint)
+- **Repos** : client-angular (`mss-html-editor`) ; le `contenteditable` de client-mobile garde les balises
+- **Piège** : sans nœud `table`, tiptap garde le texte et jette les cellules. Un tableau de biologie cité partait chez le confrère en
+  « Potassium4,1mmol/LSodium138 ». Aucune erreur, aucun avertissement.
+- **Consigne** : tout contenu **reçu** qui entre dans l'éditeur (citation, brouillon, modèle, signature) se teste avec le **vrai** éditeur,
+  cellule par cellule, pas par `toContain` du texte. Pour un tableau, passer par `QuotedTables` et `prepareReceivedTable` : la réparation
+  automatique de prosemirror-tables (`fixTables`) peut compléter une ligne courte **à gauche** et décaler les valeurs sous le mauvais
+  en-tête. La grille est donc complétée à droite avant qu'elle n'agisse.
+- **Consigne** : une image distante reçue ne se charge pas dans l'éditeur ; le HTML envoyé garde son adresse.
+- **Origine** : task-657
+- **Occurrences** : 1
+
+### vitest-ne-type-pas — Des tests verts sur du code qui ne compile pas
+- **Règle** : outillage (erreur TypeScript invisible à Vitest et à ESLint)
+- **Repos** : client-angular
+- **Piège** : 60 tests verts, ESLint vert, et weda2 affichait l'écran d'erreur de Vite (TS2322 dans une extension tiptap). Vitest retire
+  les types sans les vérifier, et `weda2.log` reste vide.
+- **Consigne** : après chaque modification, et avant un parcours e2e, jouer depuis `front/`
+  `npx tsc --noEmit --rootDir . -p libs/mss/tsconfig.lib.json` (et `tsconfig.spec.json` filtré sur les fichiers touchés).
+- **Origine** : task-657
 - **Occurrences** : 1
 
 ### tiptap-commentaires-perdus — Tiptap retire commentaires et `<div>` dès la première frappe
@@ -988,9 +1011,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   - chercher un dossier par son chemin avec `findFolderByPath` (`core/utils/folder-tree.util.ts`, dans chaque client),
     jamais `folders().find` sur un chemin quelconque. `find` au premier niveau ne vaut que pour la Boîte de réception ;
   - un spec qui lit une donnée d'un dossier a au moins un cas de **sous-dossier**.
-- **Reste à corriger** (même forme, hors task-492) : weda2 `mail-list.component.ts` (dossier source d'un message
-  déplacé, `folders().find((f) => f.path === sourcePath)`) et mobile `mail-detail.component.ts` (détection de la
-  Corbeille par `folders().find` sur le dossier du message).
+- **Dette soldée par task-649** : les deux derniers sites (dossier source d'un glisser dans weda2, Corbeille du message ouvert
+  sur mobile) passent par `findFolderByPath`.
 - **Geste « Traité » sur mobile** — `ringFolderType` conserve le type du parent exclu quand le serveur classe son
   enfant comme personnel. Tester aussi un sous-dossier ordinaire où le geste reste disponible.
 - **Contrôle mécanique** : `git diff … -- '*.ts' ':!*.spec.ts' | grep -nE "^\+.*folders\(\)\.find\(\(f\) => f\.path ==="`.
@@ -1699,4 +1721,31 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   est écrasé, et le contrôle intérieur reste sans nom. Écrire `[ariaLabel]="…"` ; le test lit l'attribut sur le `<button>`
   intérieur.
 - **Origine** : task-639
+- **Occurrences** : 1
+
+### bloc-pose-par-l-application — Un bloc que l'application pose dans le corps n'appartient pas qu'à elle
+- **Règle** : convention projet
+- **Repos** : client-angular, client-mobile
+- **Consigne** : la personne peut taper **dans** le bloc de signature (le curseur s'y pose). Avant de remplacer ou de retirer un
+  tel bloc, en sortir le texte tapé (`withTypedTextReleased`), **au début, à la fin et entre deux lignes** : une signature de
+  l'Annuaire a cinq lignes, et un clic au centre tombe au milieu. Tester avec un bloc de plusieurs lignes. Trois pièges de même cause :
+  tiptap recopie l'attribut de rôle sur chaque paragraphe du bloc, donc le texte sorti le perd explicitement ;
+  le même repère existe dans le message **cité**, qu'on exclut toujours ; un choix de la personne (« Aucune signature ») se
+  **transmet** au serveur, retirer le bloc ne dit rien. Un test passe par l'éditeur réel, pas seulement par du HTML écrit à la main.
+  Le même repère est donc **imbriqué** : ne traiter que le bloc extérieur, et tester avec le rôle sur chaque paragraphe (N2).
+  Ce qui n'est **pas reconnu** comme signature est du texte de la personne : il sort, il n'est jamais jeté. Tester avec **deux retouches
+  à la fois** (un message tapé en tête, un caractère corrigé dans la signature). Un brouillon rouvert peut porter le bloc sans dire
+  lequel a été choisi : l'effacer reste un choix à transmettre.
+- **Origine** : task-648 (récidive dans sa première revue : B2, B4)
+- **Occurrences** : 2
+
+### regle-css-inseree-relue-dans-son-voisinage — Une règle ajoutée peut casser la précédente, ou en doubler une autre
+- **Règle** : convention projet (stylelint `no-duplicate-selectors` n'est qu'un avertissement ; aucun test ne le voit)
+- **Repos** : les deux
+- **Piège** : une règle insérée au milieu d'une liste de sélecteurs (`.mail-list-loading,` puis `.mail-list-empty {`) a coupé la
+  liste : `.mail-list-loading` prenait le style de la note. Dans la même task, `.mail-detail-notice` existait 400 lignes plus bas, pour
+  un autre bandeau : la note prenait sa bordure et son fond.
+- **Consigne** : avant de nommer une classe, la chercher dans la feuille. Après l'insertion, relire le diff avec trois lignes de
+  contexte, et jouer stylelint sur la feuille touchée en lisant aussi ses avertissements.
+- **Origine** : task-649 (/develop, relecture du diff)
 - **Occurrences** : 1

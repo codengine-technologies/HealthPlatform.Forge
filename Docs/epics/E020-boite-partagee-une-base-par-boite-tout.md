@@ -1,11 +1,11 @@
 # E020 — Boîte partagée : une base par boîte, tout acte imputé
 
-> **Statut** : Six fonctionnalités livrées.
+> **Statut** : Sept fonctionnalités livrées.
 > **Modèle** : task-driven
-> **Version** : 1.13
+> **Version** : 1.14
 > **Auteur** : PO forge
 > **Audience** : PO, direction, équipe produit — la vue ingénierie vit dans [E020-Changelogs.md](E020-Changelogs.md)
-> **Dernière mise à jour** : 2026-12-21
+> **Dernière mise à jour** : 2027-01-02
 
 ---
 
@@ -22,7 +22,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-21)](#état-de-couverture-2026-12-21)
+- [État de couverture (2027-01-02)](#état-de-couverture-2027-01-02)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -82,6 +82,7 @@ titulaire, le journal dit que c'est le délégataire qui l'a supprimé.
 | E020-F004 | Tout acte imputé à son auteur | Lire, dans le journal de la boîte, qui a fait quoi, quand et sur quel objet | task-405 | 🟢 Livrée |
 | E020-F005 | Tenue en charge d'une boîte partagée | Garder une messagerie réactive quand plusieurs personnes travaillent dans la même boîte | task-406 | 🟢 Mesurée |
 | E020-F006 | Écrire pour le compte de la boîte | Le délégataire écrit depuis la boîte du titulaire : le destinataire voit qui a écrit et pour quelle boîte, et sa réponse revient à la boîte ; le médecin qui reçoit un tel message le lit dans l'écran de lecture, dans la conversation et dans l'aperçu de la fiche patient | task-495 | 🟢 Livrée |
+| E020-F007 | Corbeille protégée dans une boîte partagée | Le titulaire et les membres sont seuls à supprimer définitivement un message ; un délégataire peut mettre un message à la corbeille et l'en sortir, et l'écran lui dit pourquoi il ne peut pas aller plus loin | task-649 | 🟢 Livrée |
 
 > Voir aussi la section *État de couverture*.
 
@@ -96,6 +97,7 @@ graph LR
     F003 --> F004[E020-F004<br>Tout acte imputé]
     F003 --> F006[E020-F006<br>Écrire pour le compte de la boîte]
     F003 --> F005[E020-F005<br>Tenue en charge]
+    F004 --> F007[E020-F007<br>Corbeille protégée]
 ```
 
 **Description du workflow** :
@@ -130,6 +132,9 @@ graph LR
 5. **Tenue en charge (E020-F005)** — la mesure confirme que la boîte partagée reste réactive, ou
    dit ce qu'il faut changer.
 6. **Écrire pour le compte de la boîte (E020-F006)** — le destinataire voit qui a écrit et répond à la boîte.
+7. **Corbeille protégée (E020-F007)** — dans la corbeille, un délégataire ne trouve plus la suppression, ni sur une ligne, ni sur
+   une sélection, ni dans un message ouvert. L'écran affiche : « Seuls le titulaire et les membres de la boîte peuvent supprimer
+   définitivement un message. » Il peut toujours remettre le message dans un dossier (task-649).
 
 ---
 
@@ -145,6 +150,7 @@ graph LR
 | RG-E020-06 | Tout acte imputé à son auteur réel | Chaque action est tracée au nom de la personne qui l'a faite : identité, rôle, boîte, instant, action et objet. Jamais au nom de la boîte ni du titulaire. Un acte automatique est tracé comme acte système. | ✅ Implémenté (task-405) |
 | RG-E020-08 | Écrire pour le compte de la boîte | Un message écrit par un délégataire part de la boîte (`From`) et nomme la personne qui l'a écrit (`Sender` : nom PSC, sa BAL personnelle chez le même opérateur, sinon une adresse `no-reply-…`). Le titulaire et le membre n'en posent pas. Un `From` qui n'est pas la boîte ouverte est refusé, rien ne part. Les réponses vont à la boîte, jamais au délégataire. Partout où un message reçu s'affiche (lecture, conversation, aperçu), un `Sender` distinct du `From` se lit « Envoyé par {Sender} pour le compte de {From} ». | ✅ Implémenté (task-495) |
 | RG-E020-07 | Le journal est lisible de toute la boîte | Toute personne rattachée à une boîte voit tous les actes faits sur cette boîte. Conservation : 10 ans pour les accès aux données de santé. | ✅ Implémenté (task-405) |
+| RG-E020-09 | Supprimer définitivement est réservé au titulaire et aux membres | Un délégataire ne détruit aucun message de la corbeille, seul ou en sélection, en ligne ou après un retour de connexion. Il peut mettre un message à la corbeille et l'en sortir. Les brouillons, effacés sans passer par la corbeille, ne sont pas concernés. | ✅ Implémenté (task-649) |
 
 ---
 
@@ -185,7 +191,7 @@ graph LR
 
 ---
 
-## État de couverture (2026-12-21)
+## État de couverture (2027-01-02)
 
 | Feature | Statut | Couverture | Repère |
 |---|---|---|---|
@@ -195,8 +201,9 @@ graph LR
 | E020-F004 — Tout acte imputé à son auteur | 🟢 Livrée | 100 % | task-405 |
 | E020-F005 — Tenue en charge d'une boîte partagée | 🟢 Mesurée | 100 % | task-406 |
 | E020-F006 — Écrire pour le compte de la boîte | 🟢 Livrée | 100 % | task-495 |
+| E020-F007 — Corbeille protégée dans une boîte partagée | 🟢 Livrée | 100 % | task-649 |
 
-**Couverture EPIC consolidée : 100 %** (6 fonctionnalités sur 6, en attente de recette).
+**Couverture EPIC consolidée : 100 %** (7 fonctionnalités sur 7, en attente de recette).
 
 ---
 
@@ -263,6 +270,8 @@ graph LR
   La bulle reçue (mobile et Weda) et l'aperçu d'un message dans la fiche patient de Weda affichent
   « Envoyé par {délégataire} pour le compte de {boîte} », comme l'écran de lecture. Répondre depuis la
   conversation vise toujours la boîte (task-495).
+- v1.14 — Un délégataire ne peut plus effacer définitivement les messages du titulaire. Dans la corbeille, la suppression lui est
+  retirée sur le web et sur le mobile, et l'écran dit qui peut la faire. Le titulaire et les membres la gardent (task-649).
 
 ### Conformité réglementaire
 
@@ -298,6 +307,9 @@ graph LR
   (task-405).
 - v1.6 — La messagerie refuse l’envoi si l’adresse d’expédition diffère de celle
   de la boîte ouverte. Le journal garde la trace de ce refus (task-407).
+- v1.14 — La messagerie elle-même refuse la suppression définitive à un délégataire, même demandée hors ligne puis renvoyée au
+  retour de la connexion. Le refus est tracé à son nom. Quand un message avait déjà disparu, le journal note un échec, et non plus
+  une suppression réussie (task-649).
 
 ---
 

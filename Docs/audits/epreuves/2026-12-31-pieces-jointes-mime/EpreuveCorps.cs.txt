@@ -1,0 +1,57 @@
+using System.Text;
+using System.Text.Json;
+using mss.mail.application.Helpers;
+using mss.mail.application.Services.Implementation;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>R6 en volume : le corps assaini et le type servi, sur des compositions de pièges connus.</summary>
+public sealed class EpreuveCorps
+{
+    private static readonly string[] Types =
+    [
+        "text/html", "TEXT/HTML; charset=utf-8", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/javascript", "application/pdf",
+        " application/pdf ; name=x.html", "text/plain", "multipart/x-mixed-replace", "text/html\t", "application/pdf,text/html", "", "image/png;text/html", "message/rfc822",
+    ];
+    private static readonly string[] Enveloppes = ["<div>{0}</div>", "<p style='color:red'>{0}", "<table><tr><td>{0}</td></tr></table>", "<!-- {0} -->", "<b><i>{0}</b></i>", "<center>{0}</center>", "<font size=2>{0}</font>", "<title>{0}</title>", "<xmp>{0}</xmp>", "<select>{0}</select>", "<noembed>{0}</noembed>", "<pre>\n{0}</pre>", "<textarea>{0}</textarea>", "<plaintext>{0}"];
+
+    [Fact]
+    public void Corps()
+    {
+        var gardes = new List<string>();
+        new Epreuve("corps").Jouer(cas =>
+        {
+            var h = cas.Hasard;
+            var s = new StringBuilder("<p>Bonjour</p>");
+            for (var n = h.Next(1, 4); n > 0; n--)
+            {
+                var piege = cas.Parmi(LecteurDeCorps.Pieges);
+                for (var k = h.Next(3); k > 0; k--) { piege = string.Format(System.Globalization.CultureInfo.InvariantCulture, cas.Parmi(Enveloppes), piege); }
+                switch (h.Next(6))
+                {
+                    case 0: piege = piege[..h.Next(1, piege.Length)]; break;
+                    case 1: piege = string.Concat(piege.Select(c => h.Next(2) == 0 ? char.ToUpperInvariant(c) : c)); break;
+                    case 2: piege = piege.Insert(h.Next(piege.Length), cas.Parmi("\0", "\t", "\n", "&#0;", "/", "\"", "'", "<", ">", "`", "&Tab;")); break;
+                    case 3: piege = piege.Replace("javascript", "&#106;avascript", StringComparison.Ordinal); break;
+                }
+
+                s.Append(piege);
+            }
+
+            var html = s.ToString();
+            cas.Raconter(html);
+            var rendu = new HtmlBodySanitizer().Sanitize(html);
+            var danger = LecteurDeCorps.Danger(rendu);
+            cas.Verifier("R6", danger is null, $"corps rendu avec un contenu actif : {danger}", () => rendu);
+            if (gardes.Count < 1500) { gardes.Add(rendu); }
+
+            var type = cas.Parmi(Types);
+            var servi = ServedAttachment.ContentType(type);
+            cas.Verifier("R6", !servi.Contains("html", StringComparison.OrdinalIgnoreCase) && !servi.Contains("xml", StringComparison.OrdinalIgnoreCase)
+                && !servi.Contains("script", StringComparison.OrdinalIgnoreCase) && !servi.Contains("multipart", StringComparison.OrdinalIgnoreCase), "type servi actif", () => $"{type} → {servi}");
+        });
+        // Relus ensuite par un vrai navigateur : l'oracle de lecture partage l'analyseur de l'assainisseur.
+        File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("EPREUVE_SORTIE") ?? Path.GetTempPath(), $"corps-rendus-{Epreuve.Graine}.txt"), JsonSerializer.Serialize(gardes));
+    }
+}

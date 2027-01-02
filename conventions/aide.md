@@ -221,3 +221,11 @@ scenarios: {E2E-BIO-001: 5}
 - **Consigne** : garder la règle en tête de réponse, puis l'exception. Un geste propre à une application le dit sous **son** sous-titre
   (« Sur le web seulement »), pas seulement en tête de fiche. Rejouer aussi les anciennes questions de la fiche, pas les nouvelles seules.
 - **Origine** : task-638 (`help-eval`, question 632-44). **Occurrences** : 1
+
+### droit-restreint-dans-toutes-les-fiches — une action réservée à certains restait promise à tous dans une fiche voisine
+- **Piège** : la fiche de la suppression disait bien qui peut supprimer définitivement ; celle de la sélection l'annonçait encore à tous.
+  `aide.py check` ne le voit pas : le libellé existe toujours dans l'écran.
+- **Consigne** : quand un droit change, chercher le libellé de l'action dans **toutes** les fiches (`grep -rn "{libellé}" docs/aide`), pas
+  seulement dans celles du scénario. Dire aussi ce que devient chaque rôle affiché, « À requalifier » compris. Avant de réécrire une phrase
+  avec « seulement », relire le gabarit : la ligne et la sélection n'offrent pas les mêmes gestes.
+- **Origine** : task-649 (`/review`). **Occurrences** : 2
