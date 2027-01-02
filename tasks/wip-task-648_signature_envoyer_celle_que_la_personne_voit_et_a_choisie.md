@@ -358,4 +358,19 @@ Non mutés (borne de durée) : `src/Application/Helpers/HtmlMarkup.cs`, `src/App
 | /review-code | ok | 2 min 58 s | — | — | — | — |
 | /sonar | ok | 53 min 50 s | 3 (2 min 18 s) | 9 (8 min 55 s) | 5 (2 min 36 s) | 2 itération(s), api-mail 3B/9T |
 | /mutation | skipped | 29 min 18 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
-| **Total cycle** | | **2 h 01 min** | **22 (13 min 24 s)** | **28 (1 h 22 min)** | **5 (2 min 36 s)** | |
+| /lint-angular | ok | 1 min 12 s | — | — | — | — |
+| /lint-mobile | ok | 24 s | — | — | — | — |
+| **Total cycle** | | **2 h 02 min** | **22 (13 min 24 s)** | **28 (1 h 22 min)** | **5 (2 min 36 s)** | |
+
+Autres commandes mesurées : lint ×2 (59 s)
+
+## Lint log
+
+- Mode : affected, `--base=origin/feature/nova-mss-weda-integration --head=HEAD --projects=tag:scope:mss`
+- Baseline : 0 erreur (code de sortie 0), 19 avertissements sur les 11 fichiers de la task
+- Final : 0 erreur, aucune correction, code inchangé (`627e2a01`) : build et suite déjà verts sur ce code (marqueur de /develop)
+- Itérations : 0 / 5
+
+## Lint mobile log
+
+- `npm run lint` : « All files pass linting » (0 erreur, 0 avertissement) → rien à corriger, code inchangé (`92bf3a7`)
