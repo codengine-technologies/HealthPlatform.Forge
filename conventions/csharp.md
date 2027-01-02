@@ -5046,3 +5046,23 @@ jeton PSC par le serveur SMTP n'était plus reconnu, et l'envoi échouait au lie
 - **Un faux `IMailFolder`** se règle sur les méthodes de l'interface (`MailKitArgs`) : déplacer ou copier un seul message est une
   méthode d'extension, qu'un simulacre n'intercepte pas.
 - **Test d'un conteneur avec MassTransit** : `await using`, jamais `using` (service à libération asynchrone).
+
+---
+
+## trace-dit-son-resultat — toute trace d'audit pose `Success`
+
+**Occurrences : 1** (task-660, BugHunter BH-f96e2faaec8aa68c)
+
+`MssAuditTrace.Success` vaut `false` par défaut. La décision sur une demande de suppression (acceptée ou refusée) ne posait que
+`DocumentId` : chaque décision enregistrée s'affichait « Erreur » au journal. Les tests unitaires vérifiaient l'appel avec
+`Arg.Any<Action<MssAuditTrace>>()`, donc jamais ce que la trace contient.
+
+**Consigne** :
+- Toute lambda passée à `Trace(…)` affecte `Success`, sur le résultat réel de l'acte. La garde
+  `EveryTraceStatesItsOutcomeScanTests` refuse l'oubli dans une lambda ; elle ne juge pas la valeur, et ne voit
+  ni un groupe de méthodes, ni une affectation faite dans une seule branche.
+- Un test de trace **exécute** la lambda reçue (`CapturedTrace`, `PatientServiceTests`) et lit `Success` et l'objet de l'acte.
+  `Arg.Any<Action<MssAuditTrace>>()` seul ne prouve que le type de l'acte.
+- Le test d'intégration relit la trace par `GET /api/v1/audit/traces`, avec le filtre `Success=false` qui ne la garde pas.
+
+**Preuve** : `AuditImputationIntegrationTests.SuppressionDecision`, rouge avant le correctif sur les deux décisions.
