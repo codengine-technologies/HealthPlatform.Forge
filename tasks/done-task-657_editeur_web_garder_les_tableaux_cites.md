@@ -311,6 +311,18 @@ Socle + 1 scénario créé + 2 apportés par le rattrapage de `develop` (task-64
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/181 — `awaiting-human-merge`
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13218 — `awaiting-human-merge`, cible feature/nova-mss-weda-integration
 
+## Retours de recette
+
+### Recette du 2027-01-02 — **ok** (humain, poste)
+
+- **Commits montés** : api-mail `b896fd50` (branche de la task fusionnée localement avec `develop`, paquets NuGet et Aspire 17 compris),
+  client-mobile `3b1ff13`, client-angular `5cca2a52`.
+- **Verdict** : ok donné par l'humain, aucun écart signalé. Le détail des étapes jouées n'a pas été rapporté.
+- **Données proposées** : message fictif « Test task 657 : tableaux de résultats à citer » (résultats avec case vide et ligne fusionnée, tableau
+  de 13 colonnes, signature en tableau sans bordures), boîte de test de Virginie.
+- **À noter** : recette montée deux fois. L'environnement de dev, lancé pendant la première, avait fait tomber l'application. Première
+  recette montée avec Aspire 17 : outil inchangé, 124 s puis 121 s.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -327,6 +339,7 @@ Socle + 1 scénario créé + 2 apportés par le rattrapage de `develop` (task-64
 | /e2e | ok | 2 min 57 s | — | — | — | e2e ×3 (6 min 19 s) |
 | /review | ok | 23 min 25 s | 3 (2 min 24 s) | 4 (16 min 10 s) | — | client-mobile 1B/1T, client-angular 1B/1T, api-mail 1B/2T, e2e ×1 (0.4 s) |
 | /tech-writer | ok | 20 s | — | — | — | — |
-| **Total cycle** | | **1 h 20 min** | **11 (8 min 55 s)** | **29 (1 h 06 min)** | **2 (1 min 21 s)** | |
+| /recette | ok | 1 h 05 min | — | — | — | — |
+| **Total cycle** | | **2 h 26 min** | **11 (8 min 55 s)** | **29 (1 h 06 min)** | **2 (1 min 21 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
