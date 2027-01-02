@@ -1,7 +1,7 @@
 # task-648 — La signature envoyée est celle que la personne voit et a choisie
 
 **Repos**: dtos-mss, api-mail, client-angular, client-mobile
-**Reprises**: 2
+**Reprises**: 3
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
@@ -243,6 +243,23 @@ Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 da
   code d'avant : `Write_KeepsThePastSignaturesOfItsAuthor…` et `ADraftTakenOver_AfterItsAuthorChangedHerSignature…(savedAgainByPost: True)`.
 - **S8** — Seuil du test de N3 ramené à 1 s (39 ms mesurés, 6 s sans la borne). **S10** — Fiche `signatures.md` complétée.
 
+### Reprise 3 (constat du passage 4)
+
+- **F1** — test d'intégration `ADraftWhoseSendByAnotherPersonFailed_ComesBackToItsAuthor_WithHerSignatureOnly` (formes web et mobile) : A prépare, l'envoi de B
+  est refusé (aucun destinataire), A rouvre, ajoute le destinataire et envoie. Le message **reçu** porte une fois la signature de A et jamais celle de B,
+  dans les deux versions. **Preuve rouge par mutation** : `entry.AuthorSignatures = null` retiré de `TakeOverAsync` → 2 échecs sur 2, la signature de B
+  reste (attendu 0, obtenu 1) dans les deux versions. Ligne restaurée, 2 verts.
+- **S-a** — 4 motifs d'une seule balise de 200 000 caractères : 27 à 329 ms.
+- **S-b** — seuil gardé à 5 s : le pire motif prend 0,6 s au repos, mais le test a déjà dépassé la limite sous la mesure de couverture en
+  parallèle. Le baisser à 2 s rendrait le test instable.
+- Suggestions du passage 5 corrigées aussitôt : le refus d'envoi est affirmé (400 et erreur rangée sur le brouillon), et le motif de balise
+  géante se referme vraiment.
+- Aucun code de production changé. Commits `9f91e966`, puis celui des suggestions. Serena : sans objet (aucun symbole modifié).
+- Suite complète sur `b7d2d40a` : intégration 2 058 verts + 9 cas à identifiant joués à part, **1 rouge**
+  (`AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge aussi sur `develop`, hors du diff) ; api 1 600, domain 473, infrastructure 801 ;
+  application 5 424 verts rejouée seule (2 tests de délai rouges pendant les 5 lots d'intégration, verts ensuite).
+  **Api-mail n'est pas marqué vert** : la validation finale rejoue build et suite complète.
+
 ## Sonar log
 
 - Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage = 97,8 %. Deux analyses.
@@ -337,6 +354,33 @@ de task-488) : hors de cette task, à porter dans la PR.
   la nouvelle : les règles 5 et 10 se contredisent. Recommandation : garder, rien n'est perdu et l'écran le montre, sauf pour un brouillon
   envoyé sans être rouvert.
 
+### Passage 4 (validation finale, relecture du diff depuis l'approbation) — CHANGES REQUESTED
+
+Relecteur : `reviewer`, commits `60e9c3c5`, `ece05758`, `dee7ccc6` et fusion `20eb9c53`. Code de production jugé correct ; un test manque.
+Serena : utilisé (3 recherches). Constat rendu pendant `/e2e` : les voies en cours, que le correctif aurait invalidées, ont été arrêtées et
+démontées ; elles seront rejouées sur le code final.
+
+#### À corriger par la reprise
+- **F1** (bloquant, règle 1b) — l'effacement des signatures de l'auteur précédent à la reprise d'un brouillon (`DraftSignatures.TakeOverAsync`) n'est
+  lu par aucun test. Cas réel : A prépare, l'envoi de B échoue, A rouvre et envoie : sans cette ligne, deux signatures partent.
+- **S-a** — un cas hostile avec une seule balise géante pour l'expression du repère de rôle.
+- **S-b** — le test de temps linéaire est moins sensible depuis la réduction de l'entrée : baisser le seuil si la mesure le permet.
+
+#### Arbitrage humain
+- Rien de nouveau : A1 et A2 (passage 3) restent à trancher au merge.
+
+### Passage 5 (revue anticipée, reprise 3) — APPROVED
+
+Relecteur : `reviewer`, commit `9f91e966` (tests seuls). F1 et S-a corrigés, S-b écarté avec mesure. Serena : utilisé (2 recherches).
+Deux suggestions de test (refus d'envoi non qualifié, motif qui ne se referme pas), corrigées dans le commit suivant, à relire en validation
+finale. Aide : sans objet depuis le passage 3 (aucune fiche périmée). Contrats : aucun impact pour api-mcp, client-mobile et client-angular.
+
+- `approved at` : dtos-mss `0013506`, api-mail `9f91e966`, client-mobile `92bf3a7`, client-angular `627e2a01`
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Envoi de B refusé, brouillon rouvert et envoyé par A : seule la signature de A, deux versions | `ADraftWhoseSendByAnotherPersonFailed_ComesBackToItsAuthor_WithHerSignatureOnly` (web, mobile) | mutation de `TakeOverAsync`, 2 rouges sur 2 |
+
 ## Mutation log
 
 **Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
@@ -354,13 +398,14 @@ Non mutés (borne de durée) : `src/Application/Helpers/HtmlMarkup.cs`, `src/App
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| /develop | ok | 34 min 29 s | 19 (11 min 06 s) | 19 (1 h 13 min) | — | dtos-mss 2B/0T, api-mail 8B/9T, client-mobile 4B/6T, client-angular 5B/4T |
-| /review-code | ok | 2 min 58 s | — | — | — | — |
+| /develop | ok | 23 min 21 s | 20 (11 min 34 s) | 21 (1 h 29 min) | — | dtos-mss 2B/0T, api-mail 9B/11T, client-mobile 4B/6T, client-angular 5B/4T |
+| /review-code | ok | 0.1 s | — | — | — | passage 5, relecture menée pendant la suite |
 | /sonar | ok | 53 min 50 s | 3 (2 min 18 s) | 9 (8 min 55 s) | 5 (2 min 36 s) | 2 itération(s), api-mail 3B/9T |
 | /mutation | skipped | 29 min 18 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
 | /lint-angular | ok | 1 min 12 s | — | — | — | — |
 | /lint-mobile | ok | 24 s | — | — | — | — |
-| **Total cycle** | | **2 h 02 min** | **22 (13 min 24 s)** | **28 (1 h 22 min)** | **5 (2 min 36 s)** | |
+| /e2e | skipped | 4 min 54 s | — | — | — | e2e ×1 (3 min 06 s), interrompue : constat de relecture, rejouée sur le code final |
+| **Total cycle** | | **1 h 53 min** | **23 (13 min 52 s)** | **30 (1 h 38 min)** | **5 (2 min 36 s)** | |
 
 Autres commandes mesurées : lint ×2 (59 s)
 

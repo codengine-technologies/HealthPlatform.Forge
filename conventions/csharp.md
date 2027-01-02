@@ -4889,12 +4889,15 @@ de temps linéaire. Garder `NonBacktracking` pour un `new Regex(…)` ordinaire.
 
 ## corps-deux-versions — une règle sur le corps vaut pour le HTML **et** pour le texte simple
 
-**Occurrences : 1** (task-648, revue anticipée B1 à B3)
+**Occurrences : 1** (task-648, revue anticipée B1 à B3, puis F1 en validation finale)
 
 Le texte tapé dans le bloc de signature sortait du HTML, mais la version texte gardait les deux signatures : le test ne lisait que
 `HtmlBody`. Et le test d'hostilité n'avait que des balises **ouvertes**, alors que mille blocs **refermés** coûtaient 15 s.
 
 **Consignes** :
+- **Une donnée effacée à plusieurs endroits se prouve à chaque endroit.** Un correctif qui pose la même remise à zéro dans deux chemins
+  (l'écriture et la reprise par une autre personne) demande un test vu rouge **par chemin** : retirer chaque ligne ajoutée, une à la fois,
+  et voir un test échouer. Penser au chemin d'échec : un envoi refusé range l'objet déjà transformé (task-648, F1).
 - Un test d'intégration sur le corps d'un message lit `HtmlBody` **et** `TextBody` du message reçu.
 - Un découpage qui ne sait pas séparer deux textes ne jette pas le reste : ce qui n'est pas reconnu appartient à la personne.
 - Réparer un texte **que la personne voit** au moment où elle l'envoie change ce qu'elle envoie. Ranger ce qu'il faut pour réparer, et
