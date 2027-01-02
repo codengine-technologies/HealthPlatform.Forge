@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-4
+**Reprises**: 1
 **Dependencies**: task-647
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -165,6 +166,31 @@ sans tout garder en mémoire. `/develop` choisit entre refus et avertissement, e
 - Vert marqué : api-mail, client-mobile, client-angular (`Tools/green/green.py`)
 - Étape suivante : /review task-652 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer`. Serena : utilisé (4 recherches, api-mail) ; git grep pour les clients
+- contract_impact : api-mcp, client-mobile, client-angular, aucun impact
+- Aide : fiche mise à jour (pieces-jointes, message-lire)
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `AttachmentsThatOpenEndToEndTests.TheArchive_WhenAPartIsUnreadable_…` annonce « rien n'est tracé comme sorti » sans lire
+  de trace. Prouver sur le canal réel : ZIP refusé (409, 503), aucune trace `AttachmentsDownloadZip` ; ZIP complet, une seule, au nom de
+  la personne, avec le bon nombre de pièces. Rouge par mutation.
+- **A1** — un PDF ou une image de 0 octet ouvre un aperçu cassé sur les deux clients, alors que la fiche dit qu'il se télécharge vide.
+- **A2** — un aperçu en échec se referme sans rien dire.
+- **A3** — un document extrait et vide (0 octet, connu de la base seule) fait refuser le ZIP à chaque essai.
+- **A4** — « .eml » ajouté à un nom de 253 à 256 caractères dépasse la colonne (256).
+- **A5** — pas de cas au-delà de 5 Mo pour un message joint (téléchargement et ZIP).
+
+Non repris : A6 (message supprimé du serveur : le conseil « une par une » aide peu), jugé acceptable par la revue.
+
+#### Arbitrage humain
+
+- Aucun. Le refus du ZIP, plutôt qu'un avertissement, est un choix permis par la règle 5 : à lire dans la PR.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-652 --sync` — ne pas éditer à la main)*
@@ -173,4 +199,5 @@ sans tout garder en mémoire. `/develop` choisit entre refus et avertissement, e
 |---|---|---|---|---|---|---|
 | /start | ok | 57 s | — | — | — | — |
 | /develop | ok | 1 h 30 min | 14 (6 min 56 s) | 19 (1 h 13 min) | — | api-mail 12B/15T, client-mobile 1B/3T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 31 min** | **14 (6 min 56 s)** | **19 (1 h 13 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 5 min 35 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 37 min** | **14 (6 min 56 s)** | **19 (1 h 13 min)** | **0 (0.0 s)** | |
