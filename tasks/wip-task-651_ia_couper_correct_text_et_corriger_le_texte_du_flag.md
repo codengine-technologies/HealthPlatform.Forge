@@ -120,6 +120,33 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 - `client-blazor` (pushed) : fix/hpf-task-651-ia-couper-correct-text-et-corriger-le — créée par /develop : le repli de la dictée perdait le texte (« Points de vigilance » : « si ce n'est pas
   le cas, le signaler et ajouter le dépôt ») — https://github.com/codengine-technologies/HealthPlatform.Client/tree/fix/hpf-task-651-ia-couper-correct-text-et-corriger-le
 
+## Mutation log
+
+**Mutation : 80,9 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `0aa98a8f` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 7 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 605 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/AiController.cs` | 18 | 6 | 0 | 75,0 % | 0 |
+| `src/Application/Services/Implementation/SpellingCorrectionService.cs` | 20 | 3 | 0 | 87,0 % | 0 |
+
+Non mutés, faute de classe de tests liée dans le projet de tests de leur couche : `src/Application/Extensions/TextCorrectionSwitchExtensions.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Constants/FeatureFlags.Descriptions.cs`, `src/Application/Constants/FeatureFlags.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/SpellingCorrectionService.cs` (3).
+
+Mutants statiques, hors score (verdict instable) : `src/Application/Constants/FeatureFlags.Descriptions.cs` (41).
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des méthodes touchées) : 9.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-651 --sync` — ne pas éditer à la main)*
@@ -130,7 +157,8 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 | /develop | ok | 29 min 33 s | 3 (1 min 26 s) | 12 (50 min 06 s) | — | client-blazor 1B/3T, api-mail 2B/9T |
 | /review-code | ok | 0.1 s | — | — | — | — |
 | /sonar | ok | 18 min 15 s | 1 (1 min 18 s) | 8 (48 min 14 s) | 2 (1 min 26 s) | 1 itération(s), api-mail 1B/8T |
-| **Total cycle** | | **48 min 28 s** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
+| /mutation | ok | 10 min 13 s | — | — | — | mutation ×1 (10 min 06 s) |
+| **Total cycle** | | **58 min 42 s** | **4 (2 min 44 s)** | **20 (1 h 38 min)** | **2 (1 min 26 s)** | |
 
 Autres commandes mesurées : lint ×1 (16 s), restore ×1 (5.0 s)
 
