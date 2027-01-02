@@ -214,8 +214,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   l'écran de lecture, comme l'aperçu de pièce jointe d'Outlook : il n'entre ni
   dans la citation, ni dans un aperçu de rédaction. (Un aperçu sous l'éditeur a
   été essayé puis retiré le jour même, car aucune messagerie ne fait ça.) Il
-  s'afficherait mal de toute façon : tiptap n'a pas d'extension Table et
-  retire `<div>`, `<details>` et `<style>`, et le serveur retire `<style>`.
+  s'afficherait mal de toute façon : tiptap ne garde que les tableaux
+  (`QuotedTables`, task-657), retire `<div>`, `<details>` et `<style>`, et le serveur retire `<style>`.
 - **Origine** : correctif direct `client-angular` du 2026-09-30, sur la
   branche `feature/nova-rewriting-mss`, hors chaîne. Constat humain : un
   transfert citait le Markdown base64 du CDA et partait sans l'IHE_XDM.ZIP.
@@ -278,6 +278,29 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   seul (nouveau message avec signature par défaut).
 - **Origine** : task-349 (/review, 2^e^ passe : le correctif B2 a cassé la correction de tout
   nouveau message signé)
+- **Occurrences** : 1
+
+### tiptap-balise-sans-noeud — Une balise que l'éditeur ne connaît pas perd sa structure sans un mot
+- **Règle** : comportement tiptap / ProseMirror (défaut fonctionnel, invisible au lint)
+- **Repos** : client-angular (`mss-html-editor`) ; le `contenteditable` de client-mobile garde les balises
+- **Piège** : sans nœud `table`, tiptap garde le texte et jette les cellules. Un tableau de biologie cité partait chez le confrère en
+  « Potassium4,1mmol/LSodium138 ». Aucune erreur, aucun avertissement.
+- **Consigne** : tout contenu **reçu** qui entre dans l'éditeur (citation, brouillon, modèle, signature) se teste avec le **vrai** éditeur,
+  cellule par cellule, pas par `toContain` du texte. Pour un tableau, passer par `QuotedTables` et `prepareReceivedTable` : la réparation
+  automatique de prosemirror-tables (`fixTables`) peut compléter une ligne courte **à gauche** et décaler les valeurs sous le mauvais
+  en-tête. La grille est donc complétée à droite avant qu'elle n'agisse.
+- **Consigne** : une image distante reçue ne se charge pas dans l'éditeur ; le HTML envoyé garde son adresse.
+- **Origine** : task-657
+- **Occurrences** : 1
+
+### vitest-ne-type-pas — Des tests verts sur du code qui ne compile pas
+- **Règle** : outillage (erreur TypeScript invisible à Vitest et à ESLint)
+- **Repos** : client-angular
+- **Piège** : 60 tests verts, ESLint vert, et weda2 affichait l'écran d'erreur de Vite (TS2322 dans une extension tiptap). Vitest retire
+  les types sans les vérifier, et `weda2.log` reste vide.
+- **Consigne** : après chaque modification, et avant un parcours e2e, jouer depuis `front/`
+  `npx tsc --noEmit --rootDir . -p libs/mss/tsconfig.lib.json` (et `tsconfig.spec.json` filtré sur les fichiers touchés).
+- **Origine** : task-657
 - **Occurrences** : 1
 
 ### tiptap-commentaires-perdus — Tiptap retire commentaires et `<div>` dès la première frappe
