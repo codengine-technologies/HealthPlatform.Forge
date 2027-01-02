@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2027-01-02 (correction coupée : aucun texte dicté ne part à l'IA — task-651)
+> **Dernière mise à jour** : 2027-01-02 (des réglages illisibles ne bloquent plus la messagerie — task-650)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -1025,6 +1025,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | task-648 |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
 
+**Paramètres (5.3)** — Un réglage enregistré est gardé. Si vos réglages deviennent illisibles, l'application reprend ses valeurs par défaut et vous laisse régler de nouveau (task-650).
+
 **Signature (E009-F014)** — Le message reçu porte une seule signature, celle de la personne qui l'envoie, ou aucune si elle l'a choisi (task-648).
 
 **Pièces jointes reçues (E009-F001)** — Un fichier placé par l'expéditeur dans le texte du message apparaît dans les pièces jointes, comme les autres (task-647).
@@ -1072,6 +1074,13 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.136 — Des réglages abîmés ne bloquent plus votre messagerie** (task-650) : la page des paramètres pouvait rester en erreur, sans moyen de la réparer, et l'avis de résultat anormal n'arrivait plus.
+  - **Vous gardez la main.** L'application reprend ses valeurs par défaut, et votre prochain réglage est enregistré.
+  - **L'avis de résultat anormal part**, comme pour une personne qui n'a rien réglé.
+  - **Votre réglage ne revient plus en arrière.** Deux premiers réglages faits en même temps, sur deux appareils, ne se contredisent plus : le dernier l'emporte.
+  - **L'accusé de lecture part** même si l'identité enregistrée pour la boîte est illisible. Elle est alors à saisir de nouveau.
+  - **À la mise à jour**, s'il existait plusieurs versions de vos réglages, seule la plus récemment modifiée est gardée.
+  - **Limite actuelle** : aucun message ne signale que les valeurs par défaut ont été reprises. Si vous aviez activé la synchronisation complète, réactivez-la.
 - **v1.134 — La signature envoyée est celle que vous voyez** (task-648) : un courrier préparé par une secrétaire pouvait partir avec sa signature, et un message sans signature à l'écran partait quand même signé.
   - **Une seule signature.** Elle se place au-dessus du message cité, sur le web et sur le mobile.
   - **« Aucune signature » est respecté.** Le choix vaut pour tous les envois. Il est gardé dans le brouillon, même si une autre personne l'envoie.

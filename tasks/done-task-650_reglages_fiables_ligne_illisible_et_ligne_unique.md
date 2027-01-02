@@ -90,19 +90,19 @@ au journal le nombre de lignes retirées, sans leur contenu.
 
 ## Definition of Done
 
-- [ ] Build sans erreur, suites entières vertes
-- [ ] Les 4 tests rouges sont intégrés, vus rouges, puis verts (règle 1b)
-- [ ] Test d'intégration : ligne illisible, un résultat anormal arrive, l'avis **part** dans le vrai flux ; vu rouge
-- [ ] Test d'intégration : identité illisible, l'accusé de lecture part ; vu rouge
-- [ ] Test d'intégration : ligne illisible, enregistrer réussit, et la relecture rend le nouveau choix, cache compris
-- [ ] Test de migration sur une base avec doubles, réglages **et** identité : une seule ligne reste, la plus récemment modifiée, avec son
+- [x] Build sans erreur, suites entières vertes
+- [x] Les 4 tests rouges sont intégrés, vus rouges, puis verts (règle 1b)
+- [x] Test d'intégration : ligne illisible, un résultat anormal arrive, l'avis **part** dans le vrai flux ; vu rouge
+- [x] Test d'intégration : identité illisible, l'accusé de lecture part ; vu rouge
+- [x] Test d'intégration : ligne illisible, enregistrer réussit, et la relecture rend le nouveau choix, cache compris
+- [x] Test de migration sur une base avec doubles, réglages **et** identité : une seule ligne reste, la plus récemment modifiée, avec son
       contenu intact, même si elle n'a pas été créée en dernier ; à dates égales, le résultat est le même à chaque passage
-- [ ] Une base sans double ne change pas, et les lignes des autres personnes non plus
-- [ ] La base refuse une seconde ligne ; deux premiers enregistrements simultanés, réglages **et** identité, rendent deux succès
-- [ ] Deux personnes de la même boîte gardent chacune leurs réglages
-- [ ] Migration relue, fichiers associés présents, aucun écart de modèle en attente (règle 7c)
-- [ ] La PR cite la décision du 2027-01-01 et dit ce que la migration supprime
-- [ ] Fiche d'aide `reglages` relue ; `python Tools/aide/aide.py check --task task-650` vert
+- [x] Une base sans double ne change pas, et les lignes des autres personnes non plus
+- [x] La base refuse une seconde ligne ; deux premiers enregistrements simultanés, réglages **et** identité, rendent deux succès
+- [x] Deux personnes de la même boîte gardent chacune leurs réglages
+- [x] Migration relue, fichiers associés présents, aucun écart de modèle en attente (règle 7c)
+- [x] La PR cite la décision du 2027-01-01 et dit ce que la migration supprime
+- [x] Fiche d'aide `reglages` relue ; `python Tools/aide/aide.py check --task task-650` vert
 
 Pas de scénario e2e : ces états ne se fabriquent pas depuis un écran.
 
@@ -224,6 +224,14 @@ Il dit que deux rattachements simultanés d'une même adresse peuvent se croire 
   3. Synchronisation complète : une ligne illisible la lit désactivée, comme la page l'affiche. À dire dans la PR.
   4. Le nombre de doubles supprimés sort sur la console, sans nom de base. Accepté, même modèle que task-344.
 
+### Passage 2 (validation finale) — APPROVED
+
+- `approved at` : api-mail `a41c5554c30a3de04535559f12059a2c142fd0dd`. Relecteur : agent `reviewer`. Serena : non utilisé (aucun symbole de production modifié).
+- Diff relu : `baf04d83..a41c5554` (tests, et un `using` retiré). Assertions équivalentes, aucun constat. Suggestions 1 et 2 corrigées.
+- build + tests : vert de /sonar réutilisé (`a41c5554`). `origin/develop` d'api-mail n'a pas avancé.
+- DoD : tous les points vérifiés. E2E vert, socle joué sur les deux clients, aucun scénario nouveau au catalogue.
+- contract_impact : aucun impact (api-mcp, client-mobile, client-angular). Aide : sans objet.
+
 ## Mutation log
 
 **Mutation : 77,2 %** — indicateur, non bloquant.
@@ -274,7 +282,9 @@ Autres survivants (reste des méthodes touchées) : 15.
 | /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
 | /e2e | ok | 3 min 40 s | — | — | — | e2e ×2 (3 min 16 s) |
-| **Total cycle** | | **1 h 33 min** | **4 (4 min 02 s)** | **22 (2 h 01 min)** | **4 (3 min 21 s)** | |
+| /review | ok | 1 min 14 s | — | — | — | — |
+| /tech-writer | ok | 21 s | — | — | — | — |
+| **Total cycle** | | **1 h 35 min** | **4 (4 min 02 s)** | **22 (2 h 01 min)** | **4 (3 min 21 s)** | |
 
 ## E2E log
 
@@ -301,3 +311,7 @@ Socle + 0 scénario créé (la DoD n'en demande pas : ces états ne se fabriquen
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/480 — label `awaiting-human-merge`

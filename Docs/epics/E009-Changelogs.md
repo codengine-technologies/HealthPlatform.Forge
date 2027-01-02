@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2027-01-02 (v1.135)
+> **Dernière mise à jour** : 2027-01-02 (v1.136)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,20 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.136 — Des réglages illisibles ou en double ne bloquent plus rien — task-650
+
+- PR (`awaiting-human-merge`) : [api-mail #480](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/480). Aucun contrat modifié.
+- **Origine** : épreuve « réglages » du 2026-12-31, constats E3, E5, E6, E7 ; décisions humaines du 2026-12-31 et du 2027-01-01.
+- **Défauts** : une ligne `UserSettings` tronquée ou à choix inconnu rendait 500 et retenait l'avis de biologie anormale ; `{}` donnait d'autres valeurs que les défauts ; une identité de boîte illisible bloquait sa lecture, son remplacement et l'accusé de lecture ; deux premiers enregistrements simultanés créaient deux lignes.
+- **Correctif** (`UserSettingsRepository`) : ligne illisible = absente, défauts d'une seule source, jamais en cache, avertissement sans contenu. Écriture : modification, sinon insertion, puis reprise sur la violation de l'index nommé. Le préremplissage s'abstient devant une identité rangée mais illisible. `IsUniqueViolationOn` remonté dans `BaseRepository`.
+- **Migration `20270102102200_UniqueUserSettingsRow`** : supprime les seuls doubles, garde la ligne modifiée le plus récemment (décision de l'owner du 2027-01-01, règle 7c.5), index unique. Pas de fusion, pas de retour arrière des lignes.
+- **Preuves** : 18 des 20 nouveaux tests rouges sur le code d'avant ; 9 mutants vus.
+- **Tests** : suite complète, 10 238 réussis, 0 échec. E2E : socle, parité verte.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 98,7 %, 0 issue nouvelle. Mutation : 77,2 %, 6 survivants sur lignes modifiées, non vus par les seuls tests unitaires. Revue approuvée sans reprise.
+- **Convention** : `json-stocke-illisible` (`conventions/csharp.md`).
+- **Effet assumé** : ligne illisible, la synchronisation complète se lit désactivée.
+- **Test instable, antérieur** : `AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, task à ouvrir.
 
 ### v1.135 — `ai_text_correction` coupé coupe aussi la dictée, et `ai_pipeline` dit ce qu'il coupe — task-651
 
@@ -2302,6 +2316,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 |------|------------------|-----------------|
 | task-635 | La notification « biologie anormale » est envoyée, un seul avis par message et par personne, sans patient ni valeur ; réglages affichés tels qu'ils s'appliquent. [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003). | Aucune règle clôturée |
 | task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
+| task-650 | Réglages illisibles : valeurs par défaut, avis et accusé de lecture envoyés ; une seule ligne par personne et par boîte, doubles supprimés. [api-mail #480](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/480) | Aucune règle clôturée |
 | task-651 | `ai_text_correction` coupé coupe aussi la correction de la dictée, insérée telle quelle ; description d'`ai_pipeline` corrigée. [api-mail #479](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/479), [client-blazor #98](https://github.com/codengine-technologies/HealthPlatform.Client/pull/98) | Aucune règle clôturée |
 | task-648 | Une seule signature part, celle de la personne qui envoie, au-dessus du message cité, ou aucune si elle l'a choisi ; choix gardé dans le brouillon. [dtos-mss #89](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/89), [api-mail #478](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/478), [client-mobile #179](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/179), [client-angular 13199](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13199). | Aucune règle clôturée |
 | task-647 | Tout fichier placé dans le corps du message est listé, se télécharge et se transfère ; nom de pièce retiré des journaux techniques. [api-mail #477](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/477), [client-mobile #178](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/178), [client-angular 13198](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13198). | Aucune règle clôturée |
