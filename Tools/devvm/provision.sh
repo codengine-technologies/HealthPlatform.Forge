@@ -15,6 +15,7 @@ NODE_MAJOR=24
 PLAYWRIGHT_VERSION=1.61.1
 DOTNET_CHANNELS="10.0"
 STRYKER_VERSION=5.2.0   # épinglé : STRYKER_VERSION de Tools/mutation/mutation.py (task-592)
+GRAPHIFY_VERSION="0.9.123"
 SWAP_GB=8
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -109,6 +110,11 @@ fi
 log "uv (uvx : Serena, outils Python)"
 command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null
 
+log "graphify ${GRAPHIFY_VERSION} (carte de /epreuve, task-645)"
+# Analyse locale, sans IA. Même version que le poste : le format du graphe change d'une version à l'autre.
+export PATH="$HOME/.local/bin:$PATH"
+[ "$(graphify --version 2>/dev/null)" = "graphify ${GRAPHIFY_VERSION}" ] || uv tool install -q --force "graphifyy==${GRAPHIFY_VERSION}"
+
 log "Playwright ${PLAYWRIGHT_VERSION} : Chromium et ses dépendances système"
 # sudo -H : root utilise son propre cache npm. Avec sudo -E, il écrivait dans ~/.npm de `forge`
 # des fichiers root, et le npx suivant échouait en EACCES (constaté au premier provisionnement).
@@ -171,6 +177,7 @@ printf '%-10s %s\n' \
   compose "$(docker compose version --short)" \
   gh     "$(gh --version | head -1)" \
   uv     "$(uv --version)" \
+  graphify "$(graphify --version 2>/dev/null || echo KO)" \
   claude "$(claude --version 2>/dev/null)" \
   orca   "$(cat /opt/orca-server/VERSION 2>/dev/null)" \
   bwrap  "$(bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true && echo ok || echo KO)" \

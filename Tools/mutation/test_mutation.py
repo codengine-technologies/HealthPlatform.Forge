@@ -794,6 +794,12 @@ class StaticAndUncompiledTests(unittest.TestCase):
         self.assertEqual(results['src/Domain/D.cs']['uncompiled'], 2)
         self.assertRegex(m.render(self.META, results, {}), r'[Nn]on compilables.*`src/Domain/D\.cs` \(2\)')
 
+    def test_mutants_stryker_failed_to_test_are_told(self):
+        """task-645 : 66 mutants « not fully tested » sur 390, derrière un score de 100 %."""
+        results = self.parse(mutant('Killed'), mutant('Pending'), mutant('Pending', static=True))
+        self.assertEqual(m.score(results['src/Domain/D.cs']['counts']), 100.0)
+        self.assertRegex(m.render(self.META, results, {}), r'non jugés.*`src/Domain/D\.cs` \(2\)')
+
     def test_uncompiled_mutants_of_untouched_methods_are_not_counted(self):
         """Stryker marque « non compilable » avant de filtrer les méthodes : 56 pour tout `ImapService.cs`."""
         report = {'files': {'src/Domain/D.cs': {'mutants': [mutant('CompileError', 5), mutant('CompileError', 90),

@@ -49,7 +49,9 @@ PYID='import json,sys; d=json.load(sys.stdin)["result"]["automations"]; print(ne
 PRECHECK="cd $WORKSPACE && git pull --ff-only -q origin develop >/dev/null 2>&1; python3 Tools/e2e/nightly.py precheck"
 read -r -d '' PROMPT <<'EOF' || true
 Tu es le bot e2e de nuit de la forge (task-527). Dans /home/forge/HealthPlatform, lance
-`python3 Tools/e2e/nightly.py run` en arrière-plan (il dure de 20 à 60 min), puis attends sa fin sans le relancer.
+`python3 Tools/e2e/nightly.py run` en arrière-plan (il dure d'ordinaire 1 h 30 à
+2 h 20, épreuves comprises ; prévois 3 h d'attente), puis attends sa fin sans le relancer. Le verdict e2e est publié
+avant les épreuves ; la fin du script republie le même compte rendu avec leur section.
 Le script prend la nuit, prépare ses clones dédiés aux branches de référence, joue les deux voies e2e et la porte,
 publie le compte rendu metrics/e2e-nuit/{date}.md et envoie le message Telegram. Lis ensuite ce compte rendu.
 Interdits : modifier du code ou un fichier suivi, poser une quarantaine ou une divergence, ouvrir une task ou une PR,

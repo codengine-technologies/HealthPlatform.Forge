@@ -5004,3 +5004,26 @@ passe. Un accès retiré à l'assistant restait ainsi ouvert 30 s sans qu'aucune
 
 **Preuve** : `FolderOperationsEndToEndTests.SettingsIsolation.cs`, rouge sur ces deux mutants pour le niveau de l'assistant et pour
 l'identité d'expéditeur.
+
+---
+
+## montee-de-paquet-comportement — une montée majeure change des comportements que la compilation ne montre pas
+
+**Occurrences : 1** (montée des paquets d'api-mail, 2027-01-02 : MailKit 4 → 5, AngleSharp 1.11, MassTransit 8.5.13)
+
+Une fois le build vert, quatre comportements avaient changé sans aucune erreur de compilation. Le plus grave : le refus d'un
+jeton PSC par le serveur SMTP n'était plus reconnu, et l'envoi échouait au lieu de renouveler le jeton.
+
+**Consignes**
+- **Un build vert ne valide pas une montée** : jouer toutes les suites, intégration comprise, puis `/e2e` si MailKit, MimeKit ou
+  AngleSharp bouge.
+- **Ne jamais lire une information dans le texte d'une exception de bibliothèque.** La charge de refus XOAUTH2 se lit dans
+  `SaslMechanismOAuth2NoIr.RefusalPayload`, pas dans le message de MailKit, qui ne la cite plus depuis la version 5.
+- **Une valeur reçue d'un correspondant ne s'affecte pas par une propriété de MimeKit 5** (`MessageId`, `InReplyTo`,
+  `References.Add`) : mal formée, elle lève `ArgumentException`. Écrire l'en-tête, et `References` en valeur brute
+  (`Header.SetRawValue`), sinon MimeKit retire l'identifiant à l'écriture.
+- **Borne d'une bibliothèque égale à la nôtre** : AngleSharp aplatit au-delà de 512 niveaux, notre borne. La sienne se règle
+  au-dessus (`MaximumDepth`), sinon notre repli en texte ne voit plus rien.
+- **Un faux `IMailFolder`** se règle sur les méthodes de l'interface (`MailKitArgs`) : déplacer ou copier un seul message est une
+  méthode d'extension, qu'un simulacre n'intercepte pas.
+- **Test d'un conteneur avec MassTransit** : `await using`, jamais `using` (service à libération asynchrone).

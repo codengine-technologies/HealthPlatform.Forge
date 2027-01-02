@@ -511,9 +511,14 @@ l'applique à un périmètre d'api-mail. **Hors chaîne**, lancé par l'humain.
 - **Les tests existants sont jugés aussi** (demande humaine du 2026-12-25) : Stryker sur les méthodes du périmètre, puis les
   défauts volontaires et les survivants importants rejoués contre les tests, intégration comprise. Ce que rien ne voit
   devient la section « Tests à ajouter » du rapport, obligatoire.
-- **Copie jetable** : api-mail n'est pas modifié. **Aucune task rédigée** : l'humain choisit, puis `/po`, et la règle
-  devient un test permanent.
-- **Mesure et retrait** : après trois campagnes sans défaut critique ou majeur devenu task, la forge propose le retrait.
+- **Copie jetable** : api-mail n'est pas modifié. **Aucune task pour un constat** : l'humain choisit, puis `/po`.
+- **Elle livre les tests manquants** (demande humaine du 2026-12-31, task-645) : tests verts, tests rouges portant leur constat,
+  mutants triés ; `check` refuse un dossier incomplet. Une seule task est rédigée, « tests verts », dans `tasks/onhold/` : elle
+  n'en sort qu'à l'accord de l'humain.
+- **Son générateur reste** (task-645) : suite `Epreuves/` d'api-mail, hors des `dotnet test` ordinaires, rejouée chaque nuit après
+  `/e2e`. Les écarts connus sont déclarés dans `tests/epreuves.json`, et **le correctif d'un constat retire sa ligne**.
+- **Mesure et retrait** : après trois campagnes sans défaut critique ou majeur devenu task, la forge propose le retrait. Le rejeu
+  de nuit se juge à part, après 14 nuits.
 - Playbook : `agents/epreuve.md`. Outil : `Tools/epreuve/` (tests : `python -m unittest Tools/epreuve/test_epreuve.py`).
 
 ### Documentation du médecin — complète et à jour (`Tools/aide/`, task-631)
@@ -681,6 +686,9 @@ complètes** et la porte `gate` (parité complète, quarantaines exemptées) sur
   Coût mesuré sous `--task e2e-nuit-{date} --step e2e-nuit`.
 - **Option A, conséquence assumée** : la nuit ne joue pas les branches de task. Une régression qui passe le socle de la
   boucle agentique peut arriver sur `develop` ; elle est vue la nuit suivante, au plus une journée après le merge.
+- **Épreuves, une fois le verdict publié** (task-645) : les générateurs de `/epreuve` gardés dans api-mail, 30 min au plus. Un écart non
+  déclaré va dans la section « Épreuves » du compte rendu, et Telegram n'en porte que les compteurs. **Jamais de nuit rouge ni
+  de `/merge` refusé** à cause d'elles ; leur panne se dit « épreuves : outillage ».
 - **Une nuit rouge bloque `/merge`** : tant que la dernière nuit complète (verte ou rouge) est rouge, `/merge` refuse
   toute PR (`nightly.py merge-check`), sauf celle dont le task file porte `**Corrige la nuit**: {AAAA-MM-JJ}` (écrit
   par `/po` ou par l'humain). Une nuit outillage, en cours ou absente est signalée sans refus, et ne lève pas un
@@ -1584,7 +1592,7 @@ Never modify without human arbitration:
 | `/sonar-s3776 api-mail` | **[Manual]** Reduce cognitive complexity of ONE method (S3776). One method = one PR. Characterisation tests written first. Out of the autonomous chain. See `.claude/commands/sonar-s3776.md`. |
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
 | `/audit-code {périmètre} [--on forge-N]` | **[Hors chaîne autonome — poste]** (task-577) Campagne d'audit de code par Codex : VM libre, clones dédiés sans push, Codex dans une cage bubblewrap (secrets du couloir invisibles, prouvé à chaque campagne), rapport de findings prouvés (confirmé / plausible / écarté) contrôlé par `Tools/audit/audit.py check`, contre-vérifié par l'agent `reviewer`, registre `Docs/audits/code/registre.md`, Telegram `🔎` (compteurs seulement). **Ne rédige aucune task, ne corrige rien.** See `agents/audit-code.md`. |
-| `/epreuve {périmètre} [--suite \| --sans-attendre]` | **[Hors chaîne autonome — poste]** Règles métier d'un périmètre d'api-mail, validées par l'humain, éprouvées sur des milliers de cas générés dans une copie jetable ; carte par graphify, sabotage obligatoire des règles qui tiennent, rapport contrôlé. **Ne rédige aucune task.** See `agents/epreuve.md`. |
+| `/epreuve {périmètre} [--suite \| --sans-attendre]` | **[Hors chaîne autonome — poste]** Règles métier d'un périmètre d'api-mail, validées par l'humain, éprouvées sur des milliers de cas générés dans une copie jetable ; carte par graphify, sabotage obligatoire des règles qui tiennent, rapport contrôlé. Livre tests verts, tests rouges et mutants triés. **Ne rédige aucune task pour un constat** ; la seule, « tests verts », attend l'accord de l'humain dans `tasks/onhold/`. See `agents/epreuve.md`. |
 | `/contre-analyse {task-id} \| --toutes` | **Porte des fiches BugHunter** (2026-12-23) : Claude relit la fiche Codex en cinq questions (déclencheur réaliste, écran, voisins, chemin sensible, test fragile), fixe gravité × fréquence et un verdict `développer`, `élargie`, `à trancher`, `registre`, `doublon` ou `écarter`. Appelée par `/start` (étape 1b) ; un verdict qui retient écrit `questions/`. See `agents/contre-analyse.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |

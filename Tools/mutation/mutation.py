@@ -325,6 +325,7 @@ def parse_report(report: dict, root: Path,
                                   'replacement': mutant.get('replacement', '')})
         results[path] = {'counts': counts, 'static': static,
                          'uncompiled': counts.get('CompileError', 0),
+                         'unjudged': counts.get('Pending', 0),
                          'survivors': sorted(survivors, key=lambda s: s['line'])}
     return results
 
@@ -398,19 +399,25 @@ def stop_on_signal() -> None:
             signal.signal(getattr(signal, name), handler)
 
 
-def launch(args: list[str], cwd: Path, log_path: Path, timeout: float, env: dict | None = None) -> int | None:
+def launch(args: list[str], cwd: Path, log_path: Path, timeout: float, env: dict | None = None,
+           running: set | None = None) -> int | None:
     """Lance une commande bornée ; rend son code, ou None si la borne est atteinte. Quoi qu'il arrive
-    (borne, exception, signal), la commande et ses descendants sont arrêtés avant de rendre la main."""
+    (borne, exception, signal), la commande et ses descendants sont arrêtés avant de rendre la main.
+    `running` : les processus en cours, pour qu'un autre fil puisse les arrêter."""
     with open(log_path, 'w', encoding='utf-8', errors='replace') as log:
         kwargs = {'start_new_session': True} if os.name != 'nt' else \
             {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP}
         process = subprocess.Popen(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, env=env, **kwargs)
+        if running is not None:
+            running.add(process)
         try:
             return process.wait(timeout=max(timeout, 1))
         except subprocess.TimeoutExpired:
             return None
         finally:
             kill_tree(process)
+            if running is not None:
+                running.discard(process)
 
 
 def stryker_env() -> dict:
@@ -496,6 +503,13 @@ def target_note(meta: dict) -> list[str]:
     return out
 
 
+def unjudged_note(results: dict[str, dict]) -> list[str]:
+    """`Pending` : Stryker a échoué à jouer ces mutants (« not fully tested »). Les taire ferait lire un 100 % pour complet
+    (task-645 : 66 mutants sur 390)."""
+    unjudged = per_file(results, 'unjudged')
+    return [f'Mutants non jugés, échec de Stryker : {unjudged}. Le score ne porte que sur les autres.', ''] if unjudged else []
+
+
 def static_note(results: dict[str, dict]) -> list[str]:
     static = per_file(results, 'static')
     return [f'Mutants statiques, hors score (verdict instable) : {static}.', ''] if static else []
@@ -574,6 +588,7 @@ def render(meta: dict, results: dict[str, dict], lines: dict[str, set[int]]) -> 
     if per_file(results, 'uncompiled'):
         out += ['Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : '
                 + per_file(results, 'uncompiled') + '.', '']
+    out += unjudged_note(results)
     out += static_note(results)
     if on_changed:
         seen_by = ', '.join(f'`{p}`' for p in meta['test_projects'])

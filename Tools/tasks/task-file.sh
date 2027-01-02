@@ -18,6 +18,7 @@
 #   Tools/tasks/task-file.sh slug   "Délégation : tracer ce qui agit" [max]
 #   Tools/tasks/task-file.sh branch-slug task-400       # titre du fichier, en slug de branche (40 car.)
 #
+#   Tools/tasks/task-file.sh next [N]                 # N numéros libres (1 par défaut), tasks/onhold/ compris
 #   Tools/tasks/task-file.sh branch task-400 [feat|fix|chore]
 #   Tools/tasks/task-file.sh staging 400 410 20261213 forge-2
 #
@@ -164,6 +165,21 @@ cmd_staging() {
   printf 'forge/hpf-staging-task-%s-%s-%s-%s\n' "$@"
 }
 
+# next [N] — les prochains numéros libres. Le plus haut se lit dans le dossier local ET sur origin/develop (le local peut
+# avoir des dizaines de commits de retard), sous-dossiers compris : une task écrite dans tasks/onhold/ garde son numéro.
+cmd_next() {
+  local count=${1:-1} root last i
+  [[ $# -le 1 && $count =~ ^[1-9][0-9]?$ ]] || { echo "usage: task-file.sh next [N]" >&2; return 64; }
+  root=$(forge_root) || return 1
+  git -C "$root" fetch -q origin develop 2>/dev/null \
+    || echo "task-file.sh: origin injoignable, numéro lu sur la dernière version connue" >&2
+  last=$({ (cd "$root" && find tasks -name '*.md')
+           git -C "$root" ls-tree -r --name-only origin/develop -- tasks 2>/dev/null; } \
+         | sed -nE 's#^.*/[a-z]+-task-([0-9]+)(_[^/]*)?\.md$#\1#p' | sort -n | tail -1)
+  [ -n "$last" ] || { echo "task-file.sh: aucun task file trouvé" >&2; return 1; }
+  for ((i = 1; i <= count; i++)); do printf 'task-%d\n' $((10#$last + i)); done
+}
+
 action=${1:-}
 [ $# -gt 0 ] && shift
 case "$action" in
@@ -172,8 +188,9 @@ case "$action" in
   name)        cmd_name "$@" ;;
   slug)        [ $# -ge 1 ] || { echo "usage: task-file.sh slug \"{titre}\" [max]" >&2; exit 64; }
                slug "$@"; echo ;;
+  next)        cmd_next "$@" ;;
   branch)      cmd_branch "$@" ;;
   staging)     cmd_staging "$@" ;;
   branch-slug) cmd_branch_slug "$@" ;;
-  *) sed -n '2,25p' "${BASH_SOURCE[0]}" >&2; exit 64 ;;
+  *) sed -n '2,26p' "${BASH_SOURCE[0]}" >&2; exit 64 ;;
 esac

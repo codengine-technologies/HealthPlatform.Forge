@@ -6,11 +6,12 @@
     epreuve.py run     {périmètre} --projet NOM --filtre CLASSE [--graines 3] [--secondes 40] [--sabotage R1]
     epreuve.py mutation {périmètre} --cible src/….cs:120-180 …   Stryker sur ces lignes : ce qu'aucun test unitaire ne voit
     epreuve.py filet   {périmètre} --tests PROJET[:Classe|Classe] …   les tests existants voient-ils chaque sabotage ?
-    epreuve.py check   {périmètre} --dossier Docs/audits/epreuves/{campagne}
+    epreuve.py check   {périmètre} --dossier Docs/audits/epreuves/{campagne} [--livrables]
     epreuve.py clean   {périmètre}
+    epreuve.py rejouer --depot {clone} [--seul NOM --rejoue GRAINE]   la suite gardée dans api-mail (rejeu.py)
 
 Tout se passe dans la copie : le clone d'api-mail n'est ni modifié ni basculé (un `git fetch` seulement).
-Codes : 0 fait ; 1 contrôle refusé ou sabotage non vu ; 2 erreur d'outil ; 4 graphify absent (repli : Serena ou grep).
+Codes : 0 fait ; 1 contrôle refusé, sabotage non vu ou écart nouveau ; 2 erreur d'outil ou rejeu partiel ; 4 graphify absent (repli : Serena ou grep).
 """
 from __future__ import annotations
 
@@ -23,18 +24,20 @@ import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE.parent / 'audit'), str(HERE.parent / 'contre-analyse'), str(HERE.parent / 'mutation')]
+sys.path[:0] = [str(HERE), str(HERE.parent / 'audit'), str(HERE.parent / 'contre-analyse'), str(HERE.parent / 'mutation')]
 import mutation as stryker  # noqa: E402
+import rejeu  # noqa: E402
 from audit import SENSITIVE  # noqa: E402
 from gate import matrix  # noqa: E402
 
 MARK = '.forge-epreuve'
+OLD_DAYS = 14
+KIT = 'tests/mss.mail.testing.shared/Epreuves/Epreuve.cs'  # la seule source du kit : la suite d'api-mail et les campagnes le partagent
 SLUG = re.compile(r'^[a-z0-9][a-z0-9-]{1,50}$')
 RULE_ROW = re.compile(r'^\|\s*(R\d+)\s*\|(.+)\|\s*$', re.M)
 STATUSES = ('validée', 'écrite', 'proposée')
@@ -51,7 +54,18 @@ class ToolError(Exception):
 def copy_dir(name: str) -> Path:
     if not SLUG.match(name):
         raise ToolError(f'périmètre invalide : {name}')
-    return Path(tempfile.gettempdir()) / 'forge-epreuves' / name
+    return copies() / name
+
+
+def copies() -> Path:
+    """Un dossier durable, hors des dépôts : sous le dossier temporaire, un redémarrage perdait la campagne."""
+    return Path(os.environ.get('FORGE_EPREUVES') or Path.home() / '.forge-epreuves')
+
+
+def old_copies(root: Path, now: float) -> list[str]:
+    """Les copies oubliées : signalées, jamais effacées d'office."""
+    return [f'{p.name} ({int((now - (p / MARK).stat().st_mtime) / 86400)} jours)' for p in sorted(root.glob('*'))
+            if (p / MARK).is_file() and now - (p / MARK).stat().st_mtime > OLD_DAYS * 86400]
 
 
 def repo(name: str) -> Path:
@@ -88,13 +102,15 @@ def remove(path: Path) -> None:
 
 def prepare(args) -> int:
     base = copy_dir(args.perimetre)
+    for old in old_copies(copies(), time.time()):
+        print(f'copie de plus de {OLD_DAYS} jours : {old} ; à retirer par clean si la campagne est close', file=sys.stderr)
     if base.exists():
         if not args.refaire:
             print(f'copie déjà prête : {base} (--refaire pour repartir de zéro)')
             return 0
         remove(base)
     source = Path(args.source).resolve()
-    git(source, 'fetch', '-q', 'origin', 'develop')
+    git(source, 'fetch', '-q', 'origin')
     sha = git(source, 'rev-parse', args.ref).strip()
     base.mkdir(parents=True)
     (base / MARK).write_text(sha, encoding='utf-8')
@@ -253,8 +269,9 @@ def run(args) -> int:
     project = clone / 'tests' / args.projet
     if not project.is_dir():
         raise ToolError(f'projet introuvable : tests/{args.projet}')
-    (project / 'Epreuves').mkdir(exist_ok=True)
-    shutil.copyfile(HERE / 'kit/Epreuve.cs', project / 'Epreuves/Epreuve.cs')
+    if args.sabotage:
+        same_shot(base, args)
+    install_kit(clone, project)
     build = subprocess.run(['dotnet', 'build', str(project), '-v', 'q', '-nologo', '-clp:ErrorsOnly'], capture_output=True, text=True,
                            encoding='utf-8', errors='replace')
     if build.returncode:
@@ -269,7 +286,8 @@ def run(args) -> int:
         if args.rejoue is not None:
             env['EPREUVE_REJOUE'] = str(args.rejoue)
         log = (out / f'graine-{seed}.log').open('w', encoding='utf-8')
-        jobs.append((seed, log, subprocess.Popen(['dotnet', 'test', str(project), '--no-build', '--filter', f'FullyQualifiedName~{args.filtre}'],
+        jobs.append((seed, log, subprocess.Popen(['dotnet', 'test', str(project), '--no-build', '--filter', f'FullyQualifiedName~{args.filtre}',
+                                                  '--', 'xUnit.Explicit=on'],
                                                  env=env, stdout=log, stderr=log)))
     failed = []
     for seed, log, job in jobs:
@@ -289,26 +307,54 @@ def run(args) -> int:
         return record_sabotage(base, clone, args, result)
     store = base / 'resultats.json'
     known = json.loads(store.read_text(encoding='utf-8')) if store.is_file() else {}
-    known[args.filtre] = result | {'revision': (base / MARK).read_text(encoding='utf-8')}
+    known[args.filtre] = result | {'revision': (base / MARK).read_text(encoding='utf-8'), 'secondes': args.secondes, 'graines': args.graines}
     store.write_text(json.dumps(known, ensure_ascii=False, indent=1), encoding='utf-8')
     return 0
 
 
+def install_kit(clone: Path, project: Path) -> None:
+    """Le kit vient d'api-mail. Un projet qui ne référence pas les outils partagés en reçoit une copie, dans la copie."""
+    kit = clone / KIT
+    if not kit.is_file():
+        raise ToolError(f'{KIT} absent : révision antérieure à task-645')
+    if not any('mss.mail.testing.shared' in f.read_text(encoding='utf-8-sig') for f in project.glob('*.csproj')):
+        (project / 'Epreuves').mkdir(exist_ok=True)
+        shutil.copyfile(kit, project / 'Epreuves/Epreuve.cs')
+
+
+def same_shot(base: Path, args) -> dict:
+    """Le tir normal du même test, de même durée : sinon les deux comptes ne se comparent pas."""
+    store = base / 'resultats.json'
+    normal = json.loads(store.read_text(encoding='utf-8')).get(args.filtre) if store.is_file() else None
+    if normal is None:
+        raise ToolError(f'aucun tir normal de {args.filtre} : le jouer avant le sabotage')
+    if (normal.get('secondes'), normal.get('graines')) != (args.secondes, args.graines):
+        raise ToolError(f"tir normal de {normal.get('graines')} graines × {normal.get('secondes')} s, sabotage de {args.graines} × "
+                        f'{args.secondes} s : durées différentes, rien à comparer')
+    return normal
+
+
+def judge(before: dict, after: dict) -> tuple[bool, str]:
+    """Un sabotage est vu à un genre d'écart nouveau, ou à un taux d'écarts par vérification nettement plus haut."""
+    new = sorted(set(after.get('genres', {})) - set(before.get('genres', {})))
+    if new:
+        return True, 'genres nouveaux : ' + ' ; '.join(new[:5])
+    seen, checks = after.get('ecarts', 0), after.get('verifications', 0)
+    expected = before.get('ecarts', 0) / max(before.get('verifications', 0), 1) * checks
+    return (seen >= 1.5 * expected and seen - expected >= 5), f'{seen} écarts sur {checks}, {expected:.1f} attendus au taux normal'
+
+
 def record_sabotage(base: Path, clone: Path, args, result: dict) -> int:
     """Une règle qui tient ne vaut que si un défaut volontaire la fait casser."""
-    seen = result['regles'].get(args.sabotage, {}).get('ecarts', 0)
-    normal = base / 'resultats.json'
-    before = 0
-    if normal.is_file():
-        for r in json.loads(normal.read_text(encoding='utf-8')).values():
-            before += r['regles'].get(args.sabotage, {}).get('ecarts', 0)
+    after = result['regles'].get(args.sabotage, {})
+    seen, why = judge(same_shot(base, args)['regles'].get(args.sabotage, {}), after)
     store = base / 'sabotages.json'
     known = json.loads(store.read_text(encoding='utf-8')) if store.is_file() else {}
-    known[args.sabotage] = {'vu': seen > before, 'ecarts': seen, 'diff': git(clone, 'diff', '--', 'src')}
+    known[args.sabotage] = {'vu': seen, 'raison': why, 'ecarts': after.get('ecarts', 0), 'diff': git(clone, 'diff', '--', 'src')}
     store.write_text(json.dumps(known, ensure_ascii=False, indent=1), encoding='utf-8')
     git(clone, 'checkout', '--', 'src')
-    print(f"\nsabotage de {args.sabotage} : {'VU' if seen > before else 'PAS VU, la règle ne protège pas'} ; src/ remis en état")
-    return 0 if seen > before else 1
+    print(f"\nsabotage de {args.sabotage} : {'VU' if seen else 'PAS VU, la règle ne protège pas'} ({why}) ; src/ remis en état")
+    return 0 if seen else 1
 
 
 # ---------------------------------------------------------------- mutation
@@ -347,11 +393,14 @@ def fresh_clone(name: str, folder: str) -> Path:
 
 def mutation_text(result: dict) -> str:
     out = [f"Stryker.NET {result['version']}, {result['secondes']} s, tests unitaires seuls", '',
+           *(f"Classes jouées de `{tests}` : {', '.join(names)}\n" for tests, names in result.get('classes', {}).items()),
+           *(f'Aucune classe de tests liée, non muté : `{path}`\n' for path in result.get('sans_classe', [])),
            '| Fichier | Vus | Survivants | Sans test | Score |', '|---|---|---|---|---|']
     for path, r in sorted(result['fichiers'].items()):
         c = r['counts']
         out.append(f"| `{path}` | {sum(c.get(x, 0) for x in stryker.DETECTED)} | {c.get('Survived', 0)} | {c.get('NoCoverage', 0)} "
                    f"| {stryker.fmt(stryker.score(c))} |")
+    out += ['', *stryker.unjudged_note(result['fichiers'])]
     static = stryker.per_file(result['fichiers'], 'static')
     if static:
         out += ['', f'Mutants statiques, hors score et non listés (verdict instable) : {static}.']
@@ -373,14 +422,23 @@ def mutation(args) -> int:
     out = base / 'sorties' / 'mutation'
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    config = out / 'stryker-config.json'
-    config.write_text(json.dumps({'stryker-config': {'ignore-methods': stryker.IGNORE_METHODS}}), encoding='utf-8')
-    started, found = time.monotonic(), {}
+    started, found, played, alone = time.monotonic(), {}, {}, []
     for prefix, paths in stryker.group(sorted({t[0] for t in targets})).items():
         project, tests = stryker.PROJECTS[prefix]
         if stryker.switch_to_mtp(clone, tests) is None:
             raise ToolError(f'{tests} : moteur de test inconnu, le score ne voudrait rien dire')
         stryker.protect_expressions(clone, prefix)
+        options: dict = {'ignore-methods': stryker.IGNORE_METHODS}
+        if prefix in stryker.RELATED_TESTS_ONLY:  # la suite entière viderait la borne avant le premier mutant
+            classes, unreached = stryker.related_tests(clone, prefix, tests, paths)
+            alone += unreached
+            paths = [path for path in paths if path not in unreached]
+            if not paths:
+                continue
+            played[Path(tests).stem] = classes
+            options['test-case-filter'] = '|'.join(f'FullyQualifiedName~{c}' for c in classes)
+        config = out / f'{Path(tests).stem}.config.json'
+        config.write_text(json.dumps({'stryker-config': options}), encoding='utf-8')
         spans = [path + span((clone / path).read_bytes().decode('utf-8-sig'), first, last)
                  for path, first, last in targets if path in paths]
         run_out = out / Path(tests).stem
@@ -395,8 +453,9 @@ def mutation(args) -> int:
             raise ToolError(f'{tests} : {wrong}')
         found |= results
     if not found:
-        raise ToolError('aucun mutant produit : vérifier les lignes visées')
-    result = {'version': version, 'secondes': round(time.monotonic() - started), 'cibles': args.cible, 'fichiers': found}
+        raise ToolError('aucun mutant produit : vérifier les lignes visées' + (f' ; sans classe de tests : {", ".join(alone)}' if alone else ''))
+    result = {'version': version, 'secondes': round(time.monotonic() - started), 'cibles': args.cible, 'classes': played,
+              'sans_classe': alone, 'fichiers': found}
     (base / 'mutation.json').write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding='utf-8')
     print(mutation_text(result))
     return 0
@@ -430,6 +489,65 @@ def chosen_defects(base: Path, names: list[str] | None) -> dict[str, str]:
     return {k: v for k, v in found.items() if not names or k in names}
 
 
+def put(clone: Path, name: str, diff: str) -> bool:
+    """Pose un défaut. Faux s'il ne se pose pas ; un diff qui ne change rien est une erreur, jamais un « non vu »."""
+    before = git(clone, 'diff', '--', 'src')
+    r = subprocess.run(['git', '-C', str(clone), 'apply', '--ignore-whitespace', '-'], input=diff, text=True, encoding='utf-8',
+                       capture_output=True)
+    if r.returncode:
+        return False
+    if git(clone, 'diff', '--', 'src') == before:
+        raise ToolError(f'défaut {name} : posé, mais src/ n\'a pas changé')
+    return True
+
+
+def groups(clone: Path, defects: dict[str, str]) -> list[list[str]]:
+    """Les défauts à poser ensemble. Deux défauts sur les mêmes lignes vont dans deux groupes."""
+    found, left = [], dict(defects)
+    while left:
+        group = [name for name, diff in left.items() if put(clone, name, diff)]
+        git(clone, 'checkout', '--', 'src')
+        if not group:
+            raise ToolError(f'défaut non applicable : {", ".join(left)}')
+        found.append(group)
+        left = {k: v for k, v in left.items() if k not in group}
+    return found
+
+
+INTEGRATION = 'mss.mail.integration.tests'
+
+
+def sift(defects: dict[str, str], plans: list[tuple[str, str | None]], play, save) -> None:
+    """Du moins cher au plus cher : unitaires, puis intégration ciblée, puis une suite entière avec ce qui reste.
+
+    `play(nom, défauts posés, plans)` rend les tests rouges {test: projet} ; `save(défaut, rouges, étape)` garde le verdict."""
+    left = dict(defects)
+    for stage, chosen in (('unitaires', [p for p in plans if p[0] != INTEGRATION]),
+                          ('intégration ciblée', [p for p in plans if p[0] == INTEGRATION and p[1]])):
+        if not left or not chosen:
+            continue
+        normal = play('intact', [], chosen)  # un rouge déjà présent sans défaut ne garde rien
+        for name in list(left):
+            red = {t: p for t, p in play(name, [name], chosen).items() if t not in normal}
+            if red:
+                save(name, red, stage)
+                del left[name]
+    if not left:
+        return
+    whole = [(project, None) for project in dict.fromkeys(p for p, _ in plans)]
+    suspects = play('ensemble', list(left), whole)
+    if suspects:  # un rouge ne dit pas quel défaut il voit : le rejouer seul, sur le code intact puis sous chaque défaut
+        only = [(project, '|'.join(t for t, p in suspects.items() if p == project)) for project in dict.fromkeys(suspects.values())]
+        normal = play('ensemble-intact', [], only)
+        for name in list(left):
+            red = {t: p for t, p in play(f'ensemble-{name}', [name], only).items() if t not in normal}
+            if red:
+                save(name, red, 'suite entière')
+                del left[name]
+    for name in left:
+        save(name, {}, 'suite entière')
+
+
 def filet(args) -> int:
     """Remet chaque sabotage et joue les tests **existants** : une règle que rien ne garde a besoin d'un test."""
     repo(args.perimetre)
@@ -438,12 +556,13 @@ def filet(args) -> int:
     clone, out = fresh_clone(args.perimetre, 'filet'), base / 'sorties' / 'filet'
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    plans = [(t.split(':', 1) + [None])[:2] for t in args.tests]
+    plans = [tuple((t.split(':', 1) + [None])[:2]) for t in args.tests]
+    groups(clone, defects)  # un défaut qui ne se pose pas arrête tout avant le premier tir
 
-    def round_(name: str) -> dict:
-        build(clone, [p for p, _ in plans])
+    def round_(name: str, targets: list) -> dict:
+        build(clone, [p for p, _ in targets])
         jobs = []
-        for project, classes in plans:  # puis ensemble : rien n'est plus écrit
+        for project, classes in targets:  # puis ensemble : rien n'est plus écrit
             cmd = ['dotnet', 'test', str(clone / 'tests' / project), '--no-build', '-nologo']
             if classes:
                 cmd += ['--filter', '|'.join(f'FullyQualifiedName~{c}' for c in classes.split('|'))]
@@ -460,19 +579,26 @@ def filet(args) -> int:
             red |= {f: project for f in failed}
         return red
 
-    normal = round_('intact')  # un rouge déjà présent sans défaut ne garde rien
+    def play(name: str, posed: list[str], targets: list) -> dict:
+        red = {}
+        for n, group in enumerate(groups(clone, {k: defects[k] for k in posed}) if posed else [[]]):
+            for defect in group:
+                put(clone, defect, defects[defect])
+            try:
+                red |= round_(f'{name}-{n}' if n else name, targets)
+            finally:
+                git(clone, 'checkout', '--', 'src')
+        return red
+
     store = base / 'filet.json'
     result = json.loads(store.read_text(encoding='utf-8')) if store.is_file() else {}
-    for rule, diff in defects.items():
-        r = subprocess.run(['git', '-C', str(clone), 'apply', '--ignore-whitespace', '-'], input=diff, text=True,
-                           encoding='utf-8', capture_output=True)
-        if r.returncode:
-            raise ToolError(f'défaut {rule} : diff non applicable : {r.stderr[:300]}')
-        red = {t: p for t, p in round_(rule).items() if t not in normal}
-        git(clone, 'checkout', '--', 'src')
-        result[rule] = {'garde': bool(red), 'tests': red, 'joues': args.tests}
+
+    def save(name: str, red: dict, stage: str) -> None:
+        result[name] = {'garde': bool(red), 'tests': red, 'joues': args.tests, 'etape': stage}
         store.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding='utf-8')
-        print(f"{rule} : {'GARDÉ' if red else 'AUCUN TEST NE LE VOIT'} ({len(red)} rouges) {', '.join(list(red)[:5])}", flush=True)
+        print(f"{name} : {'GARDÉ' if red else 'AUCUN TEST NE LE VOIT'} ({stage}, {len(red)} rouges) {', '.join(list(red)[:5])}", flush=True)
+
+    sift(defects, plans, play, save)
     return 0
 
 
@@ -554,8 +680,73 @@ def check_text(rules_text: str, report: str, results: dict, sabotages: dict, lin
     return errors
 
 
+TEST_NAME = re.compile(r'^\s*public\s+(?:async\s+)?(?:Task|ValueTask|void)\s+(\w+)\s*\(', re.M)
+TRIAGE = (('mérite un test', r'mérite\w* un test'), ('à vérifier en intégration', r'(?:vérifier|vus?) (?:en|par) l?\W?intégration'),
+          ('équivalent ou sans intérêt', r'équivalent|sans intérêt'))
+
+
+def test_names(text: str) -> list[str]:
+    """Les méthodes de test d'un fichier publié : celles qui suivent un `[Fact]` ou un `[Theory]`."""
+    found = []
+    for part in re.split(r'(?=^\s*\[(?:Fact|Theory)\b)', text, flags=re.M)[1:]:
+        name = TEST_NAME.search(part)
+        if name:
+            found.append(name[1])
+    return found
+
+
+def check_deliverables(files: dict[str, str], report: str) -> list[str]:
+    """Ce qu'une campagne laisse : tests séparés, mutants triés, générateur. `files` : nom → texte du dossier."""
+    errors = [f'{name} absent' for name in ('regles.md', 'mutants.md', 'mutation.json') if name not in files]
+    if not any(re.match(r'Epreuve\w*\.cs\.txt$', name) for name in files):
+        errors.append('générateur absent : Epreuve*.cs.txt')
+    greens = [name for name in files if name.endswith('TestsVerts.cs.txt')]
+    errors += [f'{name} : aucun test ([Fact] ou [Theory])' for name in greens if not test_names(files[name])]
+    if not greens and not re.search(r'^- \*\*Tests verts\*\* : aucun : .{10,}', report, re.M):
+        errors.append('*TestsVerts.cs.txt absent, sans ligne « - **Tests verts** : aucun : {raison} » au rapport')
+    marks = list(FINDING.finditer(report))
+    known = {m[1] for m in marks}
+    proven = set()
+    for file in sorted(name for name in files if name.endswith('TestsRouges.cs.txt')):
+        for name in test_names(files[file]):
+            ids = {f'E{n}' for n in re.findall(r'(?:^|_)E(\d+)(?=_|$)', name)}
+            if not ids or ids - known:
+                errors.append(f'{file} : {name} sans constat ({", ".join(sorted(ids - known)) or "aucun E… dans son nom"})')
+            proven |= ids
+    for n, m in enumerate(marks):
+        body = report[m.end():marks[n + 1].start() if n + 1 < len(marks) else len(report)]
+        fields = {k.strip(): v.strip() for k, v in FIELD.findall(body)}
+        if m[1] in proven or not fields.get('Verdict', 'défaut').startswith(('défaut', 'question')):
+            continue
+        if not re.match(r'aucun : .{10,}', fields.get('Test rouge', '')):
+            errors.append(f'{m[1]} : ni test rouge, ni « - **Test rouge** : aucun : {{raison}} »')
+    if 'mutants.md' in files:
+        text = files['mutants.md']
+        # Un titre, un tableau, une liste ou un texte en gras : une phrase qui cite le tri n'est pas un tri.
+        sorting = '\n'.join(line for line in text.splitlines() if re.match(r'\s*(?:#|\||[-*]|\d+[.)])', line))
+        errors += [f'mutants.md : tri absent, « {label} » (écrire « aucun » s\'il n\'y en a pas)' for label, pattern in TRIAGE
+                   if not re.search(pattern, sorting, re.I)]
+        if not re.search(r'\d+(?:[.,]\d+)?\s*%', text):
+            errors.append('mutants.md : score absent')
+        if not re.search(r'par méthode', text, re.I):
+            errors.append('mutants.md : liste groupée par méthode absente')
+    for name, text in sorted(files.items()):
+        errors += [f'{name} : donnée sensible possible : {label}' for label, pattern in SENSITIVE if pattern.search(text)]
+    return errors
+
+
+def read_folder(folder: Path) -> dict[str, str]:
+    return {f.name: f.read_text(encoding='utf-8-sig') for f in sorted(folder.iterdir()) if f.is_file()}
+
+
 def check(args) -> int:
-    clone, base, folder = repo(args.perimetre), copy_dir(args.perimetre), Path(args.dossier)
+    folder = Path(args.dossier)
+    if args.livrables:  # la copie est partie : seul le dossier publié se relit
+        files = read_folder(folder)
+        errors = check_deliverables(files, files.get('rapport.md', ''))
+        print('\n'.join('REFUS ' + e for e in errors) or 'livrables conformes')
+        return 1 if errors else 0
+    clone, base = repo(args.perimetre), copy_dir(args.perimetre)
     sha = (base / MARK).read_text(encoding='utf-8')
 
     def load(name: str) -> dict:
@@ -573,8 +764,23 @@ def check(args) -> int:
     broken = {k for r in load('resultats.json').values() for k, b in r['regles'].items() if b['ecarts']}
     errors += check_net(parse_rules((folder / 'regles.md').read_text(encoding='utf-8')), broken,
                         (folder / 'rapport.md').read_text(encoding='utf-8'), bool(load('mutation.json')), load('filet.json'))
+    files = read_folder(folder)
+    errors += check_deliverables(files, files['rapport.md'])
     print('\n'.join('REFUS ' + e for e in errors) or 'rapport conforme')
     return 1 if errors else 0
+
+
+# ---------------------------------------------------------------- rejouer
+
+def replay(args) -> int:
+    """La commande unique de la suite gardée dans api-mail : celle de la nuit, et celle d'un rejeu à la main."""
+    try:
+        result = rejeu.replay(Path(args.depot).resolve(), ROOT, Path(args.sortie or copies() / 'rejeu').resolve(), args.date,
+                              minutes=args.minutes, only=args.seul, case=args.rejoue)
+    except rejeu.ReplayError as e:
+        raise ToolError(str(e)) from e
+    print('\n'.join(rejeu.render(result)))
+    return 1 if result.get('nouveaux') else 0 if result['etat'] in ('ok', 'absente') else 2
 
 
 def main(argv: list[str]) -> int:
@@ -600,12 +806,20 @@ def main(argv: list[str]) -> int:
     c['filet'].add_argument('--tests', nargs='+', required=True)
     c['filet'].add_argument('--defauts', nargs='+', metavar='R1', help='seulement ceux-là (R1 : sabotage, S1 : survivant)')
     c['check'].add_argument('--dossier', required=True)
+    c['check'].add_argument('--livrables', action='store_true', help='le dossier publié seul, sans la copie de travail')
+    r = c['rejouer'] = sub.add_parser('rejouer')
+    r.add_argument('--depot', required=True, help='un clone d\'api-mail où construire ; jamais choisi à la place de l\'appelant')
+    r.add_argument('--date', default=rejeu.today())
+    r.add_argument('--minutes', type=float, default=rejeu.MINUTES)
+    r.add_argument('--sortie')
+    r.add_argument('--seul', nargs='+', metavar='NOM')
+    r.add_argument('--rejoue', type=int, metavar='GRAINE', help='un seul cas, avec un seul --seul')
     args = p.parse_args(argv)
     try:
         if args.cmd == 'clean':
             remove(copy_dir(args.perimetre))
             return 0
-        return {'prepare': prepare, 'carte': carte, 'run': run, 'mutation': mutation, 'filet': filet, 'check': check}[args.cmd](args)
+        return {'prepare': prepare, 'carte': carte, 'run': run, 'mutation': mutation, 'filet': filet, 'check': check, 'rejouer': replay}[args.cmd](args)
     except (ToolError, subprocess.CalledProcessError, OSError) as e:
         print(f'ERREUR {e}', file=sys.stderr)
         return 2

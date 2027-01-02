@@ -6,7 +6,9 @@ Le verrou et les comptes rendus sont éprouvés sur des dépôts git temporaires
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
+import io
 import json
 import os
 import subprocess
@@ -17,7 +19,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path, PurePosixPath
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / name) for name in ('e2e', 'epreuve', 'mutation')]
 import nightly  # noqa: E402
 
 ENV = {'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
@@ -397,6 +399,102 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(nightly.NightError, msg=bad):
                 nightly.parse_refs(bad)
         self.assertEqual(nightly.parse_refs(['api-mail=essai/x']), {'api-mail': 'origin/essai/x'})
+
+
+class EpreuvesTests(unittest.TestCase):
+    """task-645, règle 13 : les épreuves sont un constat, jamais le verdict e2e."""
+    ECART = {'etat': 'ecarts', 'connus': 4, 'disparus': [], 'muettes': [], 'non_joues': [], 'pannes': [], 'depart_neuf': 1_036_600_000, 'minutes': 9,
+             'tirs': [{'generateur': 'fils', 'tir': 'fixe', 'cas': 19, 'verifications': 200}],
+             'nouveaux': [{'generateur': 'fils', 'campagne': 'c', 'regle': 'R2', 'genre': 'nombre faux', 'nombre': 3, 'tirs': ['fixe'],
+                           'graine': 10000004, 'exemple': 'objet du message', 'nature': 'constat', 'simultane': False}]}
+
+    def night(self, tmp: Path, replay, publish=None) -> tuple[int, dict, str, str]:
+        """Une nuit verte entière, outils simulés, avec ces épreuves."""
+        n = nightly.Night(tmp, tmp / 'ws', '2027-01-02', 'forge-1', {}, push=False)
+        self.reports = reports = []
+        self.sent = []
+
+        def notify(args, **kwargs):
+            self.sent.append(args[-1])
+        with patch.object(n, 'prepare', return_value={'api-mail': {'ref': 'origin/develop', 'sha': 'a' * 40}}), \
+                patch.object(n, 'measure', return_value=0), patch.object(n, 'step'), patch.object(n, 'set_aside'), \
+                patch.object(n, 'restore'), patch.object(n, 'play', return_value=({'mobile': 0, 'angular': 0}, {})), \
+                patch.object(n, 'gate', return_value=0), patch.object(nightly, 'help_state', return_value=None), \
+                patch.object(n, 'commits_since', return_value=('2027-01-01', {'api-mail': ['abc fix: x']})), \
+                patch.object(n, 'publish', side_effect=publish or (lambda text: reports.append(text) or 'r.md')), \
+                patch.object(n, 'url', return_value='u'), patch.object(nightly.subprocess, 'run', side_effect=notify), \
+                patch('mutation.stop_on_signal'), patch('rejeu.replay', side_effect=replay), \
+                contextlib.redirect_stdout(io.StringIO()):  # l'émoji du message casse une console cp1252
+            code = n.run()
+        return code, nightly.meta_of(reports[-1]), reports[-1], self.sent[-1]
+
+    def test_verdict_e2e_publie_et_annonce_avant_les_epreuves(self) -> None:
+        """Revue de task-645, B1 : un arrêt pendant les épreuves perdait le compte rendu, donc une nuit rouge."""
+        for stop in (SystemExit(143), KeyboardInterrupt()):
+            with tempfile.TemporaryDirectory() as tmp, self.assertRaises(type(stop)):
+                self.night(Path(tmp), stop)
+            meta = nightly.meta_of(self.reports[0])
+            self.assertEqual((meta['verdict'], meta['epreuves']['etat'], len(self.sent)), ('vert', 'en cours', 1))
+            self.assertEqual(nightly.merge_verdict([meta], None)[0], 0)
+
+    def test_seconde_publication_en_echec_garde_le_code_de_la_nuit(self) -> None:
+        def publish(text):
+            self.reports.append(text)
+            if len(self.reports) == 2:
+                raise nightly.NightError('push refusé')
+            return 'r.md'
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.night(Path(tmp), lambda *a, **k: self.ECART, publish)[0], 0)
+
+    def test_rien_de_neuf_un_seul_message(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.night(Path(tmp), lambda *a, **k: {**self.ECART, 'etat': 'ok', 'nouveaux': []})
+        self.assertEqual(len(self.sent), 1)
+
+    def test_module_d_epreuves_casse_sans_effet(self) -> None:
+        """Revue de task-645, B4 : `import rejeu` en tête de nightly.py arrêtait aussi `merge-check`."""
+        self.assertNotIn('rejeu', vars(nightly))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {'rejeu': None}):
+            n = nightly.Night(Path(tmp), Path(tmp) / 'ws', '2027-01-02', 'forge-1', {}, push=False)
+            state, section = n.epreuves({'api-mail': {}})
+        self.assertEqual(state['etat'], 'outillage')
+        self.assertIn('ModuleNotFoundError', '\n'.join(section))
+
+    def test_preparation_en_echec_ne_rejoue_pas_le_clone_de_la_veille(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch('rejeu.replay', side_effect=AssertionError('joué')):
+            n = nightly.Night(Path(tmp), Path(tmp) / 'ws', '2027-01-02', 'forge-1', {}, push=False)
+            self.assertEqual(n.epreuves({})[0]['compteurs'], 'épreuves : non jouées')
+
+    def test_ecart_dans_sa_section_sans_changer_verdict_ni_merge(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            code, meta, text, telegram = self.night(Path(tmp), lambda *a, **k: self.ECART)
+        self.assertEqual((code, meta['verdict'], meta['epreuves']['etat']), (0, 'vert', 'ecarts'))
+        self.assertEqual(nightly.merge_verdict([meta], None)[0], 0)
+        for expected in ('## Épreuves', 'R2, nombre faux', '10000004', 'objet du message', 'abc fix: x', '2027-01-01'):
+            self.assertIn(expected, text)
+        self.assertIn('épreuves : 1 écart(s) nouveau(x), 4 connus', telegram)
+        self.assertNotIn('objet du message', telegram)
+        self.assertNotIn('nombre faux', telegram)
+
+    def test_panne_d_une_epreuve_sans_effet_sur_le_verdict(self) -> None:
+        def broken(*args, **kwargs):
+            raise RuntimeError('docker arrêté')
+        with tempfile.TemporaryDirectory() as tmp:
+            code, meta, text, telegram = self.night(Path(tmp), broken)
+        self.assertEqual((code, meta['verdict'], meta['epreuves']['etat']), (0, 'vert', 'outillage'))
+        self.assertIn('docker arrêté', text)
+        self.assertIn('épreuves : outillage', telegram)
+
+    def test_borne_et_genre_disparu_dits_au_compte_rendu(self) -> None:
+        result = {**self.ECART, 'etat': 'partiel', 'nouveaux': [], 'non_joues': ['pannes (neuf)'],
+                  'disparus': [{'generateur': 'fils', 'regle': 'R1', 'genre': 'perdu', 'constat': 'E3'}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            code, _, text, telegram = self.night(Path(tmp), lambda *a, **k: result)
+        self.assertEqual(code, 0)
+        self.assertIn('borne de durée atteinte : pannes (neuf)', text)
+        self.assertIn('Corrigé ?', text)
+        self.assertIn('E3', text)
+        self.assertIn('1 à retirer', telegram)
 
 
 class PrepareTests(unittest.TestCase):
