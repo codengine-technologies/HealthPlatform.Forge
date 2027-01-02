@@ -2750,6 +2750,8 @@ couverture Sonar, puis reproduit sur la seule collection `UseCases`).
   terminés.
 - Un test qui lit le journal **vide le canal avant d'agir**, comme `MovingMessages_InvalidatesTheListingAndStatus…`.
 - Un test vert seul et rouge en suite complète se rejoue d'abord **sur sa collection** : c'est elle qui partage l'état.
+- **Récidive (task-653)** : `BackgroundSyncIngestionTests` relisait ses traces sans vider le canal avant d'agir. Vert dans l'ordre habituel, rouge
+  quand la suite est jouée en lots. Le grep à passer couvre aussi `DrainTracesOf`.
 - Preuve rouge : remplir le canal (`while (writer.TryWrite(new())) { }`) juste avant le geste. Sans `ForgetTraces()`, le test
   rougit sur un journal vide ; avec, il reste vert. Relire ses propres tests avec ce grep avant la revue :
   `PersistAndReadJournalAsync` ou `TakeTraces` sans `ForgetTraces()` plus haut dans le test.
@@ -4939,6 +4941,23 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 **Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.
 
 
+
+---
+
+## meme-definition-liste-et-detail — une ligne qui annonce un nombre compte ce que son détail affiche
+
+**Occurrences : 1** (task-653 — la liste comptait les accusés et les brouillons, que l'échange ouvert n'affiche pas : « 6 messages » pour
+cinq, et une ligne en gras qui le restait après lecture.)
+
+**Consignes** :
+- Ce qu'est un message d'un échange s'écrit une fois : `ThreadMessages` (base de la boîte). L'échange ouvert, la liste connectée et la liste
+  hors ligne la lisent. Ne pas réécrire un filtre « ni accusé ni brouillon » à côté.
+- Un test compare les deux réponses réelles : le nombre de la ligne et le `TotalCount` du détail, sur le même jeu de données.
+- Retirer une ligne d'une liste demande de dire **où** le médecin verra encore l'information. Un échec de distribution ne s'efface pas.
+- Dans un test, un accusé ou un brouillon cite **tout** l'échange (`References`). Avec le seul `In-Reply-To`, il reste hors du fil et le test
+  est vert sans la règle.
+
+**Preuve** : `ConversationEndToEndTests.AReadReceiptAndADraft_…` et `ThreadCountConvergenceTests`, rouges sans la règle (nombre 5 au lieu de 3).
 
 ---
 
