@@ -104,23 +104,23 @@ Une seule signature, la vôtre, au-dessus du message cité, telle que l'écran l
 
 ## Definition of Done
 
-- [ ] Build et tests verts sur chaque dépôt touché ; `contract_impact.py check` lu, son verdict noté
-- [ ] Les 3 tests rouges sont intégrés, vus rouges, puis verts ; le message **reçu** est relu (règle 1b)
-- [ ] « Aucune signature » : test d'intégration pour chaque porte d'envoi de la règle 7
-- [ ] Le choix est gardé dans un brouillon enregistré puis rouvert : test d'intégration
-- [ ] Une autre signature que celle par défaut est choisie : elle seule part, au-dessus de la citation
-- [ ] Brouillon repris : titulaire vers délégataire, délégataire vers titulaire, et personne sans signature
-- [ ] Sans choix transmis : la signature par défaut part, une seule fois, au-dessus de la citation (Q1)
-- [ ] La signature ajoutée par le serveur est dans la version en texte simple du message **reçu**, une seule fois : test
+- [x] Build et tests verts sur chaque dépôt touché ; `contract_impact.py check` lu, son verdict noté
+- [x] Les 3 tests rouges sont intégrés, vus rouges, puis verts ; le message **reçu** est relu (règle 1b)
+- [x] « Aucune signature » : test d'intégration pour chaque porte d'envoi de la règle 7
+- [x] Le choix est gardé dans un brouillon enregistré puis rouvert : test d'intégration
+- [x] Une autre signature que celle par défaut est choisie : elle seule part, au-dessus de la citation
+- [x] Brouillon repris : titulaire vers délégataire, délégataire vers titulaire, et personne sans signature
+- [x] Sans choix transmis : la signature par défaut part, une seule fois, au-dessus de la citation (Q1)
+- [x] La signature ajoutée par le serveur est dans la version en texte simple du message **reçu**, une seule fois : test
       d'intégration vu rouge (Q2, E10)
-- [ ] Brouillon « Aucune signature » envoyé par une autre personne : aucune signature, rouvert ou non : test d'intégration (Q3)
-- [ ] Web et mobile, tests unitaires vus rouges : le choix part avec le message et le brouillon ; un brouillon d'une autre personne
+- [x] Brouillon « Aucune signature » envoyé par une autre personne : aucune signature, rouvert ou non : test d'intégration (Q3)
+- [x] Web et mobile, tests unitaires vus rouges : le choix part avec le message et le brouillon ; un brouillon d'une autre personne
       s'ouvre avec la signature de la personne connectée
-- [ ] Scénario **E2E-SIGNATURE-002** : « Aucune signature » choisi, le message reçu n'en porte pas. Scénario **E2E-SIGNATURE-003** : un
+- [x] Scénario **E2E-SIGNATURE-002** : « Aucune signature » choisi, le message reçu n'en porte pas. Scénario **E2E-SIGNATURE-003** : un
       brouillon préparé par une délégataire et envoyé par le titulaire porte la seule signature du titulaire. `mobile: requis`,
       `angular: requis`, vus rouges
-- [ ] Fiches d'aide `signatures.md` et `brouillons.md` à jour ; `python Tools/aide/aide.py check --task task-648` vert
-- [ ] La PR api-mail rappelle les décisions Q1, Q2 et Q3
+- [x] Fiches d'aide `signatures.md` et `brouillons.md` à jour ; `python Tools/aide/aide.py check --task task-648` vert
+- [x] La PR api-mail rappelle les décisions Q1, Q2 et Q3
 
 ## Manual Test Plan
 
@@ -389,6 +389,18 @@ finale. Aide : sans objet depuis le passage 3 (aucune fiche périmée). Contrats
 |---|---|---|
 | Envoi de B refusé, brouillon rouvert et envoyé par A : seule la signature de A, deux versions | `ADraftWhoseSendByAnotherPersonFailed_ComesBackToItsAuthor_WithHerSignatureOnly` (web, mobile) | mutation de `TakeOverAsync`, 2 rouges sur 2 |
 
+### Passage 6 (validation finale) — APPROVED
+
+Relecteur : `reviewer`, diff `9f91e966..b7d2d40a` (un commit de tests). Serena : utilisé (1 recherche), complété par `git grep`.
+Build et tests : vert de /sonar réutilisé (api-mail `b7d2d40a`), vert de /develop réutilisé (client-mobile `92bf3a7`, client-angular `627e2a01`) ;
+dtos-mss `0013506` reconstruit, 0 erreur. Aucun retard sur les branches d'intégration.
+E2E : vert, les 2 scénarios du catalogue joués sur les deux clients. `api-mcp`, `client-mobile`, `client-angular` : aucun impact.
+Aide : fiche mise à jour (signatures, brouillons).
+
+Suggestion non retenue : préciser un commentaire de test (`SentSignatureEndToEndTests.cs:420`), à faire quand le fichier sera retouché.
+
+- `approved at` : dtos-mss `0013506`, api-mail `b7d2d40a`, client-mobile `92bf3a7`, client-angular `627e2a01`
+
 ## Mutation log
 
 **Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
@@ -427,6 +439,15 @@ Socle + 2 scénarios créés — E2E-SIGNATURE-002, E2E-SIGNATURE-003.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/89 — `awaiting-human-merge`
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/478 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/179 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13199 — `awaiting-human-merge`
+
+Ordre de merge : dtos-mss, api-mail, puis les deux clients, ensemble. Arbitrages A1 et A2 à trancher au merge.
 
 ## Timings
 
