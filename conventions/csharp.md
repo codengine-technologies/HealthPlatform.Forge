@@ -4922,3 +4922,22 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 - L'identifiant s'écrit avec ou sans chevrons, et la liste peut contenir des retours à la ligne : tester aussi qu'un vrai fil reste entier.
 
 **Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.
+
+---
+
+## interrupteur-lu-par-toutes-ses-routes — un interrupteur se lit à un seul endroit, et l'appelant d'un flux traite le flux vide
+
+**Occurrences : 1** (task-651, constat E1 de l'épreuve « réglages » du 2026-12-31)
+
+`ai_text_correction` coupait `correct-spelling`, mais pas sa voisine `correct-text` : le texte dicté partait quand même chez le
+fournisseur d'IA. Une fois la route coupée, second défaut : côté Blazor, `PostStreamingSseAsync` journalise un refus et rend une
+séquence **vide**, sans exception. Le repli de la dictée, écrit dans un `catch`, ne s'exécutait jamais, et le texte dicté était perdu.
+
+**Consigne** :
+- Une garde d'interrupteur est une méthode partagée (`EnsureTextCorrectionEnabledAsync`), appelée par **chaque** route qui rend la
+  fonction. À l'ajout d'une route d'IA, chercher d'abord quel interrupteur annonce la couper, et aligner sa description.
+- Le refus se décide avant d'ouvrir un flux SSE : après le premier octet, `ProblemDetails` n'est plus possible.
+- Avant de couper une route, lire ce que **chaque client** fait du refus. Un consommateur de flux traite « rien reçu » comme un
+  échec, pas seulement l'exception.
+
+**Preuve** : `DictationCorrectionSwitchIntegrationTests`, `NewMailComponentDictationFallbackTests` (vrai `AiService`, réponse 404).

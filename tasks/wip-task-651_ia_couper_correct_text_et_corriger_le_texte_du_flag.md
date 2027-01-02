@@ -1,6 +1,6 @@
 # task-651 — « ai_text_correction » coupé coupe toute la correction, et « ai_pipeline » dit ce qu'il coupe
 
-**Repos**: api-mail
+**Repos**: api-mail, client-blazor
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
@@ -117,6 +117,8 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 > `client-angular` même branche → feature/nova-mss-weda-integration @8691cb8e.
 
 - `api-mail` (pushed) : fix/hpf-task-651-ia-couper-correct-text-et-corriger-le — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-651-ia-couper-correct-text-et-corriger-le
+- `client-blazor` (pushed) : fix/hpf-task-651-ia-couper-correct-text-et-corriger-le — créée par /develop : le repli de la dictée perdait le texte (« Points de vigilance » : « si ce n'est pas
+  le cas, le signaler et ajouter le dépôt ») — https://github.com/codengine-technologies/HealthPlatform.Client/tree/fix/hpf-task-651-ia-couper-correct-text-et-corriger-le
 
 ## Timings
 
@@ -125,4 +127,90 @@ Pas de scénario e2e : ni le web ni le mobile n'appellent cette route.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 29 min 33 s | 3 (1 min 26 s) | 12 (50 min 06 s) | — | client-blazor 1B/3T, api-mail 2B/9T |
+| /review-code | ok | 0.1 s | — | — | — | — |
+| **Total cycle** | | **30 min 13 s** | **3 (1 min 26 s)** | **12 (50 min 06 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (16 s), restore ×1 (5.0 s)
+
+## Develop log
+
+- Repos touched : api-mail, client-blazor
+- DTOs published : no DTO change ; Interop published : no interop change
+- Serena : utilisé (2 recherches : appelants de `AiController.CorrectTextAsync` et de `IAiTextService.CorrectTextStreamingAsync`)
+- Commits :
+  - api-mail : 840a17e2 fix(ai): ai_text_correction coupe aussi la correction de la dictée, ai_pipeline dit ce qu'il coupe
+  - client-blazor : d4d935c chore(deps): Microsoft.Extensions.Validation 10.0.16 ; 2f296d5 fix(mss): la dictée est insérée telle quelle quand sa correction est refusée
+
+### Ce qui change
+
+- **Une seule lecture de l'interrupteur** : `TextCorrectionSwitchExtensions.EnsureTextCorrectionEnabledAsync`, appelée par
+  `AiController.CorrectTextAsync` (avant l'ouverture du flux et avant la validation) et par `SpellingCorrectionService.CorrectAsync`.
+- **Description d'`ai_pipeline`**, vérifiée dans le code. Il est lu par `AddNewMailConsumer` (indexation et étiquettes), `AiTaggingRecoveryService`
+  et la route de résumé (`MailController.GetEmailSummaryAsync`). Aucune lecture dans `AiChatController`, `AiController` (modèles, amélioration
+  d'un texte, champs) ni `SearchController` : ils continuent. Coupé, les nouveaux messages ne sont plus indexés : la recherche
+  sémantique ne les retrouve pas par le sens, la description le dit.
+- **Description d'`ai_text_correction`** complétée : elle couvre désormais la dictée. `docs/feature-flags.md` régénéré par la commande de la règle 5.
+
+### Repli de la dictée Blazor, relu : il perdait le texte
+
+`HttpRequestService.PostStreamingSseAsync` journalise un refus et rend une séquence **vide**, sans exception. Le repli de
+`OnSpeechRecognized`, écrit dans le `catch`, ne s'exécutait donc pas : rien n'était inséré. **client-blazor ajouté à la task**, comme le
+prévoit la fiche. Correctif : sans texte corrigé, le texte dicté est inséré tel quel, encodé en HTML (« < » reste visible). La trace Debug
+d'`AiService`, qui écrivait chaque morceau du texte corrigé dans la console, n'en garde que la longueur.
+
+- `develop` de client-blazor ne se construisait plus à cause d'une alerte de sécurité (GHSA-rqwp-67g9-2w53) : épinglée par le commit d4d935c,
+  avec `Microsoft.Extensions.DependencyInjection.Abstractions` en 10.0.16 (exigé par le paquet corrigé).
+- Le paquet DTO 533.0.0 **existe** sur le flux, contrairement à ce que concluait `questions/task-530.md` : la VM ne déclare pas la source
+  `github` pour ce dépôt. Restauré avec `--configfile ../../Api/Mail/nuget.config`. La remise à niveau des DTO de Blazor reste hors périmètre.
+
+### Comportement → test → preuve rouge
+
+| Comportement | Test | Rouge vu |
+|---|---|---|
+| Coupé : aucun appel au fournisseur, refus identique à `correct-spelling` (statut, type de contenu, type, titre, détail, code) | `DictationCorrectionSwitchIntegrationTests.CorrectText_WhenTheFlagIsOff_IsRefusedAsCorrectSpelling_AndNothingReachesTheProvider` | code d'avant : `Assert.Empty` (le texte était reçu par le faux fournisseur) ; mutation M2 (autre motif de refus) : `Assert.Equal` sur le refus |
+| Coupé, texte vide : refusé par l'interrupteur, comme `correct-spelling` | `…CorrectText_WhenTheFlagIsOff_ABlankText_IsRefusedByTheSwitch` | code d'avant : 400 au lieu de 404 |
+| Ouvert : le texte corrigé arrive comme avant | `…CorrectText_WhenTheFlagIsOn_StreamsTheCorrectedText` | mutation M1 (garde qui refuse toujours) : 404 au lieu de 200 |
+| Blazor, refus : texte dicté inséré tel quel | `NewMailComponentDictationFallbackTests.ARefusedCorrection_InsertsTheDictatedTextAsIs` (vrai `AiService`, 404 HTTP) | code d'avant : aucune insertion (`Assert.Single`, collection vide) |
+
+- Preuve déplacée : `ReglagesTestsRouges.cs.txt`, `RougeReglages_E1_CorrectionCoupee_LeTexteNePartPasALIA` →
+  `tests/mss.mail.integration.tests/Api/DictationCorrectionSwitchIntegrationTests.cs`
+  (`CorrectText_WhenTheFlagIsOff_IsRefusedAsCorrectSpelling_AndNothingReachesTheProvider`). Renforcée : la preuve d'origine simulait
+  `IAiTextService` ; ici le service est réel et seul le fournisseur de chat est simulé, comme le demande la DOD.
+- Tests existants adaptés (interrupteur ouvert) : `AuditImputationIntegrationTests`, `AiFreeTextOutOfLogsIntegrationTests`, `AiControllerTests`,
+  `AiControllerCoverageTests`.
+
+### Contrôles
+
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante, antérieurs).
+- Aide : sans objet (aucune fiche périmée, aucune fiche ne parle de la dictée ; la fonction n'existe que dans Blazor)
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Passe qualité (/simplify) : aucune simplification à appliquer dans les deux dépôts (relue en session, sans sous-agents, diff court)
+- Hors dépôt : recopier les deux descriptions dans Flagsmith, en recette et en production (rappelé dans la PR)
+- Limite connue, antérieure : un flux interrompu **en cours** de correction laisse dans Blazor le début déjà corrigé, sans le reste.
+- Prévention : `conventions/csharp.md`, « interrupteur-lu-par-toutes-ses-routes »
+- Suites : client-blazor 500 verts, 2 ignorés. api-mail : unitaires 8 193 verts, 1 ignoré ; intégration 2 035 cas en 4 lots parallèles,
+  19 ignorés, 3 explicites non joués, **1 rouge sous charge** :
+  `AnnuaireQuotaSharedRedisIntegrationTests.TwoInstances_SimultaneousSearches_NeverGetMoreThanTheBudgetPerSecondTogether` (49 au lieu de 48
+  recherches par seconde). Rejoué seul : vert 3 fois sur 3. Test de débit, sans lien avec ce code.
+- Green marked : client-blazor. api-mail **non marqué** : une description a changé après la suite (S2 de la revue), /sonar rejoue tout.
+- Next step : /review task-651 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- Relecteur : `reviewer` (indépendant), diff entier des deux dépôts. Serena : utilisé (4 recherches), complété par `git grep`
+- approved at : api-mail `0aa98a8f` (relu à `840a17e2`, plus la seule correction S2), client-blazor `2f296d5c`
+- Règle 1b : 4 comportements, 4 tests, 4 preuves rouges (table du `## Develop log`). Aucun manque.
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+- Aide : sans objet
+- DOD e2e : sans objet, ni le web ni le mobile n'appellent cette route
+
+#### Suggestions
+- S1 (ligne de branche client-blazor rangée sous `## Timings`) : corrigée
+- S2 (la dictée corrigée n'existe que dans Blazor, la description ne le disait pas) : corrigée, document régénéré
+- S3 : **ordre de livraison**. api-mail livré avant client-blazor avec l'interrupteur coupé ferait perdre la dictée Blazor : à rappeler dans la PR
+
+#### Arbitrage humain
+- Aucun
