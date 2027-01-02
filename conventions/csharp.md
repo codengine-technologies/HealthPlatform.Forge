@@ -5040,7 +5040,8 @@ jeton PSC par le serveur SMTP n'était plus reconnu, et l'envoi échouait au lie
 
 **Consigne** :
 - Toute lambda passée à `Trace(…)` affecte `Success`, sur le résultat réel de l'acte. La garde
-  `EveryTraceStatesItsOutcomeScanTests` refuse l'oubli ; elle ne juge pas la valeur.
+  `EveryTraceStatesItsOutcomeScanTests` refuse l'oubli dans une lambda ; elle ne juge pas la valeur, et ne voit
+  ni un groupe de méthodes, ni une affectation faite dans une seule branche.
 - Un test de trace **exécute** la lambda reçue (`CapturedTrace`, `PatientServiceTests`) et lit `Success` et l'objet de l'acte.
   `Arg.Any<Action<MssAuditTrace>>()` seul ne prouve que le type de l'acte.
 - Le test d'intégration relit la trace par `GET /api/v1/audit/traces`, avec le filtre `Success=false` qui ne la garde pas.
