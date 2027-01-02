@@ -340,6 +340,34 @@ Autres survivants (reste des méthodes touchées) : 15.
 
 - `ng lint` : lint propre, 0 erreur, 0 avertissement. Aucune correction. Vert de `/develop` inchangé (`da0f2e1`).
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-SHARED-006.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 8 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 0 s |
+
+- Phases : mobile — montage 150 s, suite 95 s, parité 1 s, démontage 2 s ; angular — suite 88 s, parité 1 s
+- Code joué : api-mail `a1d8bae0`, client-mobile `da0f2e1`, client-angular `8b5edee0`
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun (specs modifiés sur les deux clients)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-SHARED-006 | 1 | headless | Le délégataire ne peut pas supprimer définitivement un message de la Corbeille | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -353,6 +381,7 @@ Autres survivants (reste des méthodes touchées) : 15.
 | /mutation | ok | 9 min 00 s | — | — | — | mutation ×1 (8 min 55 s) |
 | /lint-angular | ok | 1 min 21 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **41 min 09 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
+| /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (4 min 09 s) |
+| **Total cycle** | | **45 min 35 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 13 s)
