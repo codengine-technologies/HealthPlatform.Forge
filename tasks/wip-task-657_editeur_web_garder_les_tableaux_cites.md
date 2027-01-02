@@ -2,6 +2,7 @@
 
 **Repos**: client-angular, api-mail, client-mobile
 **Couloir**: forge-3
+**Reprises**: 2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -159,6 +160,62 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 - contract_impact : api-mcp, client-mobile, client-angular sans impact
 - Prévention : `conventions/angular.md` (`tiptap-balise-sans-noeud`, `vitest-ne-type-pas`), `conventions/e2e.md` (trou du filet)
 
+### Reprise 1 après /review
+
+- **B1** : la largeur et la grille totales n'étaient pas bornées. Un tableau dont la grille est sans rapport avec son contenu (plus de 1 000 colonnes, ou
+  plus de 5 000 cases et 10 cases par cellule) est empilé : une valeur par ligne, dans l'ordre, jamais collées. Trois tests sur le **nombre de cellules
+  émises**, vus rouges : 4 559 et 20 040 cellules pour 40 reçues, 750 pour 600. Un tableau régulier de 60 × 12 reste intact. Coût redevenu
+  proportionnel au message (300 lignes hostiles : 1,4 s sous jsdom, contre plus de 30 s au navigateur pour 100 lignes avant).
+- **S1** : réglage `ownContent` sur les écrans Signatures et Modèles, dont les images distantes s'affichent de nouveau. Test d'éditeur et un test par
+  écran, vus rouges. En rédaction, le blocage reste, même pour sa propre signature en tableau : un message reçu peut porter `data-mss-role`
+  (l'assainisseur garde `data-*`), donc ce repère ne peut pas l'ouvrir. À dire dans la PR ; le message envoyé garde l'image.
+- **S2** : les quatre marges sont comparées. Test vu rouge.
+- **S3** : fiche d'aide précisée.
+- Prévention : `conventions/angular.md`, `tiptap-balise-sans-noeud` (borne de grille).
+
+### Reprise 2 après /review
+
+- **B2** : le critère jugeait la largeur des fusions. La réparation place désormais chaque cellule sur la grille, ne touche pas un tableau régulier, retire
+  sinon les colonnes où rien ne commence, puis comble chaque trou à droite. L'empilement ne sert plus que si les trous dépassent le contenu (ou au-delà de
+  1 000 colonnes utiles). Vus rouges sur `c5fcf1de` : 90 lignes en `colspan=15`, 110 lignes en `colspan=60`, « Conclusion » en `colspan=100`.
+- **S5** : marge infime d'Outlook tenue pour nulle, vu rouge ; `0.5cm` reste une marge.
+- **S6** : même correctif, vu rouge (7 970 cellules pour 200 reçues).
+- Essai jetable : 2 009 tableaux au hasard. Aucune valeur perdue ni changée de ligne, aucun trou, et l'éditeur n'ajoute rien (102 relus dans l'éditeur). 116
+  écarts de colonne ; les exemples examinés ont tous des fusions qui se chevauchent, HTML invalide.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer`. Serena : utilisé (2 recherches, serena-angular), git grep pour le reste.
+- Relu : client-angular `c8fc2454`, api-mail `a1a4e977`, client-mobile `458ebdde`.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : fiche mise à jour (`repondre-et-transferer`). Règle 1b : aucun comportement d'endpoint changé ; parcours prouvé par E2E-QUOTE-004, rouges vus.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : `received-table.util.ts`, la largeur totale du tableau n'est pas bornée. Des fusions qui se chevauchent (`colspan=100 rowspan=2000`
+  répété) donnent des milliers de colonnes : 50 lignes = 7 s de chargement, 100 lignes = plus de 30 s. Borner la grille, tests rouges sur les deux formes.
+- **S1** : le logo distant d'une signature ou d'un modèle en tableau n'est plus affiché ; limiter le blocage au contenu cité.
+- **S2** : `margin: 0 0 10px` lu comme une marge nulle ; comparer les quatre marges.
+- **S3** : fiche d'aide, « il est cité en entier » ambigu.
+
+#### Arbitrage humain
+- Aucun. À dire dans la PR (S4) : 30 à 80 ms par frappe sur un tableau cité de 100 à 300 lignes.
+
+### Passage 2 (revue anticipée, reprise 1) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer`. Serena : utilisé (3 recherches, serena-angular). Relu : client-angular `c5fcf1de`, api-mail `31570234`.
+- B1, S1, S2, S3 corrigés. contract_impact : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (`repondre-et-transferer`).
+
+#### À corriger par la reprise
+- **B2 (bloquant, né du correctif de B1)** : `received-table.util.ts`, `isOutOfScale` empile des tableaux réguliers à grands `colspan` (90 lignes de 4 cellules
+  `colspan=15` ; 59 lignes de 4 colonnes et une « Conclusion » `colspan=100`). Juger sur ce que l'éditeur devrait ajouter, tests vus rouges.
+- **S5** : la marge Outlook `0cm 0cm 0.0001pt` n'est plus tenue pour nulle.
+- **S6** : beaucoup de petits tableaux à fusions chevauchées multiplient encore les cellules.
+
+#### Arbitrage humain
+- Aucun. À dire dans la PR : lenteur sur un très long tableau légitime.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -166,5 +223,6 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 44 min 13 s | 4 (2 min 53 s) | 13 (26 min 05 s) | — | client-angular 2B/6T, client-mobile 1B/5T, api-mail 1B/2T |
-| **Total cycle** | | **44 min 50 s** | **4 (2 min 53 s)** | **13 (26 min 05 s)** | **0 (0.0 s)** | |
+| /develop | ok | 10 min 17 s | 6 (4 min 25 s) | 16 (31 min 24 s) | — | client-angular 4B/8T, client-mobile 1B/5T, api-mail 1B/3T |
+| /review-code | changes | 5 min 57 s | — | — | — | reprise 2 |
+| **Total cycle** | | **16 min 52 s** | **6 (4 min 25 s)** | **16 (31 min 24 s)** | **0 (0.0 s)** | |
