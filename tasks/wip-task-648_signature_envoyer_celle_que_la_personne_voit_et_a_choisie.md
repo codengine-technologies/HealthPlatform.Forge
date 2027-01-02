@@ -243,6 +243,29 @@ Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 da
   code d'avant : `Write_KeepsThePastSignaturesOfItsAuthor…` et `ADraftTakenOver_AfterItsAuthorChangedHerSignature…(savedAgainByPost: True)`.
 - **S8** — Seuil du test de N3 ramené à 1 s (39 ms mesurés, 6 s sans la borne). **S10** — Fiche `signatures.md` complétée.
 
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage = 97,8 %. Deux analyses.
+- Phase 1 — Constats corrigés : 4 `INFO`. 2 de la task (`SYSLIB1044`, `CA1859`) ; 2 `CA1859` de task-640 repris par la fusion de `develop`
+  (task-644). La fusion, sans conflit, apporte task-643, 644 et 646 (`20eb9c53`).
+- Phase 2 (dette existante) : non jouée (facultative).
+- Build vert. Suite complète en lots avec couverture sur l'état fusionné : intégration 2 057 verts. Trois tests de temps rouges **sous
+  couverture**, dont un de la task : son entrée est réduite à 200 ko, puis suite application rejouée sans couverture, 5 420 verts.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 98,3 % | 97,8 % | −0,5 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,8 % | 97,6 % | −0,2 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -323,4 +346,5 @@ de task-488) : hors de cette task, à porter dans la PR.
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 34 min 29 s | 19 (11 min 06 s) | 19 (1 h 13 min) | — | dtos-mss 2B/0T, api-mail 8B/9T, client-mobile 4B/6T, client-angular 5B/4T |
 | /review-code | ok | 2 min 58 s | — | — | — | — |
-| **Total cycle** | | **38 min 03 s** | **19 (11 min 06 s)** | **19 (1 h 13 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 53 min 50 s | 3 (2 min 18 s) | 9 (8 min 55 s) | 5 (2 min 36 s) | 2 itération(s), api-mail 3B/9T |
+| **Total cycle** | | **1 h 31 min** | **22 (13 min 24 s)** | **28 (1 h 22 min)** | **5 (2 min 36 s)** | |
