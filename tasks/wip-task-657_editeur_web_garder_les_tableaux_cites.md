@@ -183,6 +183,30 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 - Essai jetable : 2 009 tableaux au hasard. Aucune valeur perdue ni changée de ligne, aucun trou, et l'éditeur n'ajoute rien (102 relus dans l'éditeur). 116
   écarts de colonne ; les exemples examinés ont tous des fusions qui se chevauchent, HTML invalide.
 
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, aucun problème nouveau. C# touché : l'outil e2e seulement (`tests/mss.mail.e2e`), aucun code de production.
+- Phase 2 (dette ancienne) : non jouée (best-effort), aucun fichier de la task concerné. Correctifs : 0. Analyses : 1.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (code nouveau) | OK | OK | = |
+| New coverage | 97,9 % | 97,9 % | = |
+| Problèmes nouveaux | 0 | 0 | = |
+| Bugs / Vulnérabilités / Smells | 11 / 4 / 9 | 11 / 4 / 9 | = |
+| Hotspots à revoir | 0 | 0 | = |
+| Coverage projet | 97,6 % | 97,6 % | = |
+| Duplication | 0,2 % | 0,2 % | = |
+| Fiabilité / Sécurité / Maintenabilité | C / D / A | C / D / A | = |
+
+La baseline est la dernière analyse présente sur ce serveur, celle d'une task précédente.
+
+**Deux rouges pendant la passe instrumentée, hors du diff**, verts ensuite dans la suite complète rejouée sur `31570234` (8 215 unitaires, 2 044 d'intégration, 0 échec) :
+- `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` : budget de temps, quatre suites avec couverture jouées ensemble ;
+- `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` : instable connu (tasks 457, 648, 650). Une task dédiée reste à ouvrir.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -236,4 +260,5 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 10 min 17 s | 6 (4 min 25 s) | 16 (31 min 24 s) | — | client-angular 4B/8T, client-mobile 1B/5T, api-mail 1B/3T |
 | /review-code | ok | 7 min 59 s | — | — | — | — |
-| **Total cycle** | | **18 min 54 s** | **6 (4 min 25 s)** | **16 (31 min 24 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 33 min 48 s | 2 (2 min 05 s) | 9 (18 min 38 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 2B/9T |
+| **Total cycle** | | **52 min 42 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
