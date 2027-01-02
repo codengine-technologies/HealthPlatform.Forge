@@ -1,6 +1,7 @@
 # task-658 — Les images d'un message s'affichent à leur place dans le texte
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-6
 **Dependencies**: task-647
 **Type**: feat
@@ -159,6 +160,25 @@ Serena : utilisé (1 recherche). frontend-design : sans objet (branchements seul
 Passe qualité `/simplify`, faite en ligne (le brief interdit les sous-agents) : lecture base64 reprise de `readFileAsBase64`, commentaire périmé de
 `MessageBodyFiles` corrigé.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`. Serena : utilisé (7 recherches). Contrat : aucun impact (api-mcp, client-mobile, client-angular).
+Aide : fiche mise à jour (`message-lire`, `pieces-jointes`, `erreurs-et-securite`).
+
+#### À corriger par la reprise
+- **B1** Transférer un message dont l'image citée n'a pas de nom de fichier est refusé (règle 4) : `OutgoingMailService.ResolvePartsByReferenceAsync`,
+  `ImapService.FindAttachmentPartAsync`. Même cause : le ZIP omet les pièces sans nom.
+- **B2** Règle 1b : filtre « avec pièce jointe » prouvé au dépôt seulement ; `ConversationAttachmentDto.ContentId` / `IsInlineImage` sans test.
+- **S1** La route sert, après l'analyse, une image non citée quand la ligne n'est pas retrouvée (message d'avant la migration, autre écriture).
+- **S2** Ordre des pièces non garanti par les lectures sans `OrderBy` ; `withoutDisplayedImages` doit retirer d'abord la pièce signalée.
+- **S3** Course entre le refus d'un faux PNG et l'analyse : pièce sans identifiant mais encore signalée.
+- **S4** Limite de 5 Mo prouvée en test unitaire seulement.
+
+#### À dire dans la PR
+- Avant l'analyse, la route sert aussi une image non citée. Web : le cadre se recharge à l'arrivée des images (S5), à regarder en recette.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-658 --sync` — ne pas éditer à la main)*
@@ -167,6 +187,7 @@ Passe qualité `/simplify`, faite en ligne (le brief interdit les sous-agents) :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 56 s | — | — | — | — |
 | /develop | ok | 1 h 12 min | 10 (3 min 56 s) | 9 (54 min 39 s) | — | dtos-mss 2B/0T, api-mail 6B/5T, client-angular 1B/2T, client-mobile 1B/2T |
-| **Total cycle** | | **1 h 14 min** | **10 (3 min 56 s)** | **9 (54 min 39 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 59 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 19 min** | **10 (3 min 56 s)** | **9 (54 min 39 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×2 (41 s), restore ×1 (14 s)

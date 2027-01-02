@@ -21417,3 +21417,5 @@
 {"ts":"2027-01-02T21:41:53+01:00","run_id":"-","type":"cmd","task":"task-660","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":185184,"exit_code":0}
 {"ts":"2027-01-02T21:41:59+01:00","run_id":"-","type":"cmd","task":"task-660","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-660/mobile-report.json --report angular=/tmp/forge-e2e/task-660/angular-report.json --out /tmp/forge-e2e/task-660/e2e-log.md","duration_ms":696,"exit_code":0}
 {"ts":"2027-01-02T21:42:08+01:00","run_id":"-","type":"step","task":"task-660","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":205170}
+{"ts":"2027-01-02T21:54:20+01:00","run_id":"-","type":"step_start","task":"task-658","step":"review-code"}
+{"ts":"2027-01-02T21:59:19+01:00","run_id":"-","type":"step","task":"task-658","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":299348}
