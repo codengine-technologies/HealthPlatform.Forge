@@ -112,3 +112,55 @@ l'autre voie.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-651-ia-couper-correct-text-et-corriger-le (task-651 en done-) → develop @9404dfa2 ;
+> `client-blazor` fix/hpf-task-651-ia-couper-correct-text-et-corriger-le (task-651 en done-) → develop @702ceecb.
+
+- `client-angular` (pushed, TFS) : fix/hpf-task-657-editeur-web-garder-les-tableaux-cites — depuis feature/nova-mss-weda-integration
+- `api-mail` (pushed) : fix/hpf-task-657-editeur-web-garder-les-tableaux-cites
+- `client-mobile` (pushed) : fix/hpf-task-657-editeur-web-garder-les-tableaux-cites
+
+## Develop log
+
+**Étape 1 — confirmé dans l'application entière** (weda2 et backend e2e réels, code d'avant) : réponse à un message fictif portant un tableau,
+une ligne tapée, envoi, relecture du message reçu. À l'écran comme chez le destinataire, plus aucune cellule :
+`<blockquote>…<p>AnalyseRésultatUnitéPotassium4,1mmol/LSodium138mmol/L…</p></blockquote>`.
+
+**Fait**
+- `client-angular` : l'éditeur garde les tableaux reçus (`quoted-table.extension.ts`, `received-table.util.ts`). Lignes courtes complétées à
+  droite, fusions ramenées à la taille du tableau, légende en première ligne. Le HTML envoyé ne reçoit ni bordure, ni largeur ajoutées. Bordures et
+  défilement à l'écran seulement. Aucun bouton d'insertion ; Tab n'ajoute pas de ligne.
+- Sécurité : liste fermée de styles, `url(…)` retiré ; une image distante d'une cellule n'est pas chargée dans l'éditeur (vérifié au navigateur :
+  aucune requête), son adresse reste dans le message envoyé.
+- `api-mail` : scénario `E2E-QUOTE-004` v1, dépôt `--kind results-table`, fiche `repondre-et-transferer`, deux questions d'aide. Aucun code de
+  production : `ReplyQuotes` et `HtmlBodySanitizer` gardaient déjà le tableau.
+- `client-mobile` : scénario seul, vert sans correctif.
+
+**Rouges vus**
+- `E2E-QUOTE-004` web, code d'avant : « à l'écran, après la frappe, chaque valeur est dans sa cellule », reçu `[]` ; message reçu rouge aussi.
+- `E2E-QUOTE-004` mobile, par mutation (balises de tableau retirées à l'affichage) : même assertion.
+- Éditeur : 18 rouges sur 21 avant le branchement. Répondre, transférer, brouillon : 3 rouges sur 3 sans `QuotedTables`.
+- Après correctif : `E2E-QUOTE-001` à `004` verts sur les deux clients.
+
+**Dépendance** : `@tiptap/extension-table` 3.32.2, licence MIT, 770 Ko décompressé ; `prosemirror-tables` était déjà installé par `@tiptap/pm`.
+
+**À dire dans la PR, non corrigé** : hors d'une cellule, une image distante citée est toujours chargée par l'éditeur web (existant) ; les largeurs de
+`<col>` et la mise en forme d'une légende ne sont pas gardées. Les questions d'aide n'ont pas été rejouées : pas de clé du fournisseur sur cette VM.
+
+- Passe qualité `/simplify` : relue sans sous-agent (consigne du lancement), aucune simplification.
+- Serena : non utilisé (aucun symbole partagé modifié), git grep
+- frontend-design : appliqué (html-editor, tableau cité)
+- Aide : fiche mise à jour (`repondre-et-transferer`)
+- contract_impact : api-mcp, client-mobile, client-angular sans impact
+- Prévention : `conventions/angular.md` (`tiptap-balise-sans-noeud`, `vitest-ne-type-pas`), `conventions/e2e.md` (trou du filet)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 37 s | — | — | — | — |
+| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

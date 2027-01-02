@@ -1797,6 +1797,17 @@ des tests qui l'auraient alors fait rougir plus tard, sans raison apparente.
 - ou commiter le correctif d'abord : `git checkout` redevient alors sûr ;
 - après restauration, relire le `git diff --stat` du fichier : il doit montrer le correctif.
 
+## mutants-en-un-seul-build — plusieurs preuves rouges se jouent dans une copie, derrière une variable d'environnement
+
+**Occurrences : 1** (task-654, `/develop` : 20 mutants rejoués contre l'intégration en ≈ 7 min, un build au lieu de vingt)
+
+**Consigne** : dès qu'une task demande plus de trois preuves par mutation :
+- créer une copie `git worktree add --detach {scratchpad}/mut HEAD`, et n'y muter que `src/` ; la branche reste intacte ;
+- poser chaque mutant derrière un interrupteur (`Mut.On("B1a")`, qui lit `MUTANT`) : un seul build, puis un `dotnet test --no-build`
+  filtré par mutant, quatre en parallèle au plus ;
+- faire écrire un journal à l'interrupteur : **zéro passage = le mutant n'a pas été exécuté**, son « vert » ne prouve rien ;
+- lire l'assertion de chaque rouge, puis `git worktree remove`.
+
 ## ressource-resx-perimee — une XSL modifiée n'est pas recompilée par un build incrémental
 
 **Occurrences : 1** (task-368, `/develop` — interop-cda, `style.xsl`)
