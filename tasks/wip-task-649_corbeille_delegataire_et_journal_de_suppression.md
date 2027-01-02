@@ -157,9 +157,10 @@ rejeu après un passage hors ligne.
   | `DELETE …/emails/{id}` | `ImapService.DeleteEmailAsync` | `ADelegate_CannotDestroyASingleMessageOfTheTrash` |
   | `DELETE …/emails/bulk` | `ImapService.DeleteEmailsAsync` | `ADelegate_CannotDestroyASelectionOfTheTrash` (1 et 2 messages) |
   | action de dossier « Vider » | `FolderActionPolicy.Check` (existant) | `FolderActionTests` et `FolderOperationsEndToEndTests.FolderActionGuards` (existants) |
-  | recherche (`bulk-actions`) | écarte déjà un message de la Corbeille ; filet sur le 403 | `ADelegate_CannotDestroyFromTheSearch` |
+  | recherche (`bulk-actions`) | écarte déjà un message de la Corbeille ; si la base ignore que le dossier est la Corbeille, `ImapService` refuse | `ADelegate_CannotDestroyFromTheSearch`, `…_WhenTheListingMissedThatTheFolderIsTheTrash` |
   | rejeu hors ligne | refusé sous le rôle de l'auteur, le geste quitte la file | `ADeletionQueuedOfflineByADelegate_DestroysNothingOnReplay_AndLeavesTheQueue` |
   | nettoyage des doublons du web | passe par `DELETE …/emails/{id}` ; bouton inactif | `permanent-deletion.spec.ts`, « nettoyage des doublons » |
+  | suppression d'un dossier | n'est pas une destruction : ses messages vont à la Corbeille, et un dossier système est refusé à tous | sans objet |
   | déplacement (repli COPY) | n'est pas une destruction : copie faite avant l'effacement | sans objet |
   | brouillons (remplacer, abandonner) | inchangé, hors périmètre | sans objet |
 
@@ -189,6 +190,23 @@ rejeu après un passage hors ligne.
 - **Leçons** : `conventions/csharp.md` (`droit-destructeur-a-chaque-porte`, récidive de `verdict-du-serveur-imap`),
   `conventions/angular.md` (`regle-css-inseree-relue-dans-son-voisinage`, dette de `dossier-cherche-dans-l-arbre` soldée).
 - Étape suivante : `/review task-649 --code`
+
+### Reprise 1 après /review
+
+- **B1** : test d'intégration `ADelegate_CannotDestroyFromTheSearch_WhenTheListingMissedThatTheFolderIsTheTrash` (vraie pile, PostgreSQL,
+  Dovecot). Rouge deux fois par mutation : sans le `catch` de `BulkMailActionService`, 403 pour toute la sélection au lieu de 200 ; sans
+  `CheckDeletion`, « le message 1 de la Corbeille a été détruit ». Tableau des portes corrigé.
+- **B2** : `messages-selectionner-deplacer.md` réserve « Supprimer définitivement » au titulaire et aux membres. Toutes les fiches relues
+  sur « définitivement » et « délégataire ».
+- **S1** : le rejeu n'abandonne qu'une **suppression** refusée. `…_AnotherGestureRefused_IsGivenBackToTheQueue`, vu rouge avant.
+- **S2** : suppression d'un dossier ajoutée au tableau des portes.
+- **S3** : « À requalifier » expliqué dans `messages-supprimer-restaurer.md` et `rattacher-et-changer-de-boite.md`.
+- **S4** : pour plusieurs messages, le web dit « La suppression n’a pas abouti pour tous les messages. Actualisez la liste avant de
+  recommencer. » Spec vu rouge (1 sur 23), vert ensuite. Fiche mise à jour.
+- Aide : fiche mise à jour (les trois ci-dessus), `aide.py check` vert. Contrat : aucun impact sur les trois consommateurs.
+- frontend-design : appliqué (un libellé d'erreur). Serena : non utilisé, recherches par git grep.
+- **Leçon** : `conventions/aide.md`, `droit-restreint-dans-toutes-les-fiches`.
+- **Validation** : api-mail unitaires 8 194 verts, intégration 2 025 verts (5 parts) ; web, build et toutes les bibliothèques verts. Commits : api-mail `582890f4`, client-angular `133b1bae`. client-mobile inchangé (`da0f2e1`).
 
 ## Code Review Summary
 
@@ -222,6 +240,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 1 h 02 min | 12 (8 min 15 s) | 41 (2 h 10 min) | — | api-mail 10B/33T, client-mobile 1B/6T, client-angular 1B/2T |
+| /develop | ok | 23 min 42 s | 17 (10 min 05 s) | 53 (3 h 12 min) | — | api-mail 14B/44T, client-mobile 1B/6T, client-angular 2B/3T |
 | /review-code | changes | 4 min 24 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 07 min** | **12 (8 min 15 s)** | **41 (2 h 10 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **28 min 45 s** | **17 (10 min 05 s)** | **53 (3 h 12 min)** | **0 (0.0 s)** | |
