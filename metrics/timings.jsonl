@@ -21095,3 +21095,8 @@
 {"ts":"2027-01-02T14:40:01+01:00","run_id":"-","type":"step","task":"task-657","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":570043}
 {"ts":"2027-01-02T14:27:05+01:00","run_id":"-","type":"step_start","task":"task-655","step":"review-code"}
 {"ts":"2027-01-02T14:30:40+01:00","run_id":"-","type":"step","task":"task-655","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":214586}
+{"ts":"2027-01-02T14:40:31+01:00","run_id":"-","type":"step_start","task":"task-657","step":"develop"}
+{"ts":"2027-01-02T14:48:11+01:00","run_id":"-","type":"cmd","task":"task-657","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":48999,"exit_code":0}
+{"ts":"2027-01-02T14:48:14+01:00","run_id":"-","type":"cmd","task":"task-657","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName~HelpSheet","duration_ms":51657,"exit_code":0}
+{"ts":"2027-01-02T14:50:26+01:00","run_id":"-","type":"cmd","task":"task-657","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":134607,"exit_code":0}
+{"ts":"2027-01-02T14:51:34+01:00","run_id":"-","type":"step","task":"task-657","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":663164}
