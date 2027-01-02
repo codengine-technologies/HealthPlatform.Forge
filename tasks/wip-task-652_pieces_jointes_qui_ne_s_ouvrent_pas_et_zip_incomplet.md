@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-4
+**Reprises**: 1
 **Dependencies**: task-647
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -118,9 +119,77 @@ sans tout garder en mémoire. `/develop` choisit entre refus et avertissement, e
 
 ## Branches
 > **Pré-flight** : bascule de `api-mail` chore/hpf-task-643-tests-de-l-epreuve-actions-groupees (task-643 en archived-) → develop @0b3ce618.
-- `api-mail` (pushed) : fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et — https://github.com/nova-weda/HealthPlatform.Api.Mail/tree/fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et
+- `api-mail` (pushed) : fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et
 - `client-mobile` (pushed) : fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et
 - `client-angular` (pushed, TFS) : fix/hpf-task-652-pieces-jointes-qui-ne-s-ouvrent-pas-et — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+- Repos touchés : api-mail, client-mobile, client-angular
+- DTOs, interop, SDK : aucun changement. `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular)
+- Commits : api-mail 719e2c56 ; client-mobile c017647 ; client-angular bcb47cfd
+- **Correctif**
+  - `AttachmentContent` : un message joint est lu d'un bloc en `.eml` ; une pièce que le serveur annonce vide est un contenu vide ; toute autre
+    absence de contenu reste une erreur.
+  - `AttachmentNames.Listed` : un seul nom de remplacement (`piece-jointe` + extension du type), calculé à la lecture. Liste, téléchargement,
+    ZIP, transfert, vues patient, étiquette et conversation, et PDF exporté s'accordent. Les lignes déjà en base marchent sans migration.
+  - ZIP préparé **avant** la réponse, dans un tampon qui passe sur disque au-delà d'un seuil : complet, ou refusé.
+  - Web et mobile : un téléchargement ou un ZIP en échec s'annonce sous les pièces jointes (avant : rien à l'écran).
+- **Choix de `/develop` (règle 5), à relire dans la PR** : le ZIP incomplet est **refusé**, pas livré avec un avertissement. Un ZIP livré
+  quitte l'écran, et l'avertissement ne le suit pas. Réponse 409 `ATTACHMENT_UNREADABLE` ; messagerie coupée : 503 `MAIL_SERVER_UNAVAILABLE`.
+- **E10** (nom vide dans le PDF exporté) intégré : même règle de nom.
+- **Preuves rouges**
+  - Intégration (`AttachmentsThatOpenEndToEndTests`, 15 cas ; vraie pile HTTP, PostgreSQL et IMAP), 13 cas joués sur le code d'avant : **11 rouges**,
+    et 2 témoins verts (téléchargement seul messagerie coupée, ZIP d'un message analysé). Après : verts.
+  - Les 2 cas ajoutés ensuite (noms dans les vues, PDF exporté) vus rouges par mutation. 10 mutations en 3 lots, toutes vues : nom dans le
+    journal, pièce vide, ligne ancienne, vues étiquette, patient et conversation, PDF, message joint réduit à ses en-têtes, rang ignoré dans le
+    ZIP, 503 rendu en 409. Restauré, recompilé.
+  - **E2E-ATTACH-005** vu rouge sur **les deux clients** avec le code d'avant d'api-mail (« le message joint se télécharge sous son nom » : rien
+    reçu), vert sur les deux après.
+  - Composant des pièces jointes : 3 tests rouges sur le code d'avant du web ; 3 rouges par mutation sur le mobile.
+- Passe qualité (/simplify), faite sur le diff avant le commit :
+  - Appliqué : api-mail (nom qualifié inutile)
+  - Sans changement : client-mobile, client-angular
+  - Écarté : factoriser la fonction de lecture du ZIP des deux suites e2e (deux dépôts, copie voulue)
+- frontend-design : appliqué (mail-attachment web et mobile : message d'échec sous la liste, `role="alert"`, même phrase, référence d'erreur)
+- Stitch : aucun écran nouveau, un état d'erreur sur `mail-attachment` (référence existante)
+- Aide : fiche mise à jour (pieces-jointes, message-lire) ; `aide.py check --task task-652` : aucune fiche périmée. Jeu de questions
+  `help-eval` non rejoué : pas de clé d'IA sur ce couloir
+- Serena : utilisé (2 recherches, appelants de `GetAttachmentFileNamesAsync` et `ExtractAttachments`)
+- Trou du filet : ligne ajoutée dans `conventions/e2e.md`
+- `mss.mail.integration.tests.csproj` et son verrou ajoutent PdfPig, à l'identique de la PR de task-654 : pas de conflit au merge
+- Build et suites complètes : api-mail 10 432 tests verts (20 ignorés), dont 2 086 d'intégration ; client-mobile 2 743 ; client-angular build et suite verts
+  - Deux tests de durée de `HtmlBodySanitizerAllowlistTests` (temps linéaire) rouges dans le passage complet, joué en même temps que les
+    builds et suites des deux clients ; la suite `application` rejouée seule sur le même code : 5 468 verts. Sans rapport avec la task.
+  - `MailClientSessionManagerCoverageTests.LockImapClientAsync_WhenCancelledAsTheLockIsGranted_…` : rouge une fois en cours de
+    développement, vert ensuite. Instable, antérieur à la task.
+- Vert marqué : api-mail, client-mobile, client-angular (`Tools/green/green.py`)
+- Étape suivante : /review task-652 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer`. Serena : utilisé (4 recherches, api-mail) ; git grep pour les clients
+- contract_impact : api-mcp, client-mobile, client-angular, aucun impact
+- Aide : fiche mise à jour (pieces-jointes, message-lire)
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `AttachmentsThatOpenEndToEndTests.TheArchive_WhenAPartIsUnreadable_…` annonce « rien n'est tracé comme sorti » sans lire
+  de trace. Prouver sur le canal réel : ZIP refusé (409, 503), aucune trace `AttachmentsDownloadZip` ; ZIP complet, une seule, au nom de
+  la personne, avec le bon nombre de pièces. Rouge par mutation.
+- **A1** — un PDF ou une image de 0 octet ouvre un aperçu cassé sur les deux clients, alors que la fiche dit qu'il se télécharge vide.
+- **A2** — un aperçu en échec se referme sans rien dire.
+- **A3** — un document extrait et vide (0 octet, connu de la base seule) fait refuser le ZIP à chaque essai.
+- **A4** — « .eml » ajouté à un nom de 253 à 256 caractères dépasse la colonne (256).
+- **A5** — pas de cas au-delà de 5 Mo pour un message joint (téléchargement et ZIP).
+
+Non repris : A6 (message supprimé du serveur : le conseil « une par une » aide peu), jugé acceptable par la revue.
+
+#### Arbitrage humain
+
+- Aucun. Le refus du ZIP, plutôt qu'un avertissement, est un choix permis par la règle 5 : à lire dans la PR.
 
 ## Timings
 
@@ -129,4 +198,6 @@ sans tout garder en mémoire. `/develop` choisit entre refus et avertissement, e
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 57 s | — | — | — | — |
-| **Total cycle** | | **57 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 30 min | 14 (6 min 56 s) | 19 (1 h 13 min) | — | api-mail 12B/15T, client-mobile 1B/3T, client-angular 1B/1T |
+| /review-code | changes | 5 min 35 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 37 min** | **14 (6 min 56 s)** | **19 (1 h 13 min)** | **0 (0.0 s)** | |
