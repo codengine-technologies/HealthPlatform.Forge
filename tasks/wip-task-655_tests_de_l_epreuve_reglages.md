@@ -1,6 +1,7 @@
 # task-655 — Tests de l'épreuve « réglages et fonctions coupables par la plateforme »
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: chore
@@ -101,18 +102,18 @@ portée et les contrôles de null.
 
 ## Definition of Done
 
-- [ ] Partie A : les 8 tests verts (10 cas) sont intégrés, chacun rejoué sur son défaut (R2, R4, R5, R6, S2, S4, S5, S6)
-- [ ] Le montage avec le vrai cache est une aide du banc, réutilisable, et n'altère pas les tests existants
-- [ ] Partie B : les 8 lignes ont chacune un verdict, ainsi que AAR:38 et URS:214
-- [ ] Consigne sur le cache ajoutée dans `conventions/csharp.md`
-- [ ] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
+- [x] Partie A : les 8 tests verts (10 cas) sont intégrés, chacun rejoué sur son défaut (R2, R4, R5, R6, S2, S4, S5, S6)
+- [x] Le montage avec le vrai cache est une aide du banc, réutilisable, et n'altère pas les tests existants
+- [x] Partie B : les 8 lignes ont chacune un verdict, ainsi que AAR:38 et URS:214
+- [x] Consigne sur le cache ajoutée dans `conventions/csharp.md`
+- [x] Chaque test ajouté ou renforcé est vert sur le code actuel **et** vu rouge sur son défaut *(règle 2)*
 - [ ] La PR porte un tableau **défaut → test → preuve rouge** (assertion échouée), une ligne par défaut listé, y compris ceux « déjà vus
       par {test} » ou « sans objet »
-- [ ] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/` (dépôt api-mail)
-- [ ] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
+- [x] `git diff --stat origin/develop` ne montre que des fichiers sous `tests/` (dépôt api-mail)
+- [x] Aucun test rouge de la campagne n'est intégré, aucun `Skip` n'est ajouté
 - [ ] Build sans erreur, et suites entières vertes : `domain`, `application`, `infrastructure`, `api` et `integration`
-- [ ] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
-- [ ] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
+- [x] Les tests ajoutés passent trois fois de suite, sans dépendre de l'ordre ni des données d'un autre test
+- [x] Aucune donnée de santé réelle, aucune adresse réelle dans les tests, les journaux ou la PR
 
 ## Manual Test Plan
 
@@ -151,4 +152,101 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| **Total cycle** | | **56 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 40 min 24 s | 3 (2 min 20 s) | 10 (46 min 43 s) | — | api-mail 3B/10T |
+| /review-code | changes | 3 min 34 s | — | — | — | reprise 1 |
+| **Total cycle** | | **44 min 55 s** | **3 (2 min 20 s)** | **10 (46 min 43 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail, tests seulement (`git diff --stat origin/develop` : 6 fichiers, tous sous `tests/`)
+- DTOs published : no DTO change. Interop : no interop change
+- Serena : non utilisé (aucun code de production modifié, sites donnés par la fiche), `git grep`
+- frontend-design : sans objet. Aide : sans objet (`aide.py check` : aucune fiche périmée)
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular)
+- Passe qualité (/simplify) : un nettoyage, le montage de l'équipe « assistant » avec cache fusionné dans `StartAccessTeamAsync`
+  (paramètre facultatif). Quatre angles relus sans agent : le brief du worker les exclut. R5 et S5 rejoués rouges ensuite.
+- task-650 n'est pas mergée : les défauts sont rejoués sur le code de `develop` d'avant elle (`9404dfa2`), et aucun test ajouté n'affirme ce
+  qu'elle corrige.
+
+### Preuves rouges
+
+Méthode : une copie `git worktree` jetable, où chaque défaut est posé à sa place dans `src/` et activé un par un. Le clone de travail n'a
+jamais été muté. Sans défaut, tout est vert (11 cas ajoutés, 60 cas existants rejoués).
+
+**Partie A et cache** — `FolderOperationsEndToEndTests.SettingsIsolation.cs`
+
+| Défaut | Test | Preuve rouge (assertion échouée) |
+|---|---|---|
+| R2, garde : seules les suppressions refusées | `PostingThroughTheChannel_WithAReadOnlySetting_IsRefused_AndChangesNothing` | attendu 403, reçu 200 |
+| R4, URS `SaveSettingsAsync` : mode conversation remis à son défaut | `SavingSettings_WithOneChange_KeepsEveryOtherChoice` | `mailViewMode` attendu 1, lu 0 |
+| R5, AAR:23 : clé du cache sans la personne | `ReadingTheAccessLevel_AfterAnotherPersonOfTheMailbox_NeverServesHerLevel` | attendu `None`, lu `ReadWrite` |
+| R6, AAR:83-84 : `Enum.IsDefined` retiré | `ReadingTheAccessLevel_WhenTheStoredValueIsUnknown_IsDisabled_AndTheChannelIsRefused` (3 cas) | attendu `None`, lu la valeur brute |
+| S2, URS:111 : `??=` → `=` | `ReadingTheNoticeChoices_FromTheCache_ServesThoseOfThePerson` | `enableNewMail` attendu true, lu false |
+| S4, MSI:74 : `\|\|` → `&&` | `SavingTheSenderIdentity_OnAMailboxWithoutHolder_IsOpenToItsMembers` | attendu 200, reçu 403 |
+| S5, AAR:78 : cache non vidé | `WithdrawingTheAccess_IsEnforcedFromTheNextRequest_EvenWhenTheLevelWasCached` | attendu 403, reçu 200 |
+| S6, URS:220 : cache non vidé | `ChangingTheSenderIdentity_IsReadBackAtOnce_EvenWhenTheFormerOneWasCached` | attendu « Dominique », lu « Camille » |
+
+S4, seconde mutation de la ligne 74 (`== Holder` → `!= Holder`) : déjà vue par
+`SharedMailboxIntegrationTests.TheSenderIdentity_SetByTheHolder_IsReadByTheDelegate_WhoCannotChangeIt` (le titulaire reçoit 403).
+
+**Partie B** — rejouée d'abord contre les tests d'intégration existants
+
+| Défaut | Verdict | Preuve rouge |
+|---|---|---|
+| AAR:76, transaction non validée | déjà vu par `ChangingTheSetting_FromTheApplication_IsReadBack_…` | attendu `ReadWrite`, lu `None` |
+| URS:158, clé de l'identité vidée | **non vu** (60 tests verts) → test ajouté `ReadingTheSenderIdentity_AfterAnotherMailbox_NeverServesTheOtherOne` | attendu « Camille », lu « Dominique », l'identité de l'autre boîte |
+| URS:173, `==` → `!=` sur la boîte | déjà vu par `SharedMailboxIntegrationTests.TheSenderIdentity_SetByTheHolder_…` | attendu « Titulaire », lu null |
+| `NotificationPreferencesFilter.cs:35`, `false` → `true` | déjà vu par `APersonWhoNeverChose_GetsTheBiologyNoticeOnly_…` | attendu (False, True, False, False, False), lu (False, True, True, False, False) |
+| `AssistantController.cs:84`, refus du canal inversé | déjà vu par `ChangingTheSetting_FromTheApplication_…` | attendu 200, reçu 403 |
+| `AssistantController.cs:89`, contrôle du niveau affaibli (les 4 mutations) | déjà vues par `ChangingTheSetting_WithAnUnknownLevelOrNoBody_Is400_…` et `ChangingTheSetting_FromTheApplication_…` | `\|\|` → `&&` : attendu 400, reçu 200 ; les 3 autres : attendu 200, reçu 400 |
+| MSI:57, contrôle du titulaire inversé | déjà vu par `SharedMailboxIntegrationTests.TheSenderIdentity_SetByTheHolder_…` | le titulaire reçoit 403 |
+| `MailboxAgingThresholdsRepository.cs:60`, copie retirée | déjà vu par `WithoutASetting_TheDefaultsAreRead_…` | courrier attendu (2, 5, 8), lu (3, 7, 14) |
+| AAR:38, `==` → `!=` sur la personne | vu par le test R5, et déjà par `ChangingTheSetting_FromTheApplication_…` | attendu `ReadWrite`, lu `None` |
+| URS:214, mise à jour de l'identité retirée | non vu par l'existant, vu par le test S6 | attendu « Dominique », lu « Camille » |
+
+Les autres dépôts et contrôleurs de la liste de mutants n'ont pas été rejoués.
+
+### Écarts aux tests publiés
+
+- **S4 et S6** : le test publié simulait le registre commun, qui décide justement du droit de modifier. Il est ici le vrai, avec un membre
+  rattaché à une boîte organisationnelle (`conventions/csharp.md`, `integration-simule-la-couche-affirmee`).
+- **Tests « cache compris »** : `AssertServedByTheCacheAsync` affirme que la seconde lecture vient bien du cache.
+- **Aide du banc** : `UseCaseFixture.CreateRealCache()` et `UseCaseHttpHost.UseRealCache(…)`. Les deux constructions à la main qui existaient
+  (`KeepFolderListInCache`, `UseTheRealPatientCache`) l'utilisent, sans changement de comportement.
+- **Prévention** : consigne `cache-prouve-par-le-vrai-cache` dans `conventions/csharp.md`.
+- Aucun test ajouté n'échoue sur le code actuel : aucun constat nouveau.
+
+### Validation
+
+- Commits : api-mail `bbe82ec8` (tests), `1e73ba8a` (passe qualité), poussés.
+- Build : 0 erreur, 0 avertissement.
+- Suites : `domain` 473, `application` 5 337 (1 ignoré), `infrastructure` 801, `api` 1 604, toutes vertes. `integration`, jouée en quatre lots
+  disjoints : 2 032 verts, 19 ignorés (déjà là), **1 rouge**.
+- Les 11 cas ajoutés sont passés trois fois de suite (une fois dans la suite, deux fois seuls).
+- **Le rouge est hors du diff et présent sur `develop`** :
+  `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`. Sur une copie d'`origin/develop`
+  (`9404dfa2`), lancé seul : rouge 4 fois sur 4. Le vert d'api-mail n'est donc **pas** marqué (`green.py`).
+- Cause lue dans `PostgresTenantRegistryClient.AttachMailboxCoreAsync` : un appel qui perd la course sur l'index unique reçoit le
+  rattachement du gagnant, alors que le test attend un refus. Les deux réponses portent le **même** identifiant, et une seule ligne existe en base.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relu à : api-mail `1e73ba8a`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (5 recherches), `git grep` pour les branches non mergées et le SDK.
+- Contrats : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
+
+#### À corriger par la reprise
+
+- **B1** : `AssertServedByTheCacheAsync` compte les succès de toutes les clés. Chaque lecture résout d'abord la personne par le même cache
+  (`user:id:…`) : la prémisse est toujours vraie. L'affirmer sur la clé éprouvée, la voir rouge, corriger la consigne.
+- **B2** : `SignedInHandler` est déclaré aussi par la branche de task-650, dans la même classe partielle. Aucun conflit git, mais `develop` ne
+  compilerait plus après les deux merges. Renommer.
+- **B3** : la preuve rouge d'URS:158 paraît inversée. La rejouer sur le test final et dire ce qu'elle montre.
+- **S1** : `SavingSettings_WithOneChange_…` ne pose pas tous les réglages hors de leur défaut, alors que son commentaire le dit.
+- **S2** : `PatientCacheAcrossMailboxesEndToEndTests.SharedCache()` recopie encore le montage du cache.
+
+#### Arbitrage humain
+
+Aucun sur le diff.

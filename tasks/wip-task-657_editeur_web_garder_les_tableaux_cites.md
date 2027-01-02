@@ -2,6 +2,7 @@
 
 **Repos**: client-angular, api-mail, client-mobile
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -149,12 +150,34 @@ une ligne tapée, envoi, relecture du message reçu. À l'écran comme chez le d
 **À dire dans la PR, non corrigé** : hors d'une cellule, une image distante citée est toujours chargée par l'éditeur web (existant) ; les largeurs de
 `<col>` et la mise en forme d'une légende ne sont pas gardées. Les questions d'aide n'ont pas été rejouées : pas de clé du fournisseur sur cette VM.
 
+**Suites complètes** (0 échec) : `mss-lib` 3 168 et 12 autres projets Nx ; mobile 2 704 ; api-mail 8 215 unitaires et 2 044 d'intégration en 5 lots.
+Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-method` mêlés) : vu, rejoué.
+
 - Passe qualité `/simplify` : relue sans sous-agent (consigne du lancement), aucune simplification.
 - Serena : non utilisé (aucun symbole partagé modifié), git grep
 - frontend-design : appliqué (html-editor, tableau cité)
 - Aide : fiche mise à jour (`repondre-et-transferer`)
 - contract_impact : api-mcp, client-mobile, client-angular sans impact
 - Prévention : `conventions/angular.md` (`tiptap-balise-sans-noeud`, `vitest-ne-type-pas`), `conventions/e2e.md` (trou du filet)
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer`. Serena : utilisé (2 recherches, serena-angular), git grep pour le reste.
+- Relu : client-angular `c8fc2454`, api-mail `a1a4e977`, client-mobile `458ebdde`.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : fiche mise à jour (`repondre-et-transferer`). Règle 1b : aucun comportement d'endpoint changé ; parcours prouvé par E2E-QUOTE-004, rouges vus.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : `received-table.util.ts`, la largeur totale du tableau n'est pas bornée. Des fusions qui se chevauchent (`colspan=100 rowspan=2000`
+  répété) donnent des milliers de colonnes : 50 lignes = 7 s de chargement, 100 lignes = plus de 30 s. Borner la grille, tests rouges sur les deux formes.
+- **S1** : le logo distant d'une signature ou d'un modèle en tableau n'est plus affiché ; limiter le blocage au contenu cité.
+- **S2** : `margin: 0 0 10px` lu comme une marge nulle ; comparer les quatre marges.
+- **S3** : fiche d'aide, « il est cité en entier » ambigu.
+
+#### Arbitrage humain
+- Aucun. À dire dans la PR (S4) : 30 à 80 ms par frappe sur un tableau cité de 100 à 300 lignes.
 
 ## Timings
 
@@ -163,4 +186,6 @@ une ligne tapée, envoi, relecture du message reçu. À l'écran comme chez le d
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 44 min 13 s | 4 (2 min 53 s) | 13 (26 min 05 s) | — | client-angular 2B/6T, client-mobile 1B/5T, api-mail 1B/2T |
+| /review-code | changes | 9 min 30 s | — | — | — | reprise 1 |
+| **Total cycle** | | **54 min 20 s** | **4 (2 min 53 s)** | **13 (26 min 05 s)** | **0 (0.0 s)** | |
