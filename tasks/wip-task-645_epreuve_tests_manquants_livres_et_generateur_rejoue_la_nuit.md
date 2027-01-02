@@ -1,6 +1,7 @@
 # task-645 — « /epreuve » livre les tests manquants et garde son générateur
 
 **Repos**: forge, api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-642
 **Type**: feat
 **Catégorie**: TECHNIQUE
