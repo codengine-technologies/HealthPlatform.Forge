@@ -1,6 +1,7 @@
 # task-660 — [BUG] Le journal classe une décision de suppression, acceptée ou refusée, parmi les erreurs
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
