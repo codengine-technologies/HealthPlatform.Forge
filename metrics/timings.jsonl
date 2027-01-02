@@ -20811,6 +20811,7 @@
 {"ts":"2027-01-02T10:16:07+01:00","run_id":"-","type":"step_start","task":"task-650","step":"start"}
 {"ts":"2027-01-02T10:16:07+01:00","run_id":"-","type":"step_start","task":"task-651","step":"start"}
 {"ts":"2027-01-02T10:16:07+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-649","step":"start"}
+{"ts":"2027-01-02T10:16:45+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-649","step":"start","status":"ok","note":"","iterations":null,"duration_ms":37787}
 {"ts":"2027-01-02T10:16:47+01:00","run_id":"-","type":"step","task":"task-651","step":"start","status":"ok","note":"","iterations":null,"duration_ms":39589}
 {"ts":"2027-01-02T10:16:59+01:00","run_id":"-","type":"step_start","task":"task-651","step":"develop"}
 {"ts":"2027-01-02T10:19:24+01:00","run_id":"-","type":"cmd","task":"task-651","step":"develop","repo":"client-blazor","kind":"test","label":"","cwd":"Client/Blazor","cmd":"dotnet test tests/HealthPlatform.Module.Mss.Plugin.Tests --filter FullyQualifiedName~DictationFallback","duration_ms":7376,"exit_code":1}

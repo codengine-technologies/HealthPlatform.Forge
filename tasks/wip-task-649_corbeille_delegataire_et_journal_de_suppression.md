@@ -129,3 +129,20 @@ rejeu après un passage hors ligne.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — aucun nouvel emplacement de données
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-646-fils-ne-plus-reunir-deux-echanges-sans (task-646 en archived-) → develop @643dc4df.
+
+- `api-mail` (pushed) : fix/hpf-task-649-corbeille-delegataire-et-journal-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-649-corbeille-delegataire-et-journal-de
+- `client-mobile` (pushed) : fix/hpf-task-649-corbeille-delegataire-et-journal-de — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-649-corbeille-delegataire-et-journal-de
+- `client-angular` (pushed, TFS) : fix/hpf-task-649-corbeille-delegataire-et-journal-de — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 37 s | — | — | — | — |
+| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
