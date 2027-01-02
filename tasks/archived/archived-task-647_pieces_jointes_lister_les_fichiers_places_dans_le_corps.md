@@ -363,3 +363,11 @@ Label : `awaiting-human-merge`. Build et suite complète d'api-mail rejoués au 
 | **Total cycle** | | **1 h 29 min** | **6 (4 min 16 s)** | **30 (3 h 05 min)** | **2 (1 min 44 s)** | |
 
 Autres commandes mesurées : lint ×2 (57 s)
+
+## Merged
+
+Mergée le 2027-01-02 par l’humain (`/merge 647 --i-tested`). Nuit e2e du 2027-01-02 : verte.
+
+- api-mail : `9404dfa216e2c33253e576d4588be713c7ee28d0` (PR #477) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/53298029396
+- client-mobile : `cff56b53ffed80b6c7b3e98ca096db80639021ab` (PR #178) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/53298048444
+- client-angular : `e7c00e3b31cd38bfc05aefca648add3871061465` (PR Azure DevOps 13198), sur `feature/nova-mss-weda-integration`
