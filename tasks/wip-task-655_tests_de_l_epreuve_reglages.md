@@ -152,9 +152,9 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| /develop | ok | 40 min 24 s | 3 (2 min 20 s) | 10 (46 min 43 s) | — | api-mail 3B/10T |
+| /develop | ok | 38 min 18 s | 8 (4 min 17 s) | 24 (1 h 37 min) | — | api-mail 8B/24T, reprise 1 |
 | /review-code | changes | 3 min 34 s | — | — | — | reprise 1 |
-| **Total cycle** | | **44 min 55 s** | **3 (2 min 20 s)** | **10 (46 min 43 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **42 min 50 s** | **8 (4 min 17 s)** | **24 (1 h 37 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -210,9 +210,10 @@ Les autres dépôts et contrôleurs de la liste de mutants n'ont pas été rejou
 
 - **S4 et S6** : le test publié simulait le registre commun, qui décide justement du droit de modifier. Il est ici le vrai, avec un membre
   rattaché à une boîte organisationnelle (`conventions/csharp.md`, `integration-simule-la-couche-affirmee`).
-- **Tests « cache compris »** : `AssertServedByTheCacheAsync` affirme que la seconde lecture vient bien du cache.
-- **Aide du banc** : `UseCaseFixture.CreateRealCache()` et `UseCaseHttpHost.UseRealCache(…)`. Les deux constructions à la main qui existaient
-  (`KeepFolderListInCache`, `UseTheRealPatientCache`) l'utilisent, sans changement de comportement.
+- **Tests « cache compris »** : `AssertServedByTheCacheAsync` affirme que la seconde lecture vient bien du cache, sur la clé éprouvée
+  (corrigé par la reprise 1).
+- **Aide du banc** : `UseCaseFixture.CreateRealCache()` et `UseCaseHttpHost.UseRealCache(…)`. Les trois montages à la main du dossier `UseCases`
+  (`KeepFolderListInCache`, `UseTheRealPatientCache`, `PatientCacheAcrossMailboxes…`) l'utilisent, sans changement de comportement.
 - **Prévention** : consigne `cache-prouve-par-le-vrai-cache` dans `conventions/csharp.md`.
 - Aucun test ajouté n'échoue sur le code actuel : aucun constat nouveau.
 
@@ -228,6 +229,32 @@ Les autres dépôts et contrôleurs de la liste de mutants n'ont pas été rejou
   (`9404dfa2`), lancé seul : rouge 4 fois sur 4. Le vert d'api-mail n'est donc **pas** marqué (`green.py`).
 - Cause lue dans `PostgresTenantRegistryClient.AttachMailboxCoreAsync` : un appel qui perd la course sur l'index unique reçoit le
   rattachement du gagnant, alors que le test attend un refus. Les deux réponses portent le **même** identifiant, et une seule ligne existe en base.
+
+### Reprise 1 après /review
+
+Méthode inchangée : copie `git worktree` jetable, un défaut activé à la fois, retirée ensuite. Sans défaut, les 6 tests touchés sont verts.
+
+- **B1** : la prémisse lisait `TotalHits`, que la résolution de la personne fait monter à chaque requête. `HitRecordingCache` (nouveau, même
+  dossier) retient les clés servies, et `AssertServedByTheCacheAsync` affirme un succès sous le préfixe éprouvé. Prémisse vue rouge en
+  retirant l'écriture au cache (`SetAsync`) de chaque dépôt, « La seconde lecture n'a rien reçu du cache sous … » :
+  - URS `GetSettingsAsync` : le test S2 (`usersettings:`) ;
+  - URS `GetMailboxSenderIdentityAsync` : le test S6 et celui d'URS:158 (`mailbox-sender:`) ;
+  - AAR:43 : les tests R5 et S5 (`assistant-access:`).
+
+  Les défauts R5, S2, S5, S6 et URS:158 restent rouges ensuite, sur les mêmes valeurs. Consigne corrigée dans `conventions/csharp.md`.
+- **B2** : `SignedInHandler` renommé `MemberSignInHandler`. Aucune branche distante ne porte ce nom, ni celui des autres aides ajoutées.
+- **B3** : rejouée sur le test final, la preuve d'URS:158 était bien notée : attendu « Camille », lu « Dominique ». Avec une clé commune,
+  l'enregistrement de la seconde boîte vide la clé puis **relit** l'identité pour répondre : la clé porte alors « Dominique », et c'est la
+  **première** boîte qui reçoit l'identité de l'autre.
+- **S1** : `SavingSettings_WithOneChange_…` pose maintenant tous les réglages hors de leur défaut, et l'affirme : un réglage ajouté plus tard
+  et oublié fait échouer le test en le nommant. Seule exception, `maxAttachmentSizeBytes`, que le serveur impose. Vu rouge sur deux réglages
+  que l'ancienne version ne posait pas : langue (attendu 1, lu 0) et animations de l'anneau (attendu false, lu true).
+- **S2** : `PatientCacheAcrossMailboxesEndToEndTests` prend `fixture.CreateRealCache()`. Ses 3 tests sont verts.
+
+Validation (`de918e0e`, poussé) : build 0 erreur, 0 avertissement. Suites rejouées entières : `domain` 473, `application` 5 337, `infrastructure`
+801, `api` 1 604, `integration` 2 033 en quatre lots, toutes vertes. Le test du registre, rouge au premier tour, est passé **dans** la suite
+cette fois, puis rouge 3 fois sur 3 lancé seul juste après, sur le même binaire. Rien ne l'a corrigé : il dépend de l'ordre de la course. Le vert
+n'est donc toujours **pas** marqué.
 
 ## Code Review Summary
 
