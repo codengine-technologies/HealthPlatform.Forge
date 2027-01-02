@@ -263,6 +263,36 @@ La baseline est la dernière analyse présente sur ce serveur, celle d'une task 
 
 **Mutation : sautée** — aucun fichier de production d'api-mail modifié.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-QUOTE-004.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 34 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 32 s |
+
+- Phases : mobile — montage 90 s, suite 56 s, parité 0,5 s, démontage 2 s ; angular — montage 90 s (commun), suite 60 s, parité 0,7 s
+- Code joué : api-mail 31570234, client-mobile 458ebdde, client-angular d0ef2143
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes sur ce périmètre : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : l'orchestrateur a signalé 5052, 3993, 3465 et 3143 encore occupés juste après l'arrêt ; recontrôlés ensuite, tous libres, aucun conteneur e2e résiduel
+- `E2E-QUOTE-001` à `003` ne sont pas dans ce périmètre : verts sur les deux clients avant les reprises 1 et 2, non rejoués depuis ; la nuit les rejoue.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-QUOTE-004 | 1 | headless | Répondre à un message qui porte un tableau de résultats garde chaque valeur dans sa cellule | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -276,6 +306,7 @@ La baseline est la dernière analyse présente sur ce serveur, celle d'une task 
 | /mutation | skipped | 1.1 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | ok | 46 s | — | — | — | — |
 | /lint-mobile | ok | 33 s | — | — | — | — |
-| **Total cycle** | | **54 min 03 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
+| /e2e | ok | 2 min 57 s | — | — | — | e2e ×2 (2 min 35 s) |
+| **Total cycle** | | **57 min 01 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
