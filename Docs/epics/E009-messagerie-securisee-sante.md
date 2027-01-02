@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2027-01-02 (des réglages illisibles ne bloquent plus la messagerie — task-650)
+> **Dernière mise à jour** : 2027-01-02 (un tableau cité garde ses cellules sur le web — task-657)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -1014,7 +1014,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F003 | 🟢 Implémenté | 100% — tags urgence, tagging IA, détection biologie anormale, acquittement médico-légal | task-005, task-028 |
 | E009-F004 | 🟢 Implémenté | 100% — Vue temporelle patient, Timeline biologie horizontale, Synthèse clinique livrées sur les deux frontends ; widget Patient sur le dashboard ; dossier et biologie définis par la fiche (document rattaché visible, identités d'un même matricule séparées) — task-331 | task-035, task-331 |
 | E009-F005 | 🟢 Implémenté | 100% — canaux temps réel + préférences | — |
-| E009-F006 | 🟢 Implémenté | 100% — composition + envoi + accusés + annule et remplace ; « Corriger l'orthographe » avec aperçu et validation, sur les trois fronts (flag `ai_text_correction`, désactivé en production) — task-349 ; un seul chemin d'envoi : brouillon complet, transfert par référence, trace dans « Envoyés » — task-329 | task-002, task-006, task-008, task-009, task-349, task-329, task-651 |
+| E009-F006 | 🟢 Implémenté | 100% — composition + envoi + accusés + annule et remplace ; « Corriger l'orthographe » avec aperçu et validation, sur les trois fronts (flag `ai_text_correction`, désactivé en production) — task-349 ; un seul chemin d'envoi : brouillon complet, transfert par référence, trace dans « Envoyés » — task-329 | task-002, task-006, task-008, task-009, task-349, task-329, task-651, task-657 |
 | E009-F007 | 🔴 Non impl. | 10% — paquet IHE_XDM possible, intégration envoi à confirmer, opposition implémentée, bounces/fin d'échange à ajouter | task-003 |
 | E009-F008 | 🟢 Implémenté | 100% — service d'annuaire avec 5 stratégies de recherche | — |
 | E009-F009 | 🟢 Implémenté | 100% — CRUD complet, favoris, groupes, fusion | — |
@@ -1026,6 +1026,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
 
 **Paramètres (5.3)** — Un réglage enregistré est gardé. Si vos réglages deviennent illisibles, l'application reprend ses valeurs par défaut et vous laisse régler de nouveau (task-650).
+
+**Réponse et transfert (E009-F006)** — Un tableau reçu reste un tableau : chaque valeur est en face de son analyse, à l'écran et chez le destinataire, sur le web et sur le mobile (task-657).
 
 **Signature (E009-F014)** — Le message reçu porte une seule signature, celle de la personne qui l'envoie, ou aucune si elle l'a choisi (task-648).
 
@@ -1074,6 +1076,10 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.137 — Un tableau de résultats reste lisible dans votre réponse** (task-657) : sur le web, répondre à un message qui contenait un tableau en collait toutes les valeurs, à l'écran comme chez votre confrère.
+  - **Chaque valeur reste en face de son analyse**, que vous répondiez, transfériez ou rouvriez un brouillon.
+  - **Les images venues d'internet placées dans un tableau ne se chargent pas** pendant que vous écrivez. Un texte les remplace à l'écran, même pour le logo de votre signature s'il est dans un tableau. Votre correspondant reçoit bien l'image.
+  - **Limite actuelle** : ouvrir une réponse à un très long tableau, de plusieurs centaines de lignes, prend un peu de temps.
 - **v1.136 — Des réglages abîmés ne bloquent plus votre messagerie** (task-650) : la page des paramètres pouvait rester en erreur, sans moyen de la réparer, et l'avis de résultat anormal n'arrivait plus.
   - **Vous gardez la main.** L'application reprend ses valeurs par défaut, et votre prochain réglage est enregistré.
   - **L'avis de résultat anormal part**, comme pour une personne qui n'a rien réglé.

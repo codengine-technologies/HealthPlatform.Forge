@@ -326,6 +326,7 @@ Socle + 1 scénario créé + 2 apportés par le rattrapage de `develop` (task-64
 | /lint-mobile | ok | 33 s | — | — | — | — |
 | /e2e | ok | 2 min 57 s | — | — | — | e2e ×3 (6 min 19 s) |
 | /review | ok | 23 min 25 s | 3 (2 min 24 s) | 4 (16 min 10 s) | — | client-mobile 1B/1T, client-angular 1B/1T, api-mail 1B/2T, e2e ×1 (0.4 s) |
+| /tech-writer | ok | 20 s | — | — | — | — |
 | **Total cycle** | | **1 h 20 min** | **11 (8 min 55 s)** | **29 (1 h 06 min)** | **2 (1 min 21 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
