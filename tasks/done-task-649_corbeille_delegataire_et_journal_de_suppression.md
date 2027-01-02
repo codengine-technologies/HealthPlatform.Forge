@@ -88,24 +88,24 @@ rejeu après un passage hors ligne.
 
 ## Definition of Done
 
-- [ ] Build et tests verts sur chaque dépôt touché
-- [ ] Les 2 tests rouges sont intégrés, le second durci, vus rouges puis verts (règle 1b)
-- [ ] Refus prouvé par rôle : délégataire 403 et messages toujours sur le serveur ; titulaire et membre réussissent
-- [ ] Un seul message de la Corbeille, par un délégataire : test d'intégration vu rouge sur la route d'un message **et** sur la route
+- [x] Build et tests verts sur chaque dépôt touché
+- [x] Les 2 tests rouges sont intégrés, le second durci, vus rouges puis verts (règle 1b)
+- [x] Refus prouvé par rôle : délégataire 403 et messages toujours sur le serveur ; titulaire et membre réussissent
+- [x] Un seul message de la Corbeille, par un délégataire : test d'intégration vu rouge sur la route d'un message **et** sur la route
       groupée ; 403, et le message relu sur le serveur y est toujours. Titulaire et membre réussissent
-- [ ] Geste mis en file hors ligne par un délégataire : test d'intégration vu rouge, rien n'est détruit au retour, la file se vide
-- [ ] Un délégataire met encore un message à la Corbeille et l'en ressort : test d'intégration
-- [ ] La liste des portes de la règle 3 est dans le `## Develop log`, chacune avec son test ou son test existant
-- [ ] Sélection mixte (un message présent, un déjà parti) : une trace de succès, une d'échec, au bon nom ; à la mise à la Corbeille et
+- [x] Geste mis en file hors ligne par un délégataire : test d'intégration vu rouge, rien n'est détruit au retour, la file se vide
+- [x] Un délégataire met encore un message à la Corbeille et l'en ressort : test d'intégration
+- [x] La liste des portes de la règle 3 est dans le `## Develop log`, chacune avec son test ou son test existant
+- [x] Sélection mixte (un message présent, un déjà parti) : une trace de succès, une d'échec, au bon nom ; à la mise à la Corbeille et
       à la suppression définitive
-- [ ] Web et mobile, tests unitaires vus rouges : action absente et raison dite pour un délégataire, en sélection, sur la ligne et dans le
+- [x] Web et mobile, tests unitaires vus rouges : action absente et raison dite pour un délégataire, en sélection, sur la ligne et dans le
       message ouvert ; présente pour le titulaire et le membre ; un 403 garde les messages dans la liste
-- [ ] Scénario **E2E-SHARED-006** ajouté, `mobile: requis`, `angular: requis`, vu rouge : une délégataire sélectionne deux messages de
+- [x] Scénario **E2E-SHARED-006** ajouté, `mobile: requis`, `angular: requis`, vu rouge : une délégataire sélectionne deux messages de
       la Corbeille, puis en ouvre un seul : la suppression définitive n'est proposée dans aucun cas ; relus du serveur, les deux messages
       y sont
-- [ ] Fiches d'aide `messages-supprimer-restaurer.md`, `dossiers-traiter-en-une-fois.md` et celle de la boîte partagée à jour ;
+- [x] Fiches d'aide `messages-supprimer-restaurer.md`, `dossiers-traiter-en-une-fois.md` et celle de la boîte partagée à jour ;
       `python Tools/aide/aide.py check --task task-649` vert
-- [ ] Aucune donnée de santé dans les traces ajoutées
+- [x] Aucune donnée de santé dans les traces ajoutées
 
 ## Manual Test Plan
 
@@ -276,6 +276,13 @@ Relecteur : `reviewer`. `approved at` : api-mail `a1d8bae0`, client-angular `8b5
 - Aide : fiche mise à jour, `aide.py check` vert.
 - Serena : non utilisé (un libellé et deux fiches), git grep.
 
+### Passage 4 (validation finale, 2027-01-02) — APPROVED
+
+- Aucun commit depuis l'approbation du passage 3 (api-mail `a1d8bae0`, client-angular `8b5edee0`, client-mobile `da0f2e1`), branches à
+  jour de leur intégration.
+- Build + tests : verts réutilisés (`/sonar` pour api-mail, `/develop` pour les deux clients). E2E vert sur les deux clients.
+- DOD : tous les points tenus. Contrat : aucun impact sur api-mcp, client-mobile et client-angular. Aide : fiche mise à jour.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,1 %, aucune issue nouvelle, aucune ligne nouvelle non couverte
@@ -368,6 +375,14 @@ Socle + 1 scénario créé — E2E-SHARED-006.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/481
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/180
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13215
+
+Label `awaiting-human-merge` sur les trois.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -382,6 +397,7 @@ Socle + 1 scénario créé — E2E-SHARED-006.
 | /lint-angular | ok | 1 min 21 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (4 min 09 s) |
-| **Total cycle** | | **45 min 35 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
+| /review | ok | 1 min 07 s | — | — | — | — |
+| **Total cycle** | | **46 min 43 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 13 s)
