@@ -1,6 +1,7 @@
 # task-658 — Les images d'un message s'affichent à leur place dans le texte
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Couloir**: forge-6
 **Dependencies**: task-647
 **Type**: feat
 **Catégorie**: FONCTIONNEL
