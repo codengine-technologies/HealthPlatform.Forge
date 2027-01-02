@@ -2750,6 +2750,8 @@ couverture Sonar, puis reproduit sur la seule collection `UseCases`).
   terminés.
 - Un test qui lit le journal **vide le canal avant d'agir**, comme `MovingMessages_InvalidatesTheListingAndStatus…`.
 - Un test vert seul et rouge en suite complète se rejoue d'abord **sur sa collection** : c'est elle qui partage l'état.
+- **Récidive (task-653)** : `BackgroundSyncIngestionTests` relisait ses traces sans vider le canal avant d'agir. Vert dans l'ordre habituel, rouge
+  quand la suite est jouée en lots. Le grep à passer couvre aussi `DrainTracesOf`.
 - Preuve rouge : remplir le canal (`while (writer.TryWrite(new())) { }`) juste avant le geste. Sans `ForgetTraces()`, le test
   rougit sur un journal vide ; avec, il reste vert. Relire ses propres tests avec ce grep avant la revue :
   `PersistAndReadJournalAsync` ou `TakeTraces` sans `ForgetTraces()` plus haut dans le test.
@@ -3642,14 +3644,15 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 
 - **Piège** : task-473 (/review --code, passage 1). `PendingActionRepository.ReleaseClaimAsync` lisait la ligne, la
   contrôlait, puis `SaveChanges`. Le geste opposé (`CancelInFlightAsync`, ajouté par la même task) pouvait la supprimer
-  entre les deux : `DbUpdateConcurrencyException`, et toute la passe de rejeu s'interrompait.
+  entre les deux : `DbUpdateConcurrencyException`, et toute la passe de rejeu s'interrompait. Récidive, task-661 : deux
+  réactivations simultanées d'un rattachement détaché réussissaient toutes les deux, car aucun index unique ne départage deux `UPDATE`.
 - **Consigne** : quand plusieurs acteurs font passer la même ligne d'un état à l'autre (réclamer, rendre, échouer,
   annuler), chaque transition est un `ExecuteUpdate` / `ExecuteDelete` filtré sur l'état de départ, et le nombre de
   lignes touchées dit si elle a eu lieu. Ces méthodes ne se testent pas sur le fournisseur en mémoire : sur Postgres.
   Une règle `DO INSTEAD NOTHING` reproduit la ligne disparue sous l'UPDATE.
 - **Preuve** : `PendingActionClaimEndToEndTests.ReleasingAClaimThatVanishesUnderIt_ReturnsFalse_WithoutThrowing`, rouge sur
   le code d'avant.
-- **Occurrences** : 1
+- **Occurrences** : 2 (task-473, task-661)
 
 ---
 
@@ -3833,11 +3836,49 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 
 ### borne-de-temps-au-chronometre — Une borne serrée au chronomètre rougit sous la charge, pas sur le défaut
 
-- **Piège** : task-613. `HtmlBodySanitizerAllowlistTests.Sanitize_AnElementOfManyAttributes_IsReadInLinearTime` prouve un temps
-  linéaire par « moins de 5 s ». Sous couverture et quatre lots en parallèle : 5,14 s, rouge ; seul : vert.
-- **Consigne** : pour prouver un temps linéaire, comparer deux tailles dans le même test (dix fois plus grand, moins de trente
-  fois plus long), ou laisser une borne très au-dessus du temps normal. Un tel rouge se rejoue seul avant tout diagnostic.
-- **Origine** : task-613 (/sonar)
+- **Piège** : task-613. `HtmlBodySanitizerAllowlistTests.Sanitize_AnElementOfManyAttributes_IsReadInLinearTime` prouvait un temps
+  linéaire par « moins de 5 s ». Sous couverture et quatre lots en parallèle : 5,14 s, rouge ; seul : vert. Même défaut dans cinq
+  autres tests de la classe, et dans `BugHunterTests.LeFluxDeLaBoiteDetachee…`, soumis au budget réel de 3 s du registre (task-661).
+- **Consigne** :
+  - Temps linéaire : comparer un grand contenu à **cent contenus cent fois plus petits** (`AssertLinearTime`, même classe). Le travail et la
+    durée sont les mêmes des deux côtés, donc la charge aussi : rapport mesuré de 0,7 à 1,1, borne à 5, et 45 ou plus sur le défaut. Un
+    petit contenu chronométré **une seule fois** ne convient pas : sa borne doit être si large qu'elle laissait passer un parcours
+    quadratique des frères (essayé et écarté par task-661).
+  - Budget de temps du code : une horloge simulée (`SteppingClock`) passée au code, **minuterie comprise** (`CreateTimer`). Affirmer le
+    temps simulé écoulé, pas le temps réel.
+  - Budget d'un collaborateur que le test ne juge pas : le retirer (`CallTimeout = Timeout.InfiniteTimeSpan`,
+    `TenantRegistryTestClient.WithoutCallBudget`).
+  - Le test réécrit est vu rouge sur le défaut qu'il surveille : une borne relâchée sans cette preuve ne protège plus rien.
+- **Origine** : task-613 (/sonar), corrigé par task-661
+- **Occurrences** : 2
+
+---
+
+### on-conflict-sur-une-table-a-plusieurs-index-uniques — `ON CONFLICT (colonne)` n'absorbe que cet index
+
+- **Piège** : task-661. `INSERT INTO mss_mailboxes … ON CONFLICT (address) DO NOTHING`, alors que `database_name` est unique aussi. Deux
+  insertions simultanées de la même ligne : la perdante peut heurter l'index du nom avant celui de l'adresse. L'ordre lève alors un 23505,
+  et le médecin recevait « registre indisponible » (503). Vu seulement en rejouant le test de bout en bout 20 fois : 2 tirs rouges sur 11.
+- **Consigne** : si une autre colonne de la ligne insérée est unique, écrire `ON CONFLICT DO NOTHING` sans cible, puis **relire par la clé
+  voulue** ; la relecture vide reste une erreur. Le test propose la **même ligne entière** à toutes les demandes (des noms de base différents
+  cachaient le défaut) et joue plusieurs lignes neuves, car l'index heurté ne se commande pas.
+- **Origine** : task-661
+- **Occurrences** : 1
+
+---
+
+### annulation-entre-octroi-et-retour — Un test d'annulation « au moment de l'octroi » provoque l'ordre, il ne l'espère pas
+
+- **Piège** : task-661. Trois tests de `MailClientSessionManagerCoverageTests` libéraient le verrou, **puis** annulaient. L'attente reprend sur
+  un autre fil : elle finissait parfois avant l'annulation, l'appelant recevait le verrou à bon droit, et le test rougissait sans défaut.
+  Un tel rouge de hasard passe aussi pour une preuve rouge (task-644).
+- **Consigne** : commencer l'attente sur un `SynchronizationContext` du test qui **retient sa reprise** (`HeldReturn`, même classe) : octroi,
+  annulation, puis reprise. Affirmer que l'attente n'a pas fini avant l'annulation. Ni pause, ni les deux issues acceptées, ni annulation
+  avant l'octroi. Un verrou rendu se prouve par une prise immédiate (`IsCompletedSuccessfully`), sans délai d'attente. Limite : une
+  attente écrite avec `ConfigureAwait(false)` ne repasse pas par ce contexte.
+- **Consigne** (course entre requêtes) : retenir toutes les demandes au même point de la base
+  (`Fixtures/CommandRendezvousInterceptor.cs`), et affirmer qu'elles s'y sont croisées.
+- **Origine** : task-661
 - **Occurrences** : 1
 
 ---
@@ -4942,6 +4983,23 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 
 ---
 
+## meme-definition-liste-et-detail — une ligne qui annonce un nombre compte ce que son détail affiche
+
+**Occurrences : 1** (task-653 — la liste comptait les accusés et les brouillons, que l'échange ouvert n'affiche pas : « 6 messages » pour
+cinq, et une ligne en gras qui le restait après lecture.)
+
+**Consignes** :
+- Ce qu'est un message d'un échange s'écrit une fois : `ThreadMessages` (base de la boîte). L'échange ouvert, la liste connectée et la liste
+  hors ligne la lisent. Ne pas réécrire un filtre « ni accusé ni brouillon » à côté.
+- Un test compare les deux réponses réelles : le nombre de la ligne et le `TotalCount` du détail, sur le même jeu de données.
+- Retirer une ligne d'une liste demande de dire **où** le médecin verra encore l'information. Un échec de distribution ne s'efface pas.
+- Dans un test, un accusé ou un brouillon cite **tout** l'échange (`References`). Avec le seul `In-Reply-To`, il reste hors du fil et le test
+  est vert sans la règle.
+
+**Preuve** : `ConversationEndToEndTests.AReadReceiptAndADraft_…` et `ThreadCountConvergenceTests`, rouges sans la règle (nombre 5 au lieu de 3).
+
+---
+
 ## json-stocke-illisible — une ligne JSON illisible ne bloque ni la lecture ni l'enregistrement
 
 **Occurrences : 1** (task-650, épreuve « réglages » E3, E5, E6, E7)
@@ -5027,3 +5085,23 @@ jeton PSC par le serveur SMTP n'était plus reconnu, et l'envoi échouait au lie
 - **Un faux `IMailFolder`** se règle sur les méthodes de l'interface (`MailKitArgs`) : déplacer ou copier un seul message est une
   méthode d'extension, qu'un simulacre n'intercepte pas.
 - **Test d'un conteneur avec MassTransit** : `await using`, jamais `using` (service à libération asynchrone).
+
+---
+
+## trace-dit-son-resultat — toute trace d'audit pose `Success`
+
+**Occurrences : 1** (task-660, BugHunter BH-f96e2faaec8aa68c)
+
+`MssAuditTrace.Success` vaut `false` par défaut. La décision sur une demande de suppression (acceptée ou refusée) ne posait que
+`DocumentId` : chaque décision enregistrée s'affichait « Erreur » au journal. Les tests unitaires vérifiaient l'appel avec
+`Arg.Any<Action<MssAuditTrace>>()`, donc jamais ce que la trace contient.
+
+**Consigne** :
+- Toute lambda passée à `Trace(…)` affecte `Success`, sur le résultat réel de l'acte. La garde
+  `EveryTraceStatesItsOutcomeScanTests` refuse l'oubli dans une lambda ; elle ne juge pas la valeur, et ne voit
+  ni un groupe de méthodes, ni une affectation faite dans une seule branche.
+- Un test de trace **exécute** la lambda reçue (`CapturedTrace`, `PatientServiceTests`) et lit `Success` et l'objet de l'acte.
+  `Arg.Any<Action<MssAuditTrace>>()` seul ne prouve que le type de l'acte.
+- Le test d'intégration relit la trace par `GET /api/v1/audit/traces`, avec le filtre `Success=false` qui ne la garde pas.
+
+**Preuve** : `AuditImputationIntegrationTests.SuppressionDecision`, rouge avant le correctif sur les deux décisions.

@@ -1,6 +1,8 @@
 # task-658 — Les images d'un message s'affichent à leur place dans le texte
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Reprises**: 1
+**Couloir**: forge-6
 **Dependencies**: task-647
 **Type**: feat
 **Catégorie**: FONCTIONNEL
@@ -115,3 +117,77 @@ Afficher dans le texte les images **embarquées dans le message et citées par s
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : inchangé — les images restent sur le serveur de messagerie et dans la base de la boîte
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle, aucun appel à un site extérieur
+
+## Branches
+- `api-mail` (pushed) : feat/hpf-task-658-messages-afficher-les-images-a-leur — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-658-messages-afficher-les-images-a-leur
+- `dtos-mss` (pushed) : feat/hpf-task-658-messages-afficher-les-images-a-leur
+- `client-mobile` (pushed) : feat/hpf-task-658-messages-afficher-les-images-a-leur
+- `client-angular` (pushed, TFS) : feat/hpf-task-658-messages-afficher-les-images-a-leur — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Fait**
+- `dtos-mss` (paquet `692.0.0`) : `AttachmentDto` et `ConversationAttachmentDto` portent `ContentId` et `IsInlineImage` ; `MailContentDto`
+  porte `InlineImageContentIds`, connu dès la première ouverture, avant l'analyse.
+- `api-mail` : les images citées par le texte assaini sont signalées (`InlineImages`), la liste reste complète, le nombre les ignore. Route
+  `GET …/emails/{id}/inline-image?contentId=` : type lu dans les octets, CSP `sandbox`, `TraceExempt` avec raison. Migration : deux colonnes.
+- `client-angular`, `client-mobile` : chargement à l'ouverture, après le texte ; image affichée retirée de la liste, remise en cas d'échec ou
+  en texte brut. URL `data:` sur le web (cadre isolé), `blob:` sur le mobile. `sandbox` et CSP inchangés.
+
+**Décisions à dire dans la PR**
+- La conversation ne montre que le texte : les images y restent listées (règle 2), aucun écran changé.
+- Une image déclarée `application/octet-stream` n'est pas affichée. Un faux PNG n'est découvert qu'à la première ouverture : il redevient alors
+  une pièce jointe, et le nombre est corrigé.
+- Une seconde pièce de même identifiant reste listée. Le filtre « avec pièce jointe » ignore les images affichées.
+- Un message pas encore analysé : la route sert aussi une image non citée (le texte n'est pas connu). Après l'analyse, 404.
+- `client-blazor` n'est pas passé au paquet 692 (hors `**Repos**`).
+
+**Rouges vus (preuve par mutation, copies `git worktree` jetables)**
+- (a) citation ignorée : `["photo1…", "autre…"]` au lieu de `["photo1…"]` ; image non citée servie ; SVG admis : signalé.
+- (b) dernier octet retiré : octets différents, avant et après l'analyse ; contrôle des octets retiré : faux PNG servi.
+- (c) images comptées : 1 au lieu de 0. (d) images retirées de la liste : transfert reçu sans `photo.png`.
+- (e) ligne de téléchargement ajoutée : vue ; auteur figé : le délégataire tracé au nom du titulaire.
+- Recherche, avec et sans pièce jointe : rouge chacun sous sa mutation.
+- `E2E-ATTACH-006`, images non posées dans le texte : rouge sur les deux clients (« ses octets sont ceux du message », largeur 0 au lieu de 120) ;
+  vert sans la mutation.
+
+**Suites complètes** (0 échec) : api-mail 8 372 unitaires et 2 082 d'intégration ; `mss-lib` et 12 autres projets Nx ; mobile 2 761 (une première
+passe, lancée avec deux autres suites, avait perdu le navigateur ; rejouée seule, verte).
+
+**Contrôles** : `contract_impact.py check` 0 impact (3 consommateurs). Aide : fiche mise à jour (`message-lire`, `pieces-jointes`,
+`erreurs-et-securite`). Migration relue : deux `AddColumn`, aucune opération inattendue, aucune donnée supprimée.
+Serena : utilisé (1 recherche). frontend-design : sans objet (branchements seulement, ni libellé ni style). Référence Stitch : sans objet.
+Passe qualité `/simplify`, faite en ligne (le brief interdit les sous-agents) : lecture base64 reprise de `readFileAsBase64`, commentaire périmé de
+`MessageBodyFiles` corrigé.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`. Serena : utilisé (7 recherches). Contrat : aucun impact (api-mcp, client-mobile, client-angular).
+Aide : fiche mise à jour (`message-lire`, `pieces-jointes`, `erreurs-et-securite`).
+
+#### À corriger par la reprise
+- **B1** Transférer un message dont l'image citée n'a pas de nom de fichier est refusé (règle 4) : `OutgoingMailService.ResolvePartsByReferenceAsync`,
+  `ImapService.FindAttachmentPartAsync`. Même cause : le ZIP omet les pièces sans nom.
+- **B2** Règle 1b : filtre « avec pièce jointe » prouvé au dépôt seulement ; `ConversationAttachmentDto.ContentId` / `IsInlineImage` sans test.
+- **S1** La route sert, après l'analyse, une image non citée quand la ligne n'est pas retrouvée (message d'avant la migration, autre écriture).
+- **S2** Ordre des pièces non garanti par les lectures sans `OrderBy` ; `withoutDisplayedImages` doit retirer d'abord la pièce signalée.
+- **S3** Course entre le refus d'un faux PNG et l'analyse : pièce sans identifiant mais encore signalée.
+- **S4** Limite de 5 Mo prouvée en test unitaire seulement.
+
+#### À dire dans la PR
+- Avant l'analyse, la route sert aussi une image non citée. Web : le cadre se recharge à l'arrivée des images (S5), à regarder en recette.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-658 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 56 s | — | — | — | — |
+| /develop | ok | 1 h 12 min | 10 (3 min 56 s) | 9 (54 min 39 s) | — | dtos-mss 2B/0T, api-mail 6B/5T, client-angular 1B/2T, client-mobile 1B/2T |
+| /review-code | changes | 4 min 59 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 19 min** | **10 (3 min 56 s)** | **9 (54 min 39 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×2 (41 s), restore ×1 (14 s)
