@@ -1,3 +1,6 @@
+> **Résolu le 2027-01-02.** Décision humaine du 2027-01-02 : option 1. La PR s'ouvre et nomme en tête les trois tests rouges hors du diff.
+> La task pour les deux tests instables est rédigée à part par `/po`.
+
 # task-655 — Ouvrir la PR malgré des tests instables qui existent déjà sur `develop` ?
 
 **Étape** : `/review` (validation finale), le 2027-01-02. **Aucune PR n'est ouverte.** La branche est poussée : api-mail
