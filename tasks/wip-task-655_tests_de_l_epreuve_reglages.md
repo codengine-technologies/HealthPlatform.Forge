@@ -152,9 +152,10 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| /develop | ok | 38 min 18 s | 8 (4 min 17 s) | 24 (1 h 37 min) | — | api-mail 8B/24T, reprise 1 |
+| /develop | ok | 38 min 18 s | 8 (4 min 17 s) | 31 (1 h 40 min) | — | api-mail 8B/31T, reprise 1 |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
-| **Total cycle** | | **41 min 10 s** | **8 (4 min 17 s)** | **24 (1 h 37 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 20 min 40 s | 1 (1 min 57 s) | 11 (1 h 03 min) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/11T |
+| **Total cycle** | | **1 h 01 min** | **9 (6 min 14 s)** | **42 (2 h 43 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -288,3 +289,33 @@ Aucun sur le diff.
 - Suggestions non bloquantes : `AssertServedByTheCacheAsync` est privée à la classe, à porter par `HitRecordingCache` au prochain test d'une autre
   classe ; après le merge de task-650, réunir ses aides du banc avec celles-ci.
 - À porter par la validation finale : le test instable du registre, et le tableau défaut → test → preuve dans la PR.
+
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage = 98,0 % (118 lignes à couvrir, toutes venues de `develop` : la task n'a pas de
+  code de production), 0 problème nouveau
+- Phase 1, corrigés : 0. Tests ajoutés : 0
+- Phase 2 (dette ancienne) : non jouée (best-effort), aucun fichier de la task concerné
+- Analyses : 1, sur `de918e0e`. 11 rapports de couverture sur 11.
+- Suite pendant l'analyse : 10 248 cas, 1 rouge, hors du diff : `MailClientSessionManagerCoverageTests.LockImapFolderAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows`.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (code nouveau) | OK | OK | = |
+| New coverage | 98,7 % | 98,0 % | -0,7 |
+| Problèmes nouveaux | 0 | 0 | = |
+| Bugs / Vulnérabilités / Smells | 11 / 4 / 9 | 11 / 4 / 9 | = |
+| Hotspots à revoir | 0 | 0 | = |
+| Coverage projet | 97,6 % | 97,6 % | = |
+| Duplication | 0,2 % | 0,2 % | = |
+| Fiabilité / Sécurité / Maintenabilité | C / D / A | C / D / A | = |
+
+La baseline est la dernière analyse de ce serveur, celle de la branche de task-650 : l'écart de new coverage vient de son code, absent d'ici.
+
+**Deux tests instables, hors du diff.** Le vert d'api-mail n'est **pas** marqué.
+- `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` : vert dans cette analyse, rouge seul.
+- `MailClientSessionManagerCoverageTests.Lock…_WhenCancelledAsTheLockIsGranted_…` (deux variantes) : ils libèrent le verrou **puis** annulent
+  l'attente, et attendent toujours une annulation. L'attente peut finir avant : rien ne l'en empêche. Lancés seuls : rouge 4 fois sur 5. Suite
+  `application` entière : vert 4 fois sur 5. Déjà signalés par les tasks 376, 530, 532, 537, 627, 630, 635, 643 et 644.
