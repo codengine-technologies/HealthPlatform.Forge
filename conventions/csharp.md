@@ -4922,3 +4922,23 @@ lien n'en faisaient qu'un, et la réponse à l'un partait aussi au correspondant
 - L'identifiant s'écrit avec ou sans chevrons, et la liste peut contenir des retours à la ligne : tester aussi qu'un vrai fil reste entier.
 
 **Preuve** : `ConversationEndToEndTests` (`…IdentifierContainsAnother…`, `…Lookalike…`) et `ThreadCountConvergenceTests`, rouges avant le correctif.
+
+## json-stocke-illisible — une ligne JSON illisible ne bloque ni la lecture ni l'enregistrement
+
+**Occurrences : 1** (task-650, épreuve « réglages » E3, E5, E6, E7)
+
+Un contenu JSON gardé en base peut être tronqué, vide, ou porter un choix qu'une version précédente ne connaît pas. Lu sans
+garde, il mettait la page des réglages en erreur, retenait l'avis de biologie anormale et empêchait l'accusé de lecture.
+
+- **Lire** : illisible = absent. Les valeurs par défaut viennent d'une seule source, celle qui sert la personne sans ligne.
+  `new Dto()` n'est pas cette source.
+- **Ne pas mettre ces défauts en cache** : la ligne redevenue lisible doit être servie aussitôt.
+- **Journaliser sans le contenu ni l'exception** : le message d'une `JsonException` peut citer la valeur lue.
+- **Ne rien écrire à la lecture** : seule une personne remplace la ligne. Un traitement automatique qui teste
+  « absent » (préremplissage) doit distinguer « absent » de « rangé mais illisible ».
+- **Enregistrer** : une fusion avec l'existant (`JsonNode.Parse`) doit accepter un existant illisible. `JsonObject` lève aussi
+  `ArgumentException` sur une propriété en double.
+- **« Lire puis insérer »** demande un index unique, et `BaseRepository.IsUniqueViolationOn` pour reprendre en modification.
+
+Preuve : un test sur une ligne abîmée après coup démarre un **serveur neuf**. Sinon, la valeur d'avant est servie par le cache
+et le test passe sans la garde (vu sur le préremplissage, mutant resté vert).
