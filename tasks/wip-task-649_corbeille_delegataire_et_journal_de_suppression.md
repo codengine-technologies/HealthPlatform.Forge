@@ -208,6 +208,17 @@ rejeu après un passage hors ligne.
 - **Leçon** : `conventions/aide.md`, `droit-restreint-dans-toutes-les-fiches`.
 - **Validation** : api-mail unitaires 8 194 verts, intégration 2 025 verts (5 parts) ; web, build et toutes les bibliothèques verts. Commits : api-mail `582890f4`, client-angular `133b1bae`. client-mobile inchangé (`da0f2e1`).
 
+### Reprise 2 après /review
+
+- **S5** : la fiche de la sélection décrit les gestes réels de la Corbeille sur mobile (ligne, sélection), relus dans les gabarits.
+- **S6** : un glisser de plusieurs messages qui échoue en partie affiche le même message que la sélection. Spec vu rouge, vert ensuite.
+- **S7** : le libellé du glisser d'un seul message est cité dans la fiche de la suppression.
+- Aide : fiche mise à jour (`messages-selectionner-deplacer`, `messages-supprimer-restaurer`), `aide.py check` vert.
+- frontend-design : appliqué (un libellé d'erreur). Serena : non utilisé, recherches par git grep.
+- **Leçon** : `conventions/aide.md`, `droit-restreint-dans-toutes-les-fiches` (phrase réécrite sans relire le gabarit).
+- **Validation** : web, build et toutes les bibliothèques verts. api-mail : fiches seules, build et 26 tests des fiches verts ; la
+  suite complète n'a pas été rejouée (pas de marqueur vert), `/sonar` la rejoue. Commits : api-mail `a1d8bae0`, client-angular `8b5edee0`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée, 2027-01-02) — CHANGES REQUESTED
@@ -262,6 +273,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 23 min 42 s | 17 (10 min 05 s) | 53 (3 h 12 min) | — | api-mail 14B/44T, client-mobile 1B/6T, client-angular 2B/3T |
+| /develop | ok | 6 min 23 s | 19 (12 min 48 s) | 55 (3 h 14 min) | — | api-mail 15B/45T, client-mobile 1B/6T, client-angular 3B/4T |
 | /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
-| **Total cycle** | | **27 min 10 s** | **17 (10 min 05 s)** | **53 (3 h 12 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **9 min 50 s** | **19 (12 min 48 s)** | **55 (3 h 14 min)** | **0 (0.0 s)** | |

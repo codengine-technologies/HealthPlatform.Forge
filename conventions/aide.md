@@ -226,5 +226,6 @@ scenarios: {E2E-BIO-001: 5}
 - **Piège** : la fiche de la suppression disait bien qui peut supprimer définitivement ; celle de la sélection l'annonçait encore à tous.
   `aide.py check` ne le voit pas : le libellé existe toujours dans l'écran.
 - **Consigne** : quand un droit change, chercher le libellé de l'action dans **toutes** les fiches (`grep -rn "{libellé}" docs/aide`), pas
-  seulement dans celles du scénario. Dire aussi ce que devient chaque rôle affiché, « À requalifier » compris.
-- **Origine** : task-649 (`/review`). **Occurrences** : 1
+  seulement dans celles du scénario. Dire aussi ce que devient chaque rôle affiché, « À requalifier » compris. Avant de réécrire une phrase
+  avec « seulement », relire le gabarit : la ligne et la sélection n'offrent pas les mêmes gestes.
+- **Origine** : task-649 (`/review`). **Occurrences** : 2
