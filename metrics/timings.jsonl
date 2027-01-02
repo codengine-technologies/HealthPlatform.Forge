@@ -20792,3 +20792,7 @@
 {"ts":"2027-01-02T03:24:38+01:00","run_id":"-","type":"step","task":"task-648","step":"lint-angular","status":"skipped","note":"client inchangé depuis le lint sans erreur","iterations":null,"duration_ms":173}
 {"ts":"2027-01-02T03:24:39+01:00","run_id":"-","type":"step_start","task":"task-648","step":"lint-mobile"}
 {"ts":"2027-01-02T03:24:40+01:00","run_id":"-","type":"step","task":"task-648","step":"lint-mobile","status":"skipped","note":"client inchangé depuis le lint sans erreur","iterations":null,"duration_ms":174}
+{"ts":"2027-01-02T03:24:49+01:00","run_id":"-","type":"step_start","task":"task-648","step":"e2e"}
+{"ts":"2027-01-02T03:28:51+01:00","run_id":"-","type":"cmd","task":"task-648","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":240348,"exit_code":0}
+{"ts":"2027-01-02T03:29:28+01:00","run_id":"-","type":"cmd","task":"task-648","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle,E2E-SIGNATURE-002,E2E-SIGNATURE-003 --report mobile=/tmp/claude-1000/forge-e2e/task-648/mobile-report.json --report angular=/tmp/claude-1000/forge-e2e/task-648/angular-report.json --out /tmp/claude-1000/forge-e2e/task-648/e2e-log.md","duration_ms":730,"exit_code":0}
+{"ts":"2027-01-02T03:29:36+01:00","run_id":"-","type":"step","task":"task-648","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":287628}

@@ -399,6 +399,35 @@ SHA muté : `b7d2d40a` (base `origin/develop`).
 
 Non mutés (borne de durée) : `src/Application/Helpers/HtmlMarkup.cs`, `src/Application/Helpers/QuoteHeader.cs`, `src/Application/Helpers/SignatureBlockText.cs`, `src/Application/Helpers/SignatureLayout.cs`, `src/Application/Helpers/SignatureMarkers.cs`, `src/Application/Helpers/SignedBody.cs`, `src/Application/Services/Implementation/ConversationService.cs`, `src/Application/Services/Implementation/DraftService.cs`, `src/Application/Services/Implementation/DraftSignatures.cs`, `src/Application/Services/Implementation/HtmlBodySanitizer.cs`, `src/Application/Services/Implementation/SmtpService.cs`.
 
+## E2E log
+
+Socle + 2 scénarios créés — E2E-SIGNATURE-002, E2E-SIGNATURE-003.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail, dtos-mss, client-mobile | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 59 s |
+| angular | api-mail, dtos-mss, client-angular | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 56 s |
+
+- Phases : montage commun 117 s, suite mobile 92 s, suite angular 117 s, démontage 2 s
+- Code joué : api-mail `b7d2d40a`, client-mobile `92bf3a7`, client-angular `627e2a01`
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SIGNATURE-002 | 1 | headless | Choisir « Aucune signature » envoie le message sans signature | ✅ | ✅ |
+| E2E-SIGNATURE-003 | 1 | headless | Un brouillon préparé par la délégataire part avec la seule signature du titulaire | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-648 --sync` — ne pas éditer à la main)*
@@ -412,7 +441,7 @@ Non mutés (borne de durée) : `src/Application/Helpers/HtmlMarkup.cs`, `src/App
 | /mutation | skipped | 20 min 19 s | — | — | — | mutation ×2 (40 min 04 s), outillage en échec |
 | /lint-angular | skipped | 0.1 s | — | — | — | client inchangé depuis le lint sans erreur |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client inchangé depuis le lint sans erreur |
-| /e2e | skipped | 4 min 54 s | — | — | — | e2e ×1 (3 min 06 s), interrompue : constat de relecture, rejouée sur le code final |
+| /e2e | ok | 4 min 47 s | — | — | — | e2e ×3 (7 min 07 s) |
 | **Total cycle** | | **1 h 10 min** | **24 (15 min 28 s)** | **34 (1 h 42 min)** | **7 (3 min 53 s)** | |
 
 Autres commandes mesurées : lint ×2 (59 s)
