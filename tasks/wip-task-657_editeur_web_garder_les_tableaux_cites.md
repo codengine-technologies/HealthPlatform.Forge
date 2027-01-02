@@ -216,6 +216,17 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 #### Arbitrage humain
 - Aucun. À dire dans la PR : lenteur sur un très long tableau légitime.
 
+### Passage 3 (revue anticipée, reprise 2) — APPROVED
+
+- `approved at` : client-angular `d0ef2143eed0b55339459aedfbe0ac74e9e7b2f5`, api-mail `315702348f211c2c33160879555d76b8386e7348`, client-mobile `458ebdde0e7ba754a53b9b6c31a956ba171d8433`.
+- Relecteur : agent `reviewer`. Serena : utilisé (2 recherches, serena-angular), git grep pour le reste.
+- B2, S5, S6 corrigés, B1 reste corrigé. 1 464 tableaux au hasard comparés par le relecteur : aucune valeur perdue ni déplacée hors HTML invalide.
+- contract_impact : aucun impact ×3. Aide : fiche mise à jour (`repondre-et-transferer`).
+- Suggestion S7, non corrigée : au-delà de 100 colonnes, un brouillon rouvert peut gagner quelques cellules vides à droite, puis se stabilise.
+
+#### Arbitrage humain
+- Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -224,5 +235,5 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 10 min 17 s | 6 (4 min 25 s) | 16 (31 min 24 s) | — | client-angular 4B/8T, client-mobile 1B/5T, api-mail 1B/3T |
-| /review-code | changes | 5 min 57 s | — | — | — | reprise 2 |
-| **Total cycle** | | **16 min 52 s** | **6 (4 min 25 s)** | **16 (31 min 24 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 7 min 59 s | — | — | — | — |
+| **Total cycle** | | **18 min 54 s** | **6 (4 min 25 s)** | **16 (31 min 24 s)** | **0 (0.0 s)** | |
