@@ -298,7 +298,8 @@ Empreinte BugHunter f96e2faaec8aa68c332de52e91c03dd32b4edc121c49af1d49420e55c864
 | /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 23 min 59 s | 3 (2 min 05 s) | 12 (18 min 53 s) | — | api-mail 3B/12T |
 | /review-code | ok | 3 min 11 s | — | 1 (56 s) | — | api-mail 0B/1T |
-| **Total cycle** | | **29 min 42 s** | **3 (2 min 05 s)** | **13 (19 min 50 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 20 min 15 s | 1 (1 min 21 s) | 5 (5 min 34 s) | 2 (1 min 20 s) | api-mail 1B/5T |
+| **Total cycle** | | **49 min 58 s** | **4 (3 min 26 s)** | **18 (25 min 24 s)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×1 (19 s)
 
@@ -348,3 +349,25 @@ Autres commandes mesurées : lint ×1 (19 s)
 - contract_impact : aucun impact (api-mcp, client-mobile, client-angular)
 - Aide : sans objet
 - Serena : utilisé (2 recherches)
+
+## Sonar log
+
+- Phase 1 (new code) : **aucun constat introduit par task-660** (0 sur les 5 fichiers du diff), `PatientService.cs` : 0 ligne nouvelle non couverte. new_coverage du projet = 97,6 %
+- **Quality Gate ERROR, non imputable à task-660** : `new_violations` = 15, toutes de niveau INFO et toutes dans `tests/mss.mail.integration.tests/Epreuves/` (CA1861, SYSLIB1045, CA1822, CA1859, CA1869, CA1826, CA1827), fichiers entrés sur `develop` par task-645 (#485, `8abcec2d`) après la dernière analyse. Hors périmètre (règle 6), non corrigées : à reprendre par une task dédiée.
+- Phase 1 — Issues fixées : 0 ; tests ajoutés : 0
+- Phase 2 (legacy) : non jouée (optionnelle), dette inchangée
+- Build / tests (Release) : verts sur `d8688bfc`. Sous couverture, un seul rouge : `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` (budget de temps, ralenti par l'instrumentation, sans lien avec le diff). La suite application rejouée en entier sans couverture : 5 451 verts, 0 rouge.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | ERROR | hérité de task-645 (15 constats INFO hors diff) |
+| New coverage | 97,9 % | 97,6 % | −0,3 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 27 | +18 (0 dans le diff) |
+| Coverage (projet) | 97,6 % | 97,5 % | −0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
