@@ -1,6 +1,7 @@
 # task-651 — « ai_text_correction » coupé coupe toute la correction, et « ai_pipeline » dit ce qu'il coupe
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
