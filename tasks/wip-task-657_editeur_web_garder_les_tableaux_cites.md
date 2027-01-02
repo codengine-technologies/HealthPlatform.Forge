@@ -183,6 +183,38 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 - Essai jetable : 2 009 tableaux au hasard. Aucune valeur perdue ni changée de ligne, aucun trou, et l'éditeur n'ajoute rien (102 relus dans l'éditeur). 116
   écarts de colonne ; les exemples examinés ont tous des fusions qui se chevauchent, HTML invalide.
 
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, aucun problème nouveau. C# touché : l'outil e2e seulement (`tests/mss.mail.e2e`), aucun code de production.
+- Phase 2 (dette ancienne) : non jouée (best-effort), aucun fichier de la task concerné. Correctifs : 0. Analyses : 1.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (code nouveau) | OK | OK | = |
+| New coverage | 97,9 % | 97,9 % | = |
+| Problèmes nouveaux | 0 | 0 | = |
+| Bugs / Vulnérabilités / Smells | 11 / 4 / 9 | 11 / 4 / 9 | = |
+| Hotspots à revoir | 0 | 0 | = |
+| Coverage projet | 97,6 % | 97,6 % | = |
+| Duplication | 0,2 % | 0,2 % | = |
+| Fiabilité / Sécurité / Maintenabilité | C / D / A | C / D / A | = |
+
+La baseline est la dernière analyse présente sur ce serveur, celle d'une task précédente.
+
+**Deux rouges pendant la passe instrumentée, hors du diff**, verts ensuite dans la suite complète rejouée sur `31570234` (8 215 unitaires, 2 044 d'intégration, 0 échec) :
+- `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` : budget de temps, quatre suites avec couverture jouées ensemble ;
+- `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` : instable connu (tasks 457, 648, 650). Une task dédiée reste à ouvrir.
+
+## Lint log
+
+- ESLint `mss`, `mss-lib`, `mss-e2e` : 0 erreur, aucun avertissement sur les lignes de la task (`max-lines` de l'éditeur est antérieur). Stylelint : 0. Itérations : 0.
+
+## Lint mobile log
+
+- `ng lint` : tous les fichiers passent. Les fichiers e2e touchés sont hors de la configuration ESLint ; `tsc` e2e : 0 erreur. Itérations : 0.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -227,6 +259,40 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 #### Arbitrage humain
 - Aucun.
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-QUOTE-004.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 34 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 32 s |
+
+- Phases : mobile — montage 90 s, suite 56 s, parité 0,5 s, démontage 2 s ; angular — montage 90 s (commun), suite 60 s, parité 0,7 s
+- Code joué : api-mail 31570234, client-mobile 458ebdde, client-angular d0ef2143
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes sur ce périmètre : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : l'orchestrateur a signalé 5052, 3993, 3465 et 3143 encore occupés juste après l'arrêt ; recontrôlés ensuite, tous libres, aucun conteneur e2e résiduel
+- `E2E-QUOTE-001` à `003` ne sont pas dans ce périmètre : verts sur les deux clients avant les reprises 1 et 2, non rejoués depuis ; la nuit les rejoue.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-QUOTE-004 | 1 | headless | Répondre à un message qui porte un tableau de résultats garde chaque valeur dans sa cellule | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-657 --sync` — ne pas éditer à la main)*
@@ -236,4 +302,11 @@ Un premier passage des lots avait rendu 0 test joué, code 0 (`-class` et `-meth
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 10 min 17 s | 6 (4 min 25 s) | 16 (31 min 24 s) | — | client-angular 4B/8T, client-mobile 1B/5T, api-mail 1B/3T |
 | /review-code | ok | 7 min 59 s | — | — | — | — |
-| **Total cycle** | | **18 min 54 s** | **6 (4 min 25 s)** | **16 (31 min 24 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 33 min 48 s | 2 (2 min 05 s) | 9 (18 min 38 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 2B/9T |
+| /mutation | skipped | 1.1 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | ok | 46 s | — | — | — | — |
+| /lint-mobile | ok | 33 s | — | — | — | — |
+| /e2e | ok | 2 min 57 s | — | — | — | e2e ×2 (2 min 35 s) |
+| **Total cycle** | | **57 min 01 s** | **8 (6 min 31 s)** | **25 (50 min 02 s)** | **2 (1 min 21 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 02 s)
