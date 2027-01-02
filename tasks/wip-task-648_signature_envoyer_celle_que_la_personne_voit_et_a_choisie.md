@@ -283,6 +283,14 @@ Chaque critère est couvert. Restent à `/review` : le rappel de Q1, Q2 et Q3 da
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+### Après la reprise 3 (`b7d2d40a`, tests seuls)
+
+Une analyse complète : Quality Gate OK, new_coverage 97,8 %, 0 violation nouvelle, tous les indicateurs inchangés par rapport à la colonne
+« Final ». Aucune correction. Build et suite complète **tout verts** pendant cette analyse : intégration 2 059 verts et 3 ignorés, application 5 424, api 1 600,
+domain 473, infrastructure 801 ; les 9 cas à identifiant, joués à part sur ce code, verts. Api-mail est marqué vert à ce titre.
+`AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge une demi-heure plus tôt sur le même code et rouge aussi sur `develop`, est vert ici :
+il dépend de l'ordonnancement. À dire dans la PR.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -387,7 +395,7 @@ finale. Aide : sans objet depuis le passage 3 (aucune fiche périmée). Contrats
 
 Fichiers visés : `src/Application/Helpers/HtmlMarkup.cs`, `src/Application/Helpers/QuoteHeader.cs`, `src/Application/Helpers/SignatureBlockText.cs`, `src/Application/Helpers/SignatureChoice.cs`, `src/Application/Helpers/SignatureLayout.cs`, `src/Application/Helpers/SignatureMarkers.cs`, `src/Application/Helpers/SignedBody.cs`, `src/Application/Services/Implementation/ConversationService.cs`, `src/Application/Services/Implementation/DraftService.cs`, `src/Application/Services/Implementation/DraftSignatures.cs`, `src/Application/Services/Implementation/HtmlBodySanitizer.cs`, `src/Application/Services/Implementation/SmtpService.cs`, `src/Domain/Entities/MailDb/DraftEntry.cs`.
 
-SHA muté : `dee7ccc6` (base `origin/develop`).
+SHA muté : `b7d2d40a` (base `origin/develop`).
 
 Non mutés (borne de durée) : `src/Application/Helpers/HtmlMarkup.cs`, `src/Application/Helpers/QuoteHeader.cs`, `src/Application/Helpers/SignatureBlockText.cs`, `src/Application/Helpers/SignatureLayout.cs`, `src/Application/Helpers/SignatureMarkers.cs`, `src/Application/Helpers/SignedBody.cs`, `src/Application/Services/Implementation/ConversationService.cs`, `src/Application/Services/Implementation/DraftService.cs`, `src/Application/Services/Implementation/DraftSignatures.cs`, `src/Application/Services/Implementation/HtmlBodySanitizer.cs`, `src/Application/Services/Implementation/SmtpService.cs`.
 
@@ -400,12 +408,12 @@ Non mutés (borne de durée) : `src/Application/Helpers/HtmlMarkup.cs`, `src/App
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 23 min 21 s | 20 (11 min 34 s) | 21 (1 h 29 min) | — | dtos-mss 2B/0T, api-mail 9B/11T, client-mobile 4B/6T, client-angular 5B/4T |
 | /review-code | ok | 0.1 s | — | — | — | passage 5, relecture menée pendant la suite |
-| /sonar | ok | 53 min 50 s | 3 (2 min 18 s) | 9 (8 min 55 s) | 5 (2 min 36 s) | 2 itération(s), api-mail 3B/9T |
-| /mutation | skipped | 29 min 18 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
-| /lint-angular | ok | 1 min 12 s | — | — | — | — |
-| /lint-mobile | ok | 24 s | — | — | — | — |
+| /sonar | ok | 20 min 56 s | 4 (3 min 54 s) | 13 (12 min 45 s) | 7 (3 min 53 s) | api-mail 4B/13T |
+| /mutation | skipped | 20 min 19 s | — | — | — | mutation ×2 (40 min 04 s), outillage en échec |
+| /lint-angular | skipped | 0.1 s | — | — | — | client inchangé depuis le lint sans erreur |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client inchangé depuis le lint sans erreur |
 | /e2e | skipped | 4 min 54 s | — | — | — | e2e ×1 (3 min 06 s), interrompue : constat de relecture, rejouée sur le code final |
-| **Total cycle** | | **1 h 53 min** | **23 (13 min 52 s)** | **30 (1 h 38 min)** | **5 (2 min 36 s)** | |
+| **Total cycle** | | **1 h 10 min** | **24 (15 min 28 s)** | **34 (1 h 42 min)** | **7 (3 min 53 s)** | |
 
 Autres commandes mesurées : lint ×2 (59 s)
 
