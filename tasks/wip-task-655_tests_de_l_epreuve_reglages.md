@@ -1,6 +1,7 @@
 # task-655 — Tests de l'épreuve « réglages et fonctions coupables par la plateforme »
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: chore
@@ -152,7 +153,8 @@ Aucun écran à tester. Depuis `Api/Mail`, Docker démarré :
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 40 min 24 s | 3 (2 min 20 s) | 10 (46 min 43 s) | — | api-mail 3B/10T |
-| **Total cycle** | | **41 min 21 s** | **3 (2 min 20 s)** | **10 (46 min 43 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 34 s | — | — | — | reprise 1 |
+| **Total cycle** | | **44 min 55 s** | **3 (2 min 20 s)** | **10 (46 min 43 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -226,3 +228,25 @@ Les autres dépôts et contrôleurs de la liste de mutants n'ont pas été rejou
   (`9404dfa2`), lancé seul : rouge 4 fois sur 4. Le vert d'api-mail n'est donc **pas** marqué (`green.py`).
 - Cause lue dans `PostgresTenantRegistryClient.AttachMailboxCoreAsync` : un appel qui perd la course sur l'index unique reçoit le
   rattachement du gagnant, alors que le test attend un refus. Les deux réponses portent le **même** identifiant, et une seule ligne existe en base.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relu à : api-mail `1e73ba8a`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (5 recherches), `git grep` pour les branches non mergées et le SDK.
+- Contrats : api-mcp, client-mobile, client-angular, aucun impact. Aide : sans objet.
+
+#### À corriger par la reprise
+
+- **B1** : `AssertServedByTheCacheAsync` compte les succès de toutes les clés. Chaque lecture résout d'abord la personne par le même cache
+  (`user:id:…`) : la prémisse est toujours vraie. L'affirmer sur la clé éprouvée, la voir rouge, corriger la consigne.
+- **B2** : `SignedInHandler` est déclaré aussi par la branche de task-650, dans la même classe partielle. Aucun conflit git, mais `develop` ne
+  compilerait plus après les deux merges. Renommer.
+- **B3** : la preuve rouge d'URS:158 paraît inversée. La rejouer sur le test final et dire ce qu'elle montre.
+- **S1** : `SavingSettings_WithOneChange_…` ne pose pas tous les réglages hors de leur défaut, alors que son commentaire le dit.
+- **S2** : `PatientCacheAcrossMailboxesEndToEndTests.SharedCache()` recopie encore le montage du cache.
+
+#### Arbitrage humain
+
+Aucun sur le diff.
