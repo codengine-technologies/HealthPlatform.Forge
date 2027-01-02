@@ -181,6 +181,33 @@ communs à 16 classes (hors diff).
 - contract_impact : api-mcp, client-mobile, client-angular sans impact. Aucun DTO changé.
 - Prévention : `conventions/csharp.md`, `json-stocke-illisible`
 
+## Sonar log
+
+- Phase 1 (code nouveau) : ✓ Quality Gate OK, new_coverage = 98,7 % (144 lignes à couvrir)
+- Phase 1, corrigés : 2 (CA1861, tests). Plus les suggestions 1 et 2 de la revue : tests de migration sur leur version, `using` inutile.
+- Phase 1, tests ajoutés : 0
+- Phase 2 (dette ancienne) : non jouée (best-effort), aucun fichier de la task concerné
+- Analyses : 2. Suite complète de la seconde : 10 238 verts, 0 échec, api-mail marqué vert.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (code nouveau) | OK | OK | = |
+| New coverage | 96,8 % | 98,7 % | +1,9 |
+| Problèmes nouveaux | 0 | 0 | = |
+| Bugs / Vulnérabilités / Smells | 11 / 4 / 11 | 11 / 4 / 9 | 0 / 0 / -2 |
+| Hotspots à revoir | 0 | 0 | = |
+| Coverage projet | 97,6 % | 97,6 % | = |
+| Duplication | 0,2 % | 0,2 % | = |
+| Fiabilité / Sécurité / Maintenabilité | C / D / A | C / D / A | = |
+
+La baseline est la dernière analyse présente sur ce serveur, celle d'une task précédente.
+
+**Test instable, hors du diff** : `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant`, rouge pendant la
+première analyse et rejoué seul, vert dans la suite de `/develop` et dans la seconde analyse. Rouge aussi sur `develop` (tasks 457, 648).
+Il dit que deux rattachements simultanés d'une même adresse peuvent se croire tous deux gagnants. Une task dédiée est à ouvrir.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -206,4 +233,5 @@ communs à 16 classes (hors diff).
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 33 min 16 s | 2 (1 min 46 s) | 1 (13 min 29 s) | — | api-mail 2B/1T |
 | /review-code | ok | 3 min 13 s | — | — | — | — |
-| **Total cycle** | | **37 min 16 s** | **2 (1 min 46 s)** | **1 (13 min 29 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 43 min 29 s | 2 (2 min 15 s) | 21 (1 h 47 min) | 4 (3 min 21 s) | 2 itération(s), api-mail 2B/21T |
+| **Total cycle** | | **1 h 20 min** | **4 (4 min 02 s)** | **22 (2 h 01 min)** | **4 (3 min 21 s)** | |
