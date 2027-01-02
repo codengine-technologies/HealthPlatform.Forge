@@ -276,6 +276,29 @@ Relecteur : `reviewer`. `approved at` : api-mail `a1d8bae0`, client-angular `8b5
 - Aide : fiche mise à jour, `aide.py check` vert.
 - Serena : non utilisé (un libellé et deux fiches), git grep.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,1 %, aucune issue nouvelle, aucune ligne nouvelle non couverte
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Le reste (S8949 et S6966 sur les sessions IMAP, scripts de charge) est hors du périmètre de la task
+- Phase 2 — Issues restantes : 24
+- Build / tests : verts, 10 rapports de couverture sur 10. Un rouge de durée sous charge,
+  `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed` (flaky connu, sans lien), vert sur le projet entier rejoué seul
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 99,0 % | 99,1 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 11 | 9 | -2 |
+| Coverage (projet) | 97,6 % | 97,6 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-649 --sync` — ne pas éditer à la main)*
@@ -285,4 +308,5 @@ Relecteur : `reviewer`. `approved at` : api-mail `a1d8bae0`, client-angular `8b5
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 6 min 23 s | 19 (12 min 48 s) | 55 (3 h 14 min) | — | api-mail 15B/45T, client-mobile 1B/6T, client-angular 3B/4T |
 | /review-code | ok | 1 min 10 s | — | — | — | — |
-| **Total cycle** | | **8 min 12 s** | **19 (12 min 48 s)** | **55 (3 h 14 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 22 min 07 s | 1 (1 min 06 s) | 11 (59 min 17 s) | 2 (1 min 37 s) | 1 itération(s), api-mail 1B/11T |
+| **Total cycle** | | **30 min 19 s** | **20 (13 min 54 s)** | **66 (4 h 14 min)** | **2 (1 min 37 s)** | |
